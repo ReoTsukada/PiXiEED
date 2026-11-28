@@ -1,6 +1,6 @@
 import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
-import { mountProjectWorkspace } from './project-workspace.mjs?rev=20261128-camera-draw-panels-1';
+import { mountProjectWorkspace } from './project-workspace.mjs?rev=20261128-gallery-series-1';
 import { createCameraPlacementMapping, createCameraPlacementRenderer, drawCameraPlacementBoundary, sampleCameraFrameToPlacement, cameraPlacementOverlaySize, planCameraPlacementMemory } from './camera-placement-preview.mjs?rev=20261116-normal-release-2';
 
 // Scope the original camera styles rather than maintaining a second, reduced camera UI.

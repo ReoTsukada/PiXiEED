@@ -1,4 +1,6 @@
 /** Ordinary inline Display units after complete six-artwork groups. */
+import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=20261128-gallery-series-1';
+export { projectGalleryAdPositions };
 import { getAdsenseLoader } from '../display-ads.mjs?rev=20261118-draw-display-ad-1';
 import { claimProjectGalleryAdRequest, hasProjectGalleryAdRequest,
   PROJECT_GALLERY_AD_PATHS, PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit } from './project-gallery-ad.mjs?rev=20261118-draw-display-ad-1';
@@ -35,11 +37,6 @@ export function hasManagerArtwork(projects, minimum = 1) {
       && ArrayBuffer.isView(rgb) && !(rgb instanceof DataView) && rgb.length >= width * height * 3;
   });
 }
-export function projectGalleryAdPositions(count) {
-  if (!Number.isSafeInteger(count) || count < 1) return [];
-  if (count < 6) return [];
-  return Array.from({ length: Math.floor(count / 6) }, (_, i) => (i + 1) * 6);
-}
 export function getInlineGalleryAdLayout(width) {
   if (!Number.isFinite(width)) return null;
   if (width >= 468) return { width: 468, height: 60 };
@@ -74,9 +71,14 @@ function galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, conf
 
 /** Only boolean gallery state crosses into the controller, never project records. */
 export function mountProjectManagerAd({ doc = document, win = window, dialog, pane, scroller = dialog, list, host, slot,
-  galleryState, config, surface = 'manager', placementKey = 'manager:1', manageContext = true, loadAdsense = getAdsenseLoader } = {}) {
+  galleryState, config, surface = 'manager', placementKey = 'manager:1', manageContext = true, beginRequest = () => () => {}, loadAdsense = getAdsenseLoader } = {}) {
   let retired = false, attempted = false, requested = false, sdkReady = false, loader, ins, statusObserver, contextObserver, resizeObserver, intersectionObserver, creativeObserver;
-  let scriptLoad, scriptError, animationFrame = 0;
+  let scriptLoad, scriptError, animationFrame = 0, requestTimer, releaseRequest;
+  function settleRequest() {
+    win.clearTimeout(requestTimer);
+    releaseRequest?.();
+    releaseRequest = undefined;
+  }
   const resolved = resolveProjectGalleryAdUnit(config);
   const stateEligible = () => galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface });
   if (!dialog || !pane || !list || !host || !slot || !resolved || !stateEligible() || hasProjectGalleryAdRequest(doc, placementKey)) {
@@ -112,6 +114,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     return true;
   };
   const cleanup = () => {
+    settleRequest();
     win.cancelAnimationFrame?.(animationFrame); animationFrame = 0;
     resizeObserver?.disconnect(); creativeObserver?.disconnect(); intersectionObserver?.disconnect(); contextObserver?.disconnect(); statusObserver?.disconnect();
     scroller.removeEventListener('scroll', schedule); dialog.removeEventListener('close', close); dialog.removeEventListener('cancel', close);
@@ -148,11 +151,14 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   function markStatus() {
     if (retired || !ins) return;
     const status = ins.dataset.adStatus;
-    if (['filled', 'unfill-optimized'].includes(status)) { host.dataset.adState = 'filled'; host.style.visibility = ''; }
-    else if (status === 'unfilled') { host.dataset.adState = 'unfilled'; host.style.visibility = 'hidden'; }
+    if (['filled', 'unfill-optimized'].includes(status)) { settleRequest(); host.dataset.adState = 'filled'; host.style.visibility = ''; }
+    else if (status === 'unfilled') { settleRequest(); host.dataset.adState = 'unfilled'; host.style.visibility = 'hidden'; }
   }
   function pushUnit() {
     if (retired || requested || !sdkReady || !geometrySafe()) return;
+    releaseRequest = beginRequest();
+    if (!releaseRequest) return;
+    requestTimer = win.setTimeout(onError, 15000);
     // Create the ins immediately before its push. Another unit's push must never
     // accidentally initialize this slot while its artwork is off-screen.
     ins = doc.createElement('ins'); ins.className = 'adsbygoogle project-manager-ad__unit';
@@ -221,11 +227,20 @@ export function mountProjectGalleryAdSeries({ doc = document, win = window, dial
   if (!breaks.length || !getInlineGalleryAdLayout(list.clientWidth)) return noop('no-placement');
   let stopped = false, frame = 0, observer, contextObserver;
   const controllers = new Map();
+  let pendingRequests = 0;
+  function beginRequest() {
+    if (stopped || pendingRequests >= 2) return null;
+    pendingRequests++;
+    return () => {
+      pendingRequests--;
+      if (!stopped) controllers.forEach(controller => controller.update());
+    };
+  }
   const activate = item => {
     if (stopped || controllers.has(item.element)) return;
     const { after, element: host, slot } = item;
     controllers.set(host, mountProjectManagerAd({ doc, win, dialog, pane, scroller, list, host, slot,
-      galleryState, config, surface, placementKey: `${surface}:${after}`, manageContext: false }));
+      galleryState, config, surface, placementKey: `${surface}:${after}`, manageContext: false, beginRequest }));
   };
   const activateVisible = () => {
     const view = rect(scroller);

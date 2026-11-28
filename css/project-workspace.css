@@ -438,5 +438,5 @@ body[data-creation-mode="draw"] :is(.project-sheet__heading, .project-delete-dia
 .project-start-picker__empty-copy { margin: 0 0 14px; color: #c3cfd0; font-size: 13px; line-height: 1.5; }
 .project-sheet .project-start-picker__empty-create { min-height: 48px; max-width: 100%; border-color: #f2d27a; background: #f1d073; color: #202a33; font-weight: 750; }
 
-.project-manager-ad--owned { margin: 16px 0 8px; gap: 4px; }
+.project-manager-ad--owned { margin: 16px 0 8px; gap: 4px; content-visibility:auto; contain-intrinsic-block-size:64px; }
 .project-manager-ad--owned a { display:inline-flex; min-height:44px; align-items:center; padding-inline:12px; color:inherit; text-underline-offset:3px; }

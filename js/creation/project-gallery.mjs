@@ -1,5 +1,11 @@
 import { bindContextAction } from '../site-interactions.mjs?rev=20261001-interactions-1';
 
+export function projectGalleryAdPositions(count) {
+  if (!Number.isSafeInteger(count) || count < 1) return [];
+  if (count < 6) return [count];
+  return Array.from({ length: Math.floor(count / 6) }, (_, index) => (index + 1) * 6);
+}
+
 export function galleryWindow({ count, width, viewportHeight, offset = 0, columns = 3, gap = 3, overscan = 2 }) {
   const size = Math.max(1, (width - gap * (columns - 1)) / columns);
   const stride = size + gap;

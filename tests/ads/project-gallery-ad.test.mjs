@@ -6,7 +6,7 @@ import {
   getProjectGalleryAdLayout, isProjectGalleryAdEligible, mountProjectGalleryAd,
   PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit,
 } from '../../js/ads/project-gallery-ad.mjs';
-import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261128-camera-draw-panels-1';
+import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261128-gallery-series-1';
 
 const enabledConfig = { ...projectGalleryAdConfig, enabled: true };
 const base = { config: enabledConfig, origin: 'https://pixieed.jp', protocol: 'https:',
@@ -295,7 +295,7 @@ test('picker integration mounts only after settled nonempty success and retires 
   const chooseStart = source.indexOf('  async function choose(value)');
   const chooseEnd = source.indexOf('  gallery = mountProjectGallery', chooseStart);
   const choose = source.slice(chooseStart, chooseEnd);
-  assert.match(source, /if \(!errors\?\.length && projects\.length >= 6 && hasValidArtwork\) prepareGalleryAd\(projects\.length\)/);
+  assert.match(source, /if \(!errors\?\.length && projects\.length > 0 && hasValidArtwork\) prepareGalleryAd\(projects\.length\)/);
   assert.match(source, /dialog\.append\(header, intro, search, status, count, retry, scroller, actions\)/);
   assert.match(prepare, /className = .project-manager-ad project-manager-ad--owned./);
   assert.doesNotMatch(prepare, /projectId|revisionId|thumbnail|summary|search\.value/);

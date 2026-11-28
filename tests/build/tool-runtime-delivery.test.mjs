@@ -30,7 +30,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // The shared SDK loader reuses the same Draw config across the external boundary.
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
   assert.equal(plan.runtimeGraph.modules.size, 126);
-  assert.equal(plan.runtimeGraph.edges.length, 254);
+  assert.equal(plan.runtimeGraph.edges.length, 255);
   assert.equal(plan.dynamicRoots.length, 25);
   assert.equal(plan.dynamicGraph.modules.size, 124);
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261118-draw-button-label-1'), 'Live-session UI is loaded only on demand.');
@@ -59,7 +59,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.externalUrls.has(drawColorAdjustmentsUrl), 'Color adjustment remains one canonical external module shared with its lazy panel.');
   assert(plan.internalizedUrls.includes('/js/creation/draw-agent-operations.mjs?rev=20261117-chat-connect-1'), 'Only the small allowlisted adapter is bundled into startup.');
   assert(!files.some(file => /js\/mcp\/(?:pixel-art-(?:guide|cases|case-index|techniques|settings|expression|review)|guide-page|examples-page|settings-page)\.mjs$/.test(file)), 'Optional guide, case, and settings modules stay outside Draw startup.');
-  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261128-camera-draw-panels-1'));
+  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261128-gallery-series-1'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:creation-runtime|draw-page|creation-modes|draw-music)\.mjs$/.test(module.file)), 'Choosing a work must not import editor or mode runtimes');
   assert(plan.physicalFiles.has('js/creation/project-start-picker.mjs'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:project-(?:gallery|manager)-ad|display-ads)\.mjs$/.test(module.file)), 'The first-party recommendation does not need the AdSense controller.');
