@@ -182,3 +182,14 @@ html.is-embedded.is-explore-map .map-events-panel[data-view="list"]:not([hidden]
   html.is-embedded.is-explore-map .map-events-panel:not([hidden]),
   .is-explore-map #globeStage.has-region-gallery .gallery { top: 8px; bottom: 8px; }
 }
+
+@media (max-height: 419px) {
+  html.is-embedded.is-explore-map .map-events-panel[data-view="list"]:not([hidden]) {
+    top: 8px;
+    bottom: 8px;
+    height: auto;
+    max-height: none;
+  }
+  html.is-embedded.is-explore-map .map-events-panel[data-view="list"] .map-events-panel__head { display: flex; }
+  html.is-embedded.is-explore-map .map-events-panel[data-view="list"] .map-events-panel__body { flex: 1 1 0; }
+}

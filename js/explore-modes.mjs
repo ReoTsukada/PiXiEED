@@ -140,7 +140,7 @@ function showMode(mode, { push = false, animate = false } = {}) {
   [posts, events, map].forEach(panel => { panel.hidden = panel !== nextPanel; });
   if (nextPanel === events && !cards.childElementCount) void renderEvents();
   if (nextPanel === map) {
-    if (!frame.hasAttribute('src')) frame.src = `/globe-prototype.html?embed=1&explore=1&layer=${mode.content}&rev=20261128-map-panels-1`;
+    if (!frame.hasAttribute('src')) frame.src = `/globe-prototype.html?embed=1&explore=1&layer=${mode.content}&rev=20261128-map-panels-2`;
     else syncMap();
   }
   if (animate && !reducedMotion.matches && typeof nextPanel.animate === 'function') {
