@@ -64,7 +64,10 @@ test('manager placement leaves history, project storage and pixels outside the S
 
 test('ad positions follow complete six-artwork groups, with small galleries left uninterrupted', () => {
   for (const [count, expected] of [[0,[]],[1,[1]],[2,[2]],[3,[3]],[4,[4]],[5,[5]],[6,[6]],[7,[6]],[12,[6,12]],[13,[6,12]],
-    [-1,[]],[1.5,[]],[NaN,[]],[Infinity,[]]]) assert.deepEqual(projectGalleryAdPositions(count), expected);
+    [-1,[]],[1.5,[]],[NaN,[]],[Infinity,[]]]) assert.deepEqual(projectGalleryAdPositions(count, 2), expected);
+  assert.deepEqual(projectGalleryAdPositions(40, 3), [9, 18, 27, 36]);
+  assert.deepEqual(projectGalleryAdPositions(40, 6), [18, 36]);
+  assert.deepEqual(projectGalleryAdPositions(8, 3), [8]);
   assert.deepEqual(getInlineGalleryAdLayout(356), {width:320,height:50});
   assert.deepEqual(getInlineGalleryAdLayout(286), {width:250,height:50});
   assert.deepEqual(getInlineGalleryAdLayout(722), {width:468,height:60});

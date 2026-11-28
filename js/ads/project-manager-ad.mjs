@@ -1,5 +1,5 @@
 /** Ordinary inline Display units after complete six-artwork groups. */
-import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=20261128-gallery-series-1';
+import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 export { projectGalleryAdPositions };
 import { getAdsenseLoader } from '../display-ads.mjs?rev=20261118-draw-display-ad-1';
 import { claimProjectGalleryAdRequest, hasProjectGalleryAdRequest,
@@ -214,7 +214,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
 export function mountProjectGalleryAdSeries({ doc = document, win = window, dialog, pane, scroller = dialog, list, gallery,
   artworkCount, galleryState, config, surface = 'manager' } = {}) {
   if (!galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface })) return noop('ineligible');
-  const breaks = projectGalleryAdPositions(artworkCount).filter(after => !hasProjectGalleryAdRequest(doc, `${surface}:${after}`)).map(after => {
+  const breaks = projectGalleryAdPositions(artworkCount, gallery.columns).filter(after => !hasProjectGalleryAdRequest(doc, `${surface}:${after}`)).map(after => {
     const host = doc.createElement('section'); host.className = 'project-manager-ad'; host.setAttribute('aria-label', '広告');
     host.dataset[surface === 'chooser' ? 'projectGalleryAd' : 'projectManagerAd'] = ''; host.dataset.adAfter = String(after); host.dataset.adState = 'reserved';
     const label = doc.createElement('p'); label.className = 'project-manager-ad__label'; label.textContent = '広告';
@@ -278,7 +278,7 @@ export function mountProjectGalleryAdSeries({ doc = document, win = window, dial
     contextObserver.observe(doc.documentElement, { childList: true, subtree: true, attributes: true,
       attributeFilter: ['class', 'hidden', 'open', 'data-private-view', 'data-tool-direct', 'data-direct-loading'] });
   }
-  return { mounted: true, retire,
+  return { mounted: true, retire, get retired() { return stopped; },
     update() {
       if (!galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface })) retire('state');
       else controllers.forEach(c => c.update());

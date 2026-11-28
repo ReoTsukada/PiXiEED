@@ -1,5 +1,5 @@
 import { createToolProjectStore } from './tool-project-store.mjs?rev=20261116-normal-release-2';
-import { mountProjectGallery, projectGalleryAdPositions } from './project-gallery.mjs?rev=20261128-gallery-series-1';
+import { mountProjectGallery, projectGalleryAdPositions } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 
 /** Require real display-ready RGB previews so blank placeholder canvases do not count as publisher content. */
 export function hasCompleteProjectArtwork(projects) {
@@ -83,11 +83,12 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   let disposed = false, busy = false, epoch = 0, gallery;
   let galleryAdStarted = false, galleryAdRetired = false;
   const galleryAds = [];
+  let galleryArtworkCount = 0;
   function retireGalleryAd(reason = 'hide') {
     galleryAdRetired = true;
     for (const card of galleryAds) { card.style.visibility = 'hidden'; card.inert = true; card.dataset.retireReason = reason; }
   }
-  const cssHref = '/css/project-workspace.css?rev=20261128-gallery-series-1';
+  const cssHref = '/css/project-workspace.css?rev=20261128-gallery-three-rows-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === cssHref);
   const ownsCss = !css;
   let cssPromise = null, cssFailed = false, cancelCss = null;
@@ -104,6 +105,11 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     finally { if (active()) setBusy(false); }
   }
   gallery = mountProjectGallery({ list, scroller, readOnly: true,
+    onColumnsChange() {
+      if (!galleryAdStarted || galleryAdRetired || !dialog.open) return;
+      galleryAdStarted = false;
+      prepareGalleryAd(galleryArtworkCount);
+    },
     onOpen: item => void choose({ projectId: item.projectId, revisionId: item.revisionId }),
     isLocked: () => busy,
     onSelection: ({ total, visible }) => { count.textContent = search.value ? `${visible} / ${total}作品` : `${total}作品`; }
@@ -174,7 +180,9 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   function prepareGalleryAd(artworkCount) {
     if (galleryAdStarted || galleryAdRetired || !active() || !dialog.open) return;
     galleryAdStarted = true;
-    gallery.setBreaks(projectGalleryAdPositions(artworkCount).map(after => {
+    galleryArtworkCount = artworkCount;
+    galleryAds.length = 0;
+    gallery.setBreaks(projectGalleryAdPositions(artworkCount, gallery.columns).map(after => {
       const card = document.createElement('aside');
       card.className = 'project-manager-ad project-manager-ad--owned';
       card.setAttribute('aria-label', 'PiXiEEDの案内');

@@ -27,12 +27,12 @@ test('gallery clamps empty, short, and past-the-end windows', () => {
 });
 
 test('square card geometry stays equal within complete ad groups at phone and desktop widths', () => {
-  const counts = [1, 2, 3, 6, 7, 13];
+  const counts = [1, 2, 3, 6, 7, 13, 19, 40];
   const widths = [320, 390, 1280];
   for (const count of counts) {
-    const positions = projectGalleryAdPositions(count);
     for (const width of widths) {
       const columns = width >= 600 ? 6 : 3;
+      const positions = projectGalleryAdPositions(count, columns);
       const ranges = galleryBreakRanges(count, positions.map(after => ({ after })));
       const groups = ranges.filter(range => range.end > range.start);
       const expectedEnds = [...positions, count].filter((point, index, all) => index === 0 || point !== all[index - 1]);

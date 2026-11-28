@@ -1,9 +1,10 @@
 import { bindContextAction } from '../site-interactions.mjs?rev=20261001-interactions-1';
 
-export function projectGalleryAdPositions(count) {
-  if (!Number.isSafeInteger(count) || count < 1) return [];
-  if (count < 6) return [count];
-  return Array.from({ length: Math.floor(count / 6) }, (_, index) => (index + 1) * 6);
+export function projectGalleryAdPositions(count, columns) {
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(columns) || columns < 1) return [];
+  const interval = columns * 3;
+  if (count < interval) return [count];
+  return Array.from({ length: Math.floor(count / interval) }, (_, index) => (index + 1) * interval);
 }
 
 export function galleryWindow({ count, width, viewportHeight, offset = 0, columns = 3, gap = 3, overscan = 2 }) {
@@ -57,7 +58,7 @@ export function drawProjectThumbnail(canvas, sample) {
 }
 
 /** Keep decoded thumbnails, DOM and gesture listeners bounded by the viewport. */
-export function mountProjectGallery({ list, scroller, onOpen, onContext = () => {}, onSelection = () => {}, isLocked = () => false, currentId = () => null, readOnly = false, actionLabel = '続きを開く', getBadge = () => '' }) {
+export function mountProjectGallery({ list, scroller, onOpen, onContext = () => {}, onSelection = () => {}, isLocked = () => false, currentId = () => null, readOnly = false, actionLabel = '続きを開く', getBadge = () => '', onColumnsChange = () => {} }) {
   const selected = new Set(); const cards = new Map();
   let items = [], filtered = [], indexes = new Map(), itemLocations = new Map(), query = '', selecting = false;
   let frame = 0, layout = null, pendingFocus = null, disposed = false, ignoreReleaseClick = false, scrollEpoch = 0, pressScrollEpoch = 0;
@@ -173,7 +174,7 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     return ranges;
   }
   function renderFlat(width) {
-    const columns = Number(getComputedStyle(list).getPropertyValue('--gallery-columns')) || 3;
+    const columns = readColumns();
     const offset = scroller.getBoundingClientRect().top - list.getBoundingClientRect().top;
     layout = { ...galleryWindow({ count: filtered.length, width, viewportHeight: scroller.clientHeight, offset, columns }), columns };
     list.style.height = `${layout.height}px`;
@@ -197,7 +198,7 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     if (pendingFocus) { cards.get(pendingFocus)?.focus({ preventScroll: true }); pendingFocus = null; }
   }
   function renderSegmented(width) {
-    const columns = Number(getComputedStyle(list).getPropertyValue('--gallery-columns')) || 3;
+    const columns = readColumns();
     const gap = 3;
     const ranges = setSegmentRanges();
     const scrollerRect = scroller.getBoundingClientRect();
@@ -327,7 +328,17 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
   list.addEventListener('click', onClick); list.addEventListener('keydown', onKey);
   const onScroll = () => { scrollEpoch++; schedule(); };
   scroller.addEventListener('scroll', onScroll, { passive: true });
+  let observedColumns;
+  const readColumns = () => Number(getComputedStyle(list).getPropertyValue('--gallery-columns')) || 3;
   observer = new ResizeObserver(() => {
+    if (list.clientWidth > 0) {
+      const columns = readColumns();
+      if (observedColumns !== undefined && observedColumns !== columns) {
+        observedColumns = columns;
+        onColumnsChange(columns);
+      }
+      observedColumns = columns;
+    }
     const nextBreakSizes = breakSizes();
     if (list.clientWidth !== lastWidth || scroller.clientHeight !== lastHeight || nextBreakSizes !== lastBreakSizes) {
       lastWidth = list.clientWidth; lastHeight = scroller.clientHeight; lastBreakSizes = nextBreakSizes; schedule();
@@ -350,6 +361,7 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     },
     selectAll() { if (isLocked()) return; selecting = true; const all = filtered.every(item => selected.has(item.projectId)); for (const item of filtered) all ? selected.delete(item.projectId) : selected.add(item.projectId); list.dataset.selecting = 'true'; notify(); schedule(); },
     setSelection, refresh: schedule, setBreaks, clearBreaks,
+    get columns() { return readColumns(); },
     get selection() { return items.filter(item => selected.has(item.projectId)); },
     get selecting() { return selecting; },
     dispose() { disposed = true; cancelAnimationFrame(frame); clearBreaks(); unbind(); observer.disconnect(); scroller.removeEventListener('scroll', onScroll); list.removeEventListener('click', onClick); if (!readOnly) { list.removeEventListener('pointerdown', freshPress); list.removeEventListener('click', suppressRelease, true); } list.removeEventListener('keydown', onKey); removeCards(); items = []; filtered = []; selected.clear(); }

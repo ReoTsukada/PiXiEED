@@ -59,7 +59,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.externalUrls.has(drawColorAdjustmentsUrl), 'Color adjustment remains one canonical external module shared with its lazy panel.');
   assert(plan.internalizedUrls.includes('/js/creation/draw-agent-operations.mjs?rev=20261117-chat-connect-1'), 'Only the small allowlisted adapter is bundled into startup.');
   assert(!files.some(file => /js\/mcp\/(?:pixel-art-(?:guide|cases|case-index|techniques|settings|expression|review)|guide-page|examples-page|settings-page)\.mjs$/.test(file)), 'Optional guide, case, and settings modules stay outside Draw startup.');
-  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261128-gallery-series-1'));
+  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261128-gallery-three-rows-1'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:creation-runtime|draw-page|creation-modes|draw-music)\.mjs$/.test(module.file)), 'Choosing a work must not import editor or mode runtimes');
   assert(plan.physicalFiles.has('js/creation/project-start-picker.mjs'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:project-(?:gallery|manager)-ad|display-ads)\.mjs$/.test(module.file)), 'The first-party recommendation does not need the AdSense controller.');
