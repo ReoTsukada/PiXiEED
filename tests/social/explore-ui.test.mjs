@@ -18,7 +18,7 @@ test('Explore is the community experience and matches the home visual language',
   assert.match(read('tools/index.html'), /href="\/explore\/\?compose=new">作品を投稿する/);
   assert.match(read('profile/index.html'), /href="\/explore\/\?view=mine"/);
   assert.match(explore, /css\/social-explore\.css\?rev=/);
-  assert.match(explore, /js\/social\/app\.mjs\?rev=20261128-map-panels-1/);
+  assert.match(explore, /js\/social\/app\.mjs\?rev=20261128-fixed-feed-banner-1/);
   assert.match(explore, /href="\/"/);
   assert.match(explore, /data-explore-layout="map"/);
   assert.match(explore, /href="\/tools\/"/);

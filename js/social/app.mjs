@@ -4,7 +4,7 @@ import { createSocialApi, MAP_PLACEMENT_WARNING } from './api.mjs?rev=20261128-g
 import { createFeedDraftStore } from './drafts.mjs?rev=20261128-explore-puzzle-posts-1';
 import { activateOrdinaryDisplayAd, createOrdinaryDisplayAdCard, createOrdinaryAdPageGate, ordinaryAdEligibility, ORDINARY_AD_METRICS } from '../ads/ordinary-ad-placement.mjs?rev=20261128-growing-catalog-1';
 import { ordinaryAdConfig } from '../../data/ordinary-ad-config.mjs?rev=20261024-ordinary-ad-config-1';
-import { connectOptionalFeedAds, createFeedAdRuntime, createPublicFeedGutterGate, isPublicFeedGutterEligible } from '../ads/ordinary-ad-entry.mjs?rev=20261128-map-panels-1';
+import { connectOptionalFeedAds, createFeedAdRuntime, createPublicFeedGutterGate, isPublicFeedGutterEligible } from '../ads/ordinary-ad-entry.mjs?rev=20261128-fixed-feed-banner-1';
 import { toolStartHref } from '../tool-start-routes.mjs?rev=20261110-output-result-1';
 
 const $ = (selector, root = document) => root.querySelector(selector);

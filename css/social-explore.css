@@ -206,7 +206,15 @@ body[data-social-page="explore"] .explore-search-actions :is(.refresh-button,.ac
 body[data-social-page="explore"] .feed-status:empty { display: none; }
 .explore-search-toggle[data-filtered]:not([aria-expanded="true"]) { background: #dceee2; border-color: #83b196; }
 
-body[data-social-page="explore"] .ordinary-ad__slot { width: min(100%, 680px); margin-inline: auto; }
+body[data-social-page="explore"] .ordinary-ad__slot {
+  position: relative;
+  width: min(100%, 680px);
+  height: 90px;
+  margin-inline: auto;
+  overflow: hidden;
+  overflow: clip;
+  contain: paint;
+}
 
 /* Keep reserved space and inner dimensions consistent across both types of insertion. */
 body[data-social-page="explore"] .feed-list > :is(.ordinary-ad--inline, .feed-insert--tool) {

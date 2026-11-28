@@ -1,6 +1,7 @@
 import { ordinaryAdUnitIsConfigured, ORDINARY_AD_METRICS } from './ordinary-ad-placement.mjs?rev=20261128-growing-catalog-1';
 
 const sdkByDocument = new WeakMap();
+const exploreBannerSizes = [[468, 60], [320, 50], [300, 50], [250, 50]];
 
 function loadSdk(doc, client) {
   let state = sdkByDocument.get(doc);
@@ -64,6 +65,10 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
     let requestObserver = null;
     let resizeObserver = null;
     let timeout = null;
+    let bannerSize;
+    let bannerObserver;
+    let bannerMutations;
+    const observedFrames = new WeakSet();
     let insRemoved = false;
     const removeIns = () => {
       if (insRemoved) return;
@@ -85,6 +90,8 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
       requestObserver?.disconnect();
       resizeObserver?.disconnect();
       statusObserver?.disconnect();
+      bannerObserver?.disconnect();
+      bannerMutations?.disconnect();
       doc.removeEventListener?.('visibilitychange', onVisibility);
       doc.removeEventListener?.('fullscreenchange', onContextChange);
       win.removeEventListener?.('pixieed:account-changed', onContextChange);
@@ -98,6 +105,33 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
       if (status !== 'filled') removeIns();
       report(status);
     };
+    // A provider can resize its iframe after reporting that the slot is filled.
+    // Retire the placement if it can no longer show the complete banner.
+    const checkBanner = () => {
+      if (disposed || !ins?.isConnected || !bannerSize) return;
+      const available = slot.getBoundingClientRect();
+      if (!available.width || !available.height) return;
+      const [width, height] = bannerSize;
+      const frames = slot.querySelectorAll('iframe');
+      for (const frame of frames) {
+        if (!observedFrames.has(frame)) {
+          observedFrames.add(frame);
+          bannerObserver?.observe(frame);
+        }
+      }
+      const oversized = [ins, ...frames].some(node => {
+        const rect = node.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+        return rect.width > width + 1 || rect.height > height + 1
+          || rect.left < available.left - 1 || rect.right > available.right + 1
+          || rect.top < available.top - 1 || rect.bottom > available.bottom + 1;
+      });
+      if (available.width + 1 < width || oversized) {
+        terminal = true;
+        cleanup();
+        report('blocked');
+      }
+    };
     const onVisibility = () => {
       if (!disposed && doc.visibilityState !== 'hidden' && nearViewport(slot, win)) request();
     };
@@ -110,6 +144,10 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
     const request = () => {
       if (disposed || terminal || requested || !slot.isConnected || doc.visibilityState === 'hidden' || !nearViewport(slot, win)) return;
       if (!stillEligible()) { finish('blocked'); return; }
+      if (explore) {
+        bannerSize = exploreBannerSizes.find(([width]) => width <= slot.getBoundingClientRect().width);
+        if (!bannerSize) { finish('blocked'); return; }
+      }
       requested = true;
       requestObserver?.disconnect();
       resizeObserver?.disconnect();
@@ -118,18 +156,29 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
       ins.style.display = 'block';
       ins.style.width = '100%';
       if (placement === 'gutter') ins.style.height = '600px';
-      else if (doc.body?.dataset?.socialPage === 'explore') {
-        ins.style.width = `${Math.floor(slot.getBoundingClientRect().width)}px`;
-        ins.style.height = '90px';
+      else if (bannerSize) {
+        const [width, height] = bannerSize;
+        ins.style.width = `${width}px`;
+        ins.style.height = `${height}px`;
+        ins.dataset.fullWidthResponsive = 'false';
       } else ins.style.minHeight = '90px';
       ins.dataset.adClient = unit.client;
       ins.dataset.adSlot = String(unit.slot).trim();
-      if (placement === 'inline' && doc.body?.dataset?.socialPage !== 'explore') {
+      if (placement === 'inline' && !bannerSize) {
         ins.dataset.adFormat = 'auto';
         // Keep responsive creatives contained by the feed's measured card.
         ins.dataset.fullWidthResponsive = 'false';
       }
       slot.replaceChildren(ins);
+      if (bannerSize) {
+        if (typeof win.ResizeObserver === 'function') {
+          bannerObserver = new win.ResizeObserver(checkBanner);
+          bannerObserver.observe(slot);
+          bannerObserver.observe(ins);
+        }
+        bannerMutations = new win.MutationObserver(checkBanner);
+        bannerMutations.observe(slot, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'width', 'height'] });
+      }
       statusObserver = new win.MutationObserver(() => {
         if (!ins?.isConnected || disposed || terminal) return;
         const status = ins.dataset.adStatus || ins.dataset.adsbygoogleStatus;
