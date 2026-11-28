@@ -6,8 +6,9 @@
   // history state, as it does in the retained host; bridges and legacy routes
   // keep their existing independent entry behavior.
   const startRoute = /^\/tools\/start\/(?:draw|camera|audio)\/(?:index\.html)?$/.test(location.pathname);
+  const cameraRoute = /^\/camera(?:\/index\.html)?\/?$/.test(location.pathname) && !['draw', 'audio'].includes(params.get('mode'));
   const workspace = params.has('workspace') ? params.get('workspace') === '1'
-    : typeof history !== 'undefined' && typeof history.state?.pixieedWorkspace === 'boolean' ? history.state.pixieedWorkspace : startRoute;
+    : typeof history !== 'undefined' && typeof history.state?.pixieedWorkspace === 'boolean' ? history.state.pixieedWorkspace : startRoute || cameraRoute;
   if (workspace && params.get('runtime') !== 'iframe' && !validBridge(params) && !independentLegacy && typeof document !== 'undefined') {
     document.documentElement.dataset.directBootstrap = '';
     const restoreShellStylesheet = link => {

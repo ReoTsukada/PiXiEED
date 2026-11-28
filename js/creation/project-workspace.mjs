@@ -12,7 +12,7 @@ import { componentImageRole, freezeProjectComponents } from './project-component
 import { mountProjectGallery, drawProjectThumbnail } from './project-gallery.mjs?rev=20261109-import-preview-gallery-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { findPxdOriginalBackup } from './pxd-original-backup.mjs';
-import { mountProjectGalleryAdSeries, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261118-draw-display-ad-1';
+import { mountProjectGalleryAdSeries, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-camera-draw-panels-1';
 import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
 
 const icons = {
@@ -99,7 +99,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   function closeManagerAd() { managerAd?.dispose(); managerAd = null; cancelAnimationFrame(managerAdFrame); managerAdFrame = 0; managerAdPrepared = false; }
 
   let transientNavigation = false;
-  const projectWorkspaceCssHref = '/css/project-workspace.css?rev=20261118-draw-button-label-1';
+  const projectWorkspaceCssHref = '/css/project-workspace.css?rev=20261128-camera-draw-panels-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === projectWorkspaceCssHref);
   const ownsCss = !css;
   if (ownsCss) { css = node('link'); css.rel = 'stylesheet'; css.href = projectWorkspaceCssHref; document.head.append(css); }

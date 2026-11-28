@@ -7,7 +7,8 @@ const PROJECT_ROUTE_KEYS = ['pxd', 'pxdRevision', 'pxdImage', 'modePxd', 'modePx
 
 // A copied/deep-linked project URL is intentional. The editor's own remembered
 // history entry is not: a full reload starts at the library instead.
-export function shouldChooseProjectOnEntry(search, historyState) {
+export function shouldChooseProjectOnEntry(search, historyState, mode) {
+  if (mode === 'camera') return false;
   if (['drawCamera', 'audioCamera', 'drawRequest', 'audioRequest', 'standalone', 'to'].some(key => search.has(key))) return false;
   return historyState?.projectWorkspaceSelection === true || (!search.has('pxd') && !search.has('modePxd'));
 }
@@ -30,7 +31,15 @@ export function installDirectToolShell({ section, mode, search }) {
   let pendingActivation = null, scroll = null, teardown = null, reloadRequired = false, barFrame = 0;
   let loadingCardTimer = 0, loadingCardVisible = false, coreReady = false, cameraPhaseObserver = null;
   let recoveryAutoOpened = false;
-  let entryChosen = !shouldChooseProjectOnEntry(search, history.state), chosenPointer = null, picker = null, pickerLoading = null;
+  if (mode === 'camera' && history.state?.projectWorkspaceSelection === true) {
+    for (const key of PROJECT_ROUTE_KEYS) search.delete(key);
+    const url = new URL(location.href);
+    for (const key of PROJECT_ROUTE_KEYS) url.searchParams.delete(key);
+    const state = { ...history.state };
+    delete state.projectWorkspaceSelection;
+    history.replaceState(state, '', url);
+  }
+  let entryChosen = !shouldChooseProjectOnEntry(search, history.state, mode), chosenPointer = null, picker = null, pickerLoading = null;
   const owned = new Map(), styles = new Map(), startupHints = new Set();
   const styleStates = new WeakMap();
   const barObserver = window.ResizeObserver ? new ResizeObserver(() => {
@@ -347,7 +356,7 @@ export function installDirectToolShell({ section, mode, search }) {
   }
   async function loadStartPicker() {
     if (picker) return picker;
-    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261118-draw-button-label-1')
+    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261128-camera-draw-panels-1')
       .then(({ mountProjectStartPicker }) => {
         checkAlive();
         picker = mountProjectStartPicker({ signal: lifecycle.signal,
@@ -386,7 +395,7 @@ export function installDirectToolShell({ section, mode, search }) {
       prepareHost(template);
       // Start evaluating the already-required graph while the editor styles load.
       // The handled result is consumed only after CSS and restore-state checks.
-      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261118-draw-tool-panel-1'))()
+      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261128-camera-draw-panels-1'))()
         .then(module => ({ module }), error => { reloadRequired = true; return { error }; });
       const cssLoads = [];
       const existing = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map(n => n.href));
@@ -600,6 +609,8 @@ export function installDirectToolShell({ section, mode, search }) {
     event.preventDefault(); void hide(true);
   }, { signal: lifecycle.signal });
   window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); }, { signal: lifecycle.signal });
-  if (isWorkspaceRequested(location.href, history.state)) void show(false);
+  const directCamera = mode === 'camera' && /^\/camera(?:\/index\.html)?\/?$/.test(location.pathname)
+    && !search.has('workspace') && typeof history.state?.pixieedWorkspace !== 'boolean';
+  if (directCamera || isWorkspaceRequested(location.href, history.state)) void show(false);
   return publicApi;
 }

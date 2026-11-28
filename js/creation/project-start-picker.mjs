@@ -1,7 +1,5 @@
 import { createToolProjectStore } from './tool-project-store.mjs?rev=20261116-normal-release-2';
 import { mountProjectGallery } from './project-gallery.mjs?rev=20261109-import-preview-gallery-1';
-import { mountProjectGalleryAdSeries } from '../ads/project-manager-ad.mjs?rev=20261118-draw-display-ad-1';
-import { projectGalleryAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
 
 /** Require real display-ready RGB previews so blank placeholder canvases do not count as publisher content. */
 export function hasCompleteProjectArtwork(projects) {
@@ -86,10 +84,9 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   let galleryAdStarted = false, galleryAdRetired = false, galleryAd;
   function retireGalleryAd(reason = 'hide') {
     galleryAdRetired = true;
-    galleryAd?.retire?.(reason);
-
+    if (galleryAd) { galleryAd.style.visibility = 'hidden'; galleryAd.inert = true; galleryAd.dataset.retireReason = reason; }
   }
-  const cssHref = '/css/project-workspace.css?rev=20261118-draw-button-label-1';
+  const cssHref = '/css/project-workspace.css?rev=20261128-camera-draw-panels-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === cssHref);
   const ownsCss = !css;
   let cssPromise = null, cssFailed = false, cancelCss = null;
@@ -115,7 +112,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   fresh.addEventListener('click', () => void choose(null));
   emptyCreate.addEventListener('click', () => void choose(null));
   function cancelPicker() { if (!active()) return; retireGalleryAd('cancel'); hide(); onCancel(); }
-  dialog.addEventListener('close', () => { retireGalleryAd('hide'); galleryAd?.dispose(); });
+  dialog.addEventListener('close', () => { retireGalleryAd('hide'); galleryAd?.remove(); });
   const retireOnControlStart = event => {
     const control = event.target?.closest?.('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])');
     if (control?.classList.contains('project-gallery__tile') && (event.type === 'pointerdown' || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab'].includes(event.key))) return;
@@ -165,7 +162,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       status.textContent = errors?.length ? '一部の作品を確認できませんでした。ほかの作品は開けます。' : projects.length ? '続ける作品を選んでください。' : '保存済みの作品はまだありません。新しい作品を始められます。';
       retry.hidden = !errors?.length;
       const hasValidArtwork = hasCompleteProjectArtwork(projects);
-      if (!errors?.length && projects.length > 0 && hasValidArtwork) prepareGalleryAd(projects.length);
+      if (!errors?.length && projects.length >= 6 && hasValidArtwork) prepareGalleryAd(projects.length);
     } catch (error) {
       if (!active() || !dialog.open || version !== epoch) return;
       status.textContent = '作品一覧を読み込めませんでした。保存内容は変更していません。もう一度お試しください。';
@@ -176,18 +173,18 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   function prepareGalleryAd(artworkCount) {
     if (galleryAdStarted || galleryAdRetired || !active() || !dialog.open) return;
     galleryAdStarted = true;
-    // Let the gallery's already-scheduled frame add a tile before measuring.
-    requestAnimationFrame(() => {
-      if (galleryAdRetired || !active() || !dialog.open) return;
-      try {
-        galleryAd = mountProjectGalleryAdSeries({
-          doc: document, win: window, dialog, pane: scroller, scroller, list, gallery,
-          config: projectGalleryAdConfig, surface: 'chooser', artworkCount,
-          // Only booleans cross the placement boundary. Project records stay in the chooser.
-          galleryState: { settled: true, libraryVisible: true, enoughArtwork: true, searching: false, hasErrors: false, busy: false },
-        });
-      } catch { galleryAd?.dispose(); gallery.clearBreaks(); }
-    });
+    const card = document.createElement('aside');
+    card.className = 'project-manager-ad project-manager-ad--owned';
+    card.setAttribute('aria-label', 'PiXiEEDの案内');
+    const label = document.createElement('span');
+    label.className = 'project-manager-ad__label';
+    label.textContent = 'PiXiEEDの案内';
+    const link = document.createElement('a');
+    link.href = '/learn/';
+    link.textContent = 'ドット絵の読みものを見る';
+    card.append(label, link);
+    galleryAd = card;
+    gallery.setBreaks([{ after: artworkCount, element: card }]);
   }
   async function show() {
     if (!active()) return;
@@ -202,7 +199,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   }
   function dispose() {
     if (disposed) return;
-    retireGalleryAd('dispose'); galleryAd?.dispose();
+    retireGalleryAd('dispose'); galleryAd?.remove();
     disposed = true; epoch++;
     signal?.removeEventListener('abort', dispose);
     cancelCss?.();

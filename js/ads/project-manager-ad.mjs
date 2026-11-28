@@ -12,7 +12,8 @@ export function isProjectManagerAdEligible({ config, origin, protocol, pathname,
   privateContext = false, editor = false } = {}) {
   if (!resolveProjectGalleryAdUnit(config) || config.minimumArtwork !== 1 || !['manager', 'chooser'].includes(surface)) return false;
   const drawPanel = config.drawPanelOnly === true;
-  if (drawPanel && (surface !== 'manager' || !['/draw/', '/tools/start/draw/'].includes(pathname))) return false;
+  if (drawPanel && (surface !== 'manager' || !['/draw/', '/tools/start/draw/'].includes(pathname)
+      || ['audio', 'camera'].includes(new URLSearchParams(search).get('mode')))) return false;
   const query = new URLSearchParams(search);
   const acceptedPointer = (key, value) => drawPanel
     && (key === 'modeProjectTool' && value === 'draw'
@@ -36,7 +37,7 @@ export function hasManagerArtwork(projects, minimum = 1) {
 }
 export function projectGalleryAdPositions(count) {
   if (!Number.isSafeInteger(count) || count < 1) return [];
-  if (count < 6) return [count];
+  if (count < 6) return [];
   return Array.from({ length: Math.floor(count / 6) }, (_, i) => (i + 1) * 6);
 }
 export function getInlineGalleryAdLayout(width) {
@@ -74,7 +75,7 @@ function galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, conf
 /** Only boolean gallery state crosses into the controller, never project records. */
 export function mountProjectManagerAd({ doc = document, win = window, dialog, pane, scroller = dialog, list, host, slot,
   galleryState, config, surface = 'manager', placementKey = 'manager:1', manageContext = true, loadAdsense = getAdsenseLoader } = {}) {
-  let retired = false, attempted = false, requested = false, sdkReady = false, loader, ins, statusObserver, contextObserver, resizeObserver, intersectionObserver;
+  let retired = false, attempted = false, requested = false, sdkReady = false, loader, ins, statusObserver, contextObserver, resizeObserver, intersectionObserver, creativeObserver;
   let scriptLoad, scriptError, animationFrame = 0;
   const resolved = resolveProjectGalleryAdUnit(config);
   const stateEligible = () => galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface });
@@ -112,7 +113,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   };
   const cleanup = () => {
     win.cancelAnimationFrame?.(animationFrame); animationFrame = 0;
-    resizeObserver?.disconnect(); intersectionObserver?.disconnect(); contextObserver?.disconnect(); statusObserver?.disconnect();
+    resizeObserver?.disconnect(); creativeObserver?.disconnect(); intersectionObserver?.disconnect(); contextObserver?.disconnect(); statusObserver?.disconnect();
     scroller.removeEventListener('scroll', schedule); dialog.removeEventListener('close', close); dialog.removeEventListener('cancel', close);
     win.removeEventListener('resize', schedule); win.removeEventListener('popstate', contextChange); win.removeEventListener('hashchange', contextChange); win.removeEventListener('pagehide', contextChange);
     win.navigation?.removeEventListener('navigate', contextChange); win.navigation?.removeEventListener('currententrychange', contextChange);
@@ -132,6 +133,18 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     if (retired) return;
     cleanup(); ins?.remove(); slot.replaceChildren(); host.dataset.adState = 'error'; host.style.visibility = 'hidden'; retired = true;
   }
+  function checkCreative() {
+    if (retired || !ins?.isConnected) return;
+    const slotBox = rect(slot);
+    if (!slotBox?.width || !slotBox.height) return;
+    const oversized = [ins, ...slot.querySelectorAll('iframe')].some(node => {
+      const box = rect(node);
+      return box?.width && box.height && (box.width > layout.width + 1 || box.height > layout.height + 1
+        || box.left < slotBox.left - 1 || box.right > slotBox.right + 1
+        || box.top < slotBox.top - 1 || box.bottom > slotBox.bottom + 1);
+    });
+    if (oversized) retire('creative-size');
+  }
   function markStatus() {
     if (retired || !ins) return;
     const status = ins.dataset.adStatus;
@@ -147,6 +160,10 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     ins.dataset.adClient = resolved.client; ins.dataset.adSlot = resolved.slot; ins.dataset.fullWidthResponsive = 'false';
     ins.dataset.galleryPlacement = placementKey; slot.replaceChildren(ins);
     if (typeof win.MutationObserver === 'function') { statusObserver = new win.MutationObserver(markStatus); statusObserver.observe(ins, { attributes: true, attributeFilter: ['data-ad-status', 'data-adsbygoogle-status'] }); }
+    if (typeof win.MutationObserver === 'function') {
+      creativeObserver = new win.MutationObserver(checkCreative);
+      creativeObserver.observe(slot, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'width', 'height'] });
+    }
     requested = true; host.dataset.adState = 'requested'; host.style.visibility = '';
     try { win.adsbygoogle ||= []; win.adsbygoogle.push({}); } catch { onError(); }
   }
@@ -154,7 +171,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     animationFrame = 0; if (retired) return;
     if (!stateEligible()) { retire('state'); return; }
     if (list.clientWidth < layout.width) { retire('responsive-width'); return; }
-    if (attempted) { pushUnit(); return; }
+    if (attempted) { checkCreative(); pushUnit(); return; }
     if (!geometrySafe()) return;
     if (!claimProjectGalleryAdRequest(doc, host, placementKey)) { retire('placement-limit'); return; }
     attempted = true; host.dataset.adState = 'loading-sdk';

@@ -303,13 +303,14 @@ function normalize(source, file) {
     'js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs',
     'js/creation/conversion-unified-input.mjs', 'js/creation/conversion-result-surface.mjs', 'js/creation/conversion-workspace.mjs',
   ]);
-  changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|css))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
+  changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|css|js))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
     if ((!path.startsWith('/') && !path.startsWith('.')) || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (target === 'js/creation/pixfind-play.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-pixfind-results-1')}${quote}`;
     if (['css/books.css', 'js/ads/shop-ad.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (['js/creation/jigsaw-page.mjs', 'js/creation/jigsaw-arcade.mjs', 'css/creation-jigsaw.css', 'css/creation-puzzle-player.css', 'js/ads/shop-ad.mjs', 'js/books-catalog.mjs', 'css/books.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-puzzle-catalog-1')}${quote}`;
     if (['js/page-navigation.mjs', 'js/public-navigation.mjs', 'js/site-header.mjs', 'css/site-header.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-explore-shop-1')}${quote}`;
+    if (['js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/creation/draw-page.mjs', 'js/creation/project-start-picker.mjs', 'js/creation/project-workspace.mjs', 'js/ads/project-manager-ad.mjs', 'css/project-workspace.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-camera-draw-panels-1')}${quote}`;
     if (['css/globe-navigation.css', 'js/explore-modes.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-2')}${quote}`;
     if (['js/social/app.mjs', 'js/ads/ordinary-ad-entry.mjs', 'js/ads/ordinary-ad-provider.mjs', 'css/social-explore.css'].includes(target))
       return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-fixed-feed-banner-1')}${quote}`;

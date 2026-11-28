@@ -11,7 +11,7 @@ const eligible = { config: enabledConfig, origin: 'https://pixieed.jp', protocol
 test('manager gate admits only settled gallery content on clean production URLs', () => {
   assert.equal(isProjectManagerAdEligible({ ...eligible, config: projectManagerAdConfig }), true);
   assert.equal(isProjectManagerAdEligible(eligible), true);
-  assert.equal(isProjectManagerAdEligible({ ...eligible, search: '?workspace=1&runtime=direct&mode=audio' }), true);
+  assert.equal(isProjectManagerAdEligible({ ...eligible, search: '?workspace=1&runtime=direct&mode=audio' }), false);
   assert.equal(isProjectManagerAdEligible({ ...eligible, search: '?pxd=project-ab12&pxdRevision=revision-cd34' }), true);
   assert.equal(isProjectManagerAdEligible({ ...eligible, surface: 'chooser' }), false);
   assert.equal(isProjectManagerAdEligible({ ...eligible, pathname: '/tools/start/audio/' }), false);
@@ -63,7 +63,7 @@ test('manager placement leaves history, project storage and pixels outside the S
 });
 
 test('ad positions follow complete six-artwork groups, with small galleries left uninterrupted', () => {
-  for (const [count, expected] of [[0,[]],[1,[1]],[2,[2]],[3,[3]],[4,[4]],[5,[5]],[6,[6]],[7,[6]],[12,[6,12]],[13,[6,12]],
+  for (const [count, expected] of [[0,[]],[1,[]],[2,[]],[3,[]],[4,[]],[5,[]],[6,[6]],[7,[6]],[12,[6,12]],[13,[6,12]],
     [-1,[]],[1.5,[]],[NaN,[]],[Infinity,[]]]) assert.deepEqual(projectGalleryAdPositions(count), expected);
   assert.deepEqual(getInlineGalleryAdLayout(356), {width:320,height:50});
   assert.deepEqual(getInlineGalleryAdLayout(286), {width:250,height:50});

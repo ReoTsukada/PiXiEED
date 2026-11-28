@@ -15,9 +15,9 @@ const source = readFileSync(new URL('../../js/tool-direct.mjs', import.meta.url)
 const policyStart = source.indexOf('export function shouldChooseProjectOnEntry(');
 const policyEnd = source.indexOf('\nconst attributes', policyStart);
 assert.ok(policyStart >= 0 && policyEnd > policyStart);
-function choose(search = '', historyState = null) {
-  return runInNewContext(`${source.slice(policyStart, policyEnd).replace('export ', '')}\nshouldChooseProjectOnEntry(search, historyState);`, {
-    search: new URLSearchParams(search), historyState
+function choose(search = '', historyState = null, mode) {
+  return runInNewContext(`${source.slice(policyStart, policyEnd).replace('export ', '')}\nshouldChooseProjectOnEntry(search, historyState, mode);`, {
+    search: new URLSearchParams(search), historyState, mode
   });
 }
 
@@ -27,6 +27,11 @@ test('ordinary entry always chooses a project and never reads remembered pointer
   const end = source.indexOf('  async function show(', begin);
   assert.doesNotMatch(source.slice(begin, end), /localStorage\.getItem/);
   assert.match(source.slice(begin, end), /restoreLast: false/);
+});
+
+test('camera skips project selection even after a previous workspace was saved', () => {
+  assert.equal(choose('', null, 'camera'), false);
+  assert.equal(choose('?pxd=previous', { projectWorkspaceSelection: true }, 'camera'), false);
 });
 
 test('intentional project links are honored but reload of editor-written history starts at the library', () => {
