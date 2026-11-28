@@ -129,3 +129,56 @@ body.app-page--tool-globe:has(.map-event-detail-host:not([hidden])) .map-page-di
     max-height: min(35%, calc(100% - 132px));
   }
 }
+
+/* Explore embeds have a separate page navigation row. Use the freed dock space for results. */
+.is-explore-map .map-events-panel:not([hidden]) {
+  top: auto;
+  bottom: 8px;
+  max-height: calc(100% - 16px);
+}
+html.is-embedded.is-explore-map .map-events-panel[data-view="list"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  top: auto;
+}
+.is-explore-map .map-events-panel__head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.is-explore-map .map-events-panel__head h2 { padding: 0; }
+.is-explore-map .map-events-panel__body { scrollbar-gutter: auto; }
+.is-explore-map .map-events-panel__about { margin-top: 12px; }
+.is-explore-map .map-events-panel__close { min-width: 44px; font-size: 1.3rem; }
+.is-explore-map #globeStage.has-region-gallery .gallery {
+  top: auto;
+  bottom: 8px;
+  max-height: calc(100% - 16px);
+}
+.is-explore-map .gallery .sheet__head { margin-bottom: 4px; }
+.is-explore-map .gallery .tile {
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-content: center;
+  text-align: start;
+}
+.is-explore-map .gallery .tile__art { grid-row: 1 / span 2; }
+.is-explore-map .gallery .tile__title { align-self: end; font-size: .86rem; }
+.is-explore-map .gallery .tile__kind { align-self: start; font-size: .72rem; }
+.is-explore-map .gallery__grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); padding-bottom: 4px; }
+.is-explore-map .map-panel-promo { margin-top: 16px; padding: 8px; border: 1px solid #38575c; border-radius: 10px; }
+.is-explore-map .map-panel-promo[hidden],
+.is-explore-map .map-events-panel[data-view="detail"] .map-panel-promo { display: none; }
+.is-explore-map .map-panel-promo a { display: flex; gap: 9px; align-items: center; min-height: 44px; color: #c9e6df; text-decoration: none; }
+.is-explore-map .map-panel-promo img { width: 24px; height: 24px; padding: 4px; border-radius: 6px; background: #e3eee9; }
+.is-explore-map .map-panel-promo small { display: block; color: #a8c3c3; font-size: .65rem; }
+
+@media (max-width: 680px) and (min-height: 320px) {
+  html.is-embedded.is-explore-map .map-events-panel[data-view="list"]:not([hidden]),
+  .is-explore-map #globeStage.has-region-gallery .gallery { max-height: min(72%, calc(100% - 68px)); }
+}
+@media (min-width: 681px) and (min-height: 420px) {
+  html.is-embedded.is-explore-map .map-events-panel:not([hidden]),
+  .is-explore-map #globeStage.has-region-gallery .gallery { top: 8px; bottom: 8px; }
+}

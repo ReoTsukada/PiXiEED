@@ -1,4 +1,4 @@
-import { initEnhancedMapEvents as initMapEvents } from './map-event-enhancements.mjs?rev=20261017-analytics-integrity-1';
+import { initEnhancedMapEvents as initMapEvents } from './map-event-enhancements.mjs?rev=20261128-map-panels-1';
 import { createMapGeometryLoader } from './map-geometry-loader.mjs?v=20261007-map-lazy-1';
 import { createGlobeRenderer, decodeRasterData, getSelectionStageLabel, prepareGeoJsonFeatures } from './renderer.mjs?v=20261007-map-lazy-1';
 
@@ -99,7 +99,7 @@ retryMapLoad.addEventListener('click', () => {
 
 function loadPostUiModules() {
   return Promise.all([
-    importPostingModule('post-ui', './post-ui.mjs?v=20261126-map-region-list-1&rev=20261116-normal-release-2'),
+    importPostingModule('post-ui', './post-ui.mjs?v=20261126-map-region-list-1&rev=20261128-map-panels-1'),
     importPostingModule('post-supabase', './post-supabase.mjs?rev=20261116-normal-release-2'),
     importPostingModule('post-handoff', './post-handoff.mjs?v=20261004-camera-location-1&rev=20261116-normal-release-2')
   ]).then(([postUiModule, supabaseModule, handoffModule]) => ({

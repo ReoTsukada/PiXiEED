@@ -118,10 +118,13 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
       ins.style.display = 'block';
       ins.style.width = '100%';
       if (placement === 'gutter') ins.style.height = '600px';
-      else ins.style.minHeight = '90px';
+      else if (doc.body?.dataset?.socialPage === 'explore') {
+        ins.style.width = `${Math.floor(slot.getBoundingClientRect().width)}px`;
+        ins.style.height = '90px';
+      } else ins.style.minHeight = '90px';
       ins.dataset.adClient = unit.client;
       ins.dataset.adSlot = String(unit.slot).trim();
-      if (placement === 'inline') {
+      if (placement === 'inline' && doc.body?.dataset?.socialPage !== 'explore') {
         ins.dataset.adFormat = 'auto';
         // Keep responsive creatives contained by the feed's measured card.
         ins.dataset.fullWidthResponsive = 'false';

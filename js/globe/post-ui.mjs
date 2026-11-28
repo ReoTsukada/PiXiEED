@@ -1,3 +1,4 @@
+import { createMapPanelPromo } from './map-panel-promo.mjs';
 import { createPostingConsentUi } from '../posting-consent-ui.mjs?rev=20261111-output-offerwall-1';
 /**
  * Posting UI for the globe: pins on the sphere, the composer, the work viewer,
@@ -888,6 +889,9 @@ export function initPostUi({ renderer, stage, store = createPostStore(), auth = 
   });
 
   // ---- gallery ------------------------------------------------------------------------------
+  const exploreGallery = document.documentElement.classList.contains('is-explore-map');
+  const galleryPromo = exploreGallery ? createMapPanelPromo(document, 'posts') : null;
+  if (galleryPromo) gallery.append(galleryPromo);
   const g = { grid: $(gallery, '[data-grid]'), empty: $(gallery, '[data-empty]'), tabs: gallery.querySelectorAll('[data-tab]') };
   const allPlaces = el('button', 'gallery__all-places', { type: 'button', hidden: true, 'data-all-places': '' });
   allPlaces.textContent = '地図全体の投稿を見る';
@@ -905,9 +909,11 @@ export function initPostUi({ renderer, stage, store = createPostStore(), auth = 
   }
   function renderGallery() {
     const regionScope = galleryRegionId && regionGroupingEnabled();
-    gallery.querySelector('h2').textContent = regionScope ? `${galleryRegionLabel || galleryRegionId}の投稿` : galleryCellId ? 'この付近の投稿' : '地図の投稿';
+    const title = regionScope ? `${galleryRegionLabel || galleryRegionId}の投稿` : galleryCellId ? 'この付近の投稿' : '地図の投稿';
     allPlaces.hidden = !galleryCellId && !galleryRegionId;
     const list = scopedPosts().filter((post) => state.tab === 'camera' ? post.postKind === 'pixel_camera' : post.postKind !== 'pixel_camera');
+    gallery.querySelector('h2').textContent = exploreGallery ? `${title} · ${list.length}件` : title;
+    if (galleryPromo) galleryPromo.hidden = list.length < 3;
     g.grid.replaceChildren(...list.map((post) => {
       const cell = el('button', 'tile', { type: 'button', 'aria-label': post.title });
       const art = el('span', 'tile__art'); art.append(pixelImage(post));

@@ -206,15 +206,49 @@ body[data-social-page="explore"] .explore-search-actions :is(.refresh-button,.ac
 body[data-social-page="explore"] .feed-status:empty { display: none; }
 .explore-search-toggle[data-filtered]:not([aria-expanded="true"]) { background: #dceee2; border-color: #83b196; }
 
-body[data-social-page="explore"] .feed-list > .ordinary-ad--inline {
+body[data-social-page="explore"] .ordinary-ad__slot { width: min(100%, 680px); margin-inline: auto; }
+
+/* Keep reserved space and inner dimensions consistent across both types of insertion. */
+body[data-social-page="explore"] .feed-list > :is(.ordinary-ad--inline, .feed-insert--tool) {
+  box-sizing: border-box;
+  display: grid;
   grid-column: 1 / -1;
+  grid-template-rows: 16px 90px;
+  gap: 4px;
+  width: 100%;
   margin-block: 4px;
-  padding: 12px 0;
-  border: 0;
-  border-block: 1px solid #d4dfd7;
-  border-radius: 0;
-  background: #f3f6f1;
+  padding: 8px;
+  border: 1px solid #dce6dc;
+  border-radius: 16px;
+  background: #f8fbf7;
   box-shadow: none;
 }
-body[data-social-page="explore"] .ordinary-ad__label { text-align: center; }
-body[data-social-page="explore"] .ordinary-ad__slot { width: min(100%, 680px); margin-inline: auto; }
+
+body[data-social-page="explore"] :is(.ordinary-ad__label, .feed-insert--tool .feed-insert-label) {
+  margin: 0;
+  color: #52665c;
+  font: 750 11px/16px system-ui, sans-serif;
+  text-align: center;
+}
+
+body[data-social-page="explore"] .feed-insert--tool .feed-tool-link {
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  min-height: 0;
+  margin-inline: auto;
+  padding-inline: clamp(6px, 3vw, 18px);
+}
+body[data-social-page="explore"] .feed-insert--tool .feed-tool-link strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.3;
+}
+body[data-social-page="explore"] .feed-insert--tool .feed-tool-link span span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.3;
+}

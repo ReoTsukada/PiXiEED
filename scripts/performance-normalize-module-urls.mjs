@@ -310,7 +310,9 @@ function normalize(source, file) {
     if (['css/books.css', 'js/ads/shop-ad.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (['js/creation/jigsaw-page.mjs', 'js/creation/jigsaw-arcade.mjs', 'css/creation-jigsaw.css', 'css/creation-puzzle-player.css', 'js/ads/shop-ad.mjs', 'js/books-catalog.mjs', 'css/books.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-puzzle-catalog-1')}${quote}`;
     if (['js/page-navigation.mjs', 'js/public-navigation.mjs', 'js/site-header.mjs', 'css/site-header.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-explore-shop-1')}${quote}`;
-    if (target === 'js/globe/prototype.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-explore-modes-1')}${quote}`;
+    if (['js/globe/prototype.mjs', 'js/globe/post-ui.mjs', 'js/globe/map-event-enhancements.mjs', 'js/globe/map-events.mjs',
+      'js/social/app.mjs', 'js/ads/ordinary-ad-entry.mjs', 'js/ads/ordinary-ad-provider.mjs', 'js/explore-modes.mjs',
+      'css/social-explore.css', 'css/globe-navigation.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-1')}${quote}`;
     if (target === 'js/social/api.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (!sourceFirstTargets.has(target) && !workShelfTargets.has(target) && !outputPostDraftTargets.has(target)) return whole;
     const revision = outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';

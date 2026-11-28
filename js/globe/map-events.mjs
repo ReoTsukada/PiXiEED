@@ -1,3 +1,4 @@
+import { createMapPanelPromo } from './map-panel-promo.mjs';
 import { mapConfig } from '../../data/site-config.js?rev=20261004-puzzle-share-1';
 import { events as fallbackEvents } from '../../data/site-data.js?rev=20260924-no-samples-1';
 import { JAPAN_PREFECTURES } from './hierarchy.mjs?v=20260920-g4-precision-1';
@@ -159,6 +160,7 @@ export function initMapEvents({ renderer, stage, onChange = () => {}, onOpen = (
   let view = 'list', detailEventId = null, detailReturnScroll = 0;
   let catalogStatus = 'loading', listLimit = 20;
 
+  const explorePanel = doc.documentElement.classList.contains('is-explore-map');
   const dock = doc.createElement('div');
   dock.className = 'map-events-dock'; dock.hidden = true;
   const allButton = doc.createElement('button'); allButton.type = 'button'; allButton.className = 'map-events-dock__all'; allButton.textContent = '一覧で探す';
@@ -172,7 +174,7 @@ export function initMapEvents({ renderer, stage, onChange = () => {}, onOpen = (
   const heading = doc.createElement('h2'); heading.className = 'map-events-panel__heading'; heading.textContent = 'イベント一覧';
   const headControls = doc.createElement('div'); headControls.className = 'map-events-panel__head-controls';
   const backButton = doc.createElement('button'); backButton.type = 'button'; backButton.className = 'map-events-panel__back'; backButton.textContent = '一覧に戻る'; backButton.hidden = true;
-  const closeButton = doc.createElement('button'); closeButton.type = 'button'; closeButton.className = 'map-events-panel__close'; closeButton.textContent = '地図に戻る'; closeButton.setAttribute('aria-label', 'イベント一覧を閉じて地図に戻る');
+  const closeButton = doc.createElement('button'); closeButton.type = 'button'; closeButton.className = 'map-events-panel__close'; closeButton.textContent = explorePanel ? '×' : '地図に戻る'; closeButton.setAttribute('aria-label', 'イベント一覧を閉じて地図に戻る');
   headControls.append(backButton, closeButton);
   head.append(heading, headControls);
   const compactControls = doc.createElement('div'); compactControls.className = 'map-events-panel__controls';
@@ -184,11 +186,14 @@ export function initMapEvents({ renderer, stage, onChange = () => {}, onOpen = (
   const periodSummary = doc.createElement('p'); periodSummary.className = 'map-events-panel__summary'; periodSummary.setAttribute('aria-live', 'polite');
   const aboutContent = doc.createElement('div'); aboutContent.className = 'map-events-panel__about-content'; aboutContent.append(explanation, panelLegend, periodSummary);
   about.append(aboutSummary, aboutContent);
-  compactControls.append(panelPeriodToggle, about);
+  compactControls.append(panelPeriodToggle);
+  if (!explorePanel) compactControls.append(about);
   const body = doc.createElement('div'); body.className = 'map-events-panel__body';
   const list = doc.createElement('div'); list.className = 'map-events-panel__list'; list.setAttribute('role', 'list');
   const detail = doc.createElement('article'); detail.className = 'map-events-panel__detail'; detail.hidden = true;
+  const promo = explorePanel ? createMapPanelPromo(doc, 'events') : null;
   body.append(list, detail);
+  if (promo) { promo.hidden = true; body.append(promo, about); }
   panel.append(head, compactControls, body);
   panel.dataset.view = view;
   stage.append(dock, panel);
@@ -347,6 +352,7 @@ export function initMapEvents({ renderer, stage, onChange = () => {}, onOpen = (
     const focusedId = doc.activeElement?.closest?.('[data-event-id]')?.dataset.eventId;
     const hadListFocus = list.contains(doc.activeElement);
     list.replaceChildren(); detail.hidden = true;
+    if (promo) promo.hidden = visibleItems.length < 3;
     if (!visibleItems.length) { renderEmpty(list, items); return; }
     const count = Math.min(listLimit, visibleItems.length);
     for (const event of visibleItems.slice(0, count)) list.append(createEventCard(event));
