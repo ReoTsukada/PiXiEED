@@ -473,10 +473,12 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     } catch (error) { candidateScope.dispose(); throw error; }
     finally { if (initializingScope === candidateScope) initializingScope = null; }
   }
-  async function switchMode(next) {
+  let requestedSelectionView = null;
+  async function switchMode(next, selectionView = null) {
     if (!['draw', 'camera', 'audio'].includes(next)) return;
     if (!running && next === mode) return;
     if (!running && (document.querySelector('dialog[open]') || (body.hasAttribute('data-tool-result-open') && mode !== 'camera'))) throw new Error('開いている画面を閉じてから切り替えてください。');
+    requestedSelectionView = selectionView;
     requestedMode = next; requestVersion++;
     cameraCanvasSettings.close({ restoreFocus:false });
     settingsPanel.hidden = true; settingsButton.setAttribute('aria-expanded', 'false');
@@ -510,7 +512,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
           if (!skipStartupTransition && draw.workspace?.dirty !== false) await draw.workspace.save();
           if (!currentRequest(version)) continue;
           if (next === 'audio') await ensureAudio(version);
-          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw'); }
+          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView); }
           await leaving;
           if (!currentRequest(version)) continue;
           mode = next; startupSwitchPending = false; show(mode); draw.refreshModeLayout?.(); setModeMenu(false);
@@ -541,11 +543,16 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     await switchMode(tool);
     if (project && project.projectId !== draw.workspace.currentProject?.projectId) await draw.workspace.importProject(project);
   }
-  const selectionCameraLifetime = new AbortController();
-  scope.add(() => selectionCameraLifetime.abort());
   scope.listen(board, 'draw-selection-camera', () => {
     if (mode !== 'draw' || switching) return;
-    void draw.openSelectionCamera({ board, draw, lifetime:selectionCameraLifetime.signal, onError:say }).catch(say);
+    const source = board.querySelector('#draw-canvas');
+    const rect = source.getBoundingClientRect(), bounds = board.getBoundingClientRect();
+    const artwork = document.createElement('canvas');
+    artwork.width = source.width; artwork.height = source.height;
+    artwork.getContext('2d').drawImage(source, 0, 0);
+    focusModeAfterSwitch = menu.querySelector('summary');
+    void switchMode('camera', { artwork, x:rect.left - bounds.left - board.clientLeft,
+      y:rect.top - bounds.top - board.clientTop, width:rect.width, height:rect.height }).catch(say);
   });
   scope.listen(modePanel, 'click', event => {
     const button = event.target.closest('button[data-creation-mode]');
