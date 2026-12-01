@@ -541,10 +541,11 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     await switchMode(tool);
     if (project && project.projectId !== draw.workspace.currentProject?.projectId) await draw.workspace.importProject(project);
   }
+  const selectionCameraLifetime = new AbortController();
+  scope.add(() => selectionCameraLifetime.abort());
   scope.listen(board, 'draw-selection-camera', () => {
     if (mode !== 'draw' || switching) return;
-    focusModeAfterSwitch = menu.querySelector('summary');
-    void switchMode('camera').catch(say);
+    void draw.openSelectionCamera({ board, draw, lifetime:selectionCameraLifetime.signal, onError:say }).catch(say);
   });
   scope.listen(modePanel, 'click', event => {
     const button = event.target.closest('button[data-creation-mode]');
