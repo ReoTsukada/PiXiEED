@@ -1,4 +1,3 @@
-import { openSelectionCamera } from './selection-camera.mjs';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountSharedProjectSettings } from './shared-project-settings.mjs?rev=20261118-draw-button-label-1';
 import { mountCameraCanvasSettings } from './camera-canvas-settings.mjs?rev=20261116-normal-release-2';
@@ -546,7 +545,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   scope.add(() => selectionCameraLifetime.abort());
   scope.listen(board, 'draw-selection-camera', () => {
     if (mode !== 'draw' || switching) return;
-    void openSelectionCamera({ board, draw, lifetime:selectionCameraLifetime.signal, onError:say }).catch(say);
+    void draw.openSelectionCamera({ board, draw, lifetime:selectionCameraLifetime.signal, onError:say }).catch(say);
   });
   scope.listen(modePanel, 'click', event => {
     const button = event.target.closest('button[data-creation-mode]');
