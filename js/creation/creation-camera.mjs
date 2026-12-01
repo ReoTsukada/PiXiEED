@@ -224,12 +224,15 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
       instance?.repaintPreview?.();
     }
   };
+  let entryArtwork = null;
+  scope.add(() => entryArtwork?.remove());
   const renderPlacementFrame = frame => {
     if (!placementRenderer || !placementMapping) { mirrorResultFrame(frame); return frame.data; }
     if (placementMapping.sourceWidth !== frame.width || placementMapping.sourceHeight !== frame.height) updatePlacement({ repaint:false, sourceWidth:frame.width, sourceHeight:frame.height });
     if (!placementRenderer || !placementMapping) { mirrorResultFrame(frame); return frame.data; }
     try {
       const pixels = placementRenderer.render(frame, { paletteFixed:frame.paletteFixed === true });
+      entryArtwork?.remove(); entryArtwork = null;
       mirrorResultFrame(frame, pixels);
       return pixels;
     } catch (error) {
@@ -456,7 +459,18 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   scope.add(() => { enterEpoch++; setInteractive(false); unsubscribeDraw?.(); observer?.disconnect(); controlStateObserver?.disconnect(); resultPreviewObserver?.disconnect(); discardResultPreview(); controlHost.remove(); instance?.dispose(); style?.remove(); });
   return {
     surface, controls, controlHost, shutter, headerControls, extraNodes, workspace: instance.workspace,
-    async enter(from = 'draw') {
+    async enter(from = 'draw', selectionView = null) {
+      entryArtwork?.remove(); entryArtwork = null;
+      stage.toggleAttribute('data-selection-camera', Boolean(selectionView));
+      if (selectionView) {
+        const { artwork, x, y, width, height } = selectionView;
+        for (const [key, value] of Object.entries({ x, y, width, height })) {
+          stage.style.setProperty('--selection-camera-' + key, value + 'px');
+        }
+        artwork.className = 'selection-camera-artwork';
+        artwork.setAttribute('aria-hidden', 'true');
+        stage.append(artwork); entryArtwork = artwork;
+      }
       const epoch = ++enterEpoch;
       destination = from;
       await updateTarget();

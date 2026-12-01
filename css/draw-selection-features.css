@@ -142,17 +142,12 @@ body:not([data-creation-mode="draw"]) .draw-selection-camera, body[data-creation
 @media (prefers-reduced-motion:no-preference) { .draw-selection-camera:not([hidden]) { animation:selection-camera-in 140ms ease-out; } }
 @keyframes selection-camera-in { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
 
-.selection-camera-dialog[open] { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; box-shadow:none; overflow:hidden; }
-.selection-camera-dialog::backdrop { background:transparent; backdrop-filter:none; }
-.selection-camera-dialog canvas,.selection-camera-guide { position:fixed; pointer-events:none; image-rendering:pixelated; }
-.selection-camera-guide { outline:2px dashed #ffd35a; outline-offset:-2px; z-index:1; }
-.selection-camera-actions { position:absolute; bottom:max(12px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:2; }
-.selection-camera-actions button { width:48px; height:48px; border:2px solid white; border-radius:50%; background:#263744; color:white; font:22px/1 system-ui; }
-.selection-camera-actions button:first-child { color:#ff7474; }
-body:has(.selection-camera-dialog[open]) .draw-selection-camera { visibility:hidden; }
-@media(prefers-reduced-motion:no-preference) {
-  .selection-camera-dialog canvas:not([hidden]) { animation:selection-camera-frame .1s ease-out; }
-  @keyframes selection-camera-frame { from { opacity:0; } to { opacity:1; } }
-  .selection-camera-actions button:first-child:disabled { animation:selection-camera-pulse .9s ease-in-out infinite alternate; }
-  @keyframes selection-camera-pulse { to { border-color:#81888c; } }
+body.creation-suite #stage[data-selection-camera] { overflow:hidden; }
+body.creation-suite #stage[data-selection-camera] :is(#captureFrame,.selection-camera-artwork) {
+  position:absolute!important; left:var(--selection-camera-x)!important; top:var(--selection-camera-y)!important;
+  width:var(--selection-camera-width)!important; height:var(--selection-camera-height)!important;
+  max-width:none!important; max-height:none!important; margin:0!important; translate:none!important;
 }
+.selection-camera-artwork { image-rendering:pixelated; pointer-events:none; }
+#stage[data-selection-camera]:has(.selection-camera-artwork) #loadingState { background:transparent; }
+#stage[data-selection-camera]:has(#welcome:not([hidden])) .selection-camera-artwork { visibility:hidden; }
