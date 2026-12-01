@@ -1066,7 +1066,8 @@ function placeSelection() {
   selectionPanel?.sync();
   const selectionTool = (strokeBinding?.tool || inputSettings.bindings[lastInputSide]?.tool || tool) === 'select';
   const frame = selection?.mask && !selectionTransform && !selectionHasPixels() ? null : selectionFrame();
-  selectionControls.render(frame, selectionTool && Boolean(selectionTransform || selectionHasPixels()) && !animationSession.locked && !readOnlyImage && !playing, selectionDrag?.handle, selection?.mask || null);
+  selectionControls.render(frame, selectionTool && Boolean(selectionTransform || selectionHasPixels()) && !animationSession.locked && !readOnlyImage && !playing, selectionDrag?.handle, selection?.mask || null,
+    Boolean(selection && !selectionDrag && !selectionTransform && !drawing && !playing && !animationSession.locked && !readOnlyImage));
 }
 function selectionMask() {
   if (!selection) return null;

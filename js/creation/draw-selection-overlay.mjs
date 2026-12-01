@@ -18,6 +18,19 @@ export function mountDrawSelectionOverlay({ scope, board, canvas, getFrame }) {
     mark.title = name === 'pivot' ? '回転中心を移動（絵は動きません）' : name === 'move' ? '選択した絵を移動' : name.startsWith('flip') ? (name === 'flip-x' ? '枠の左右を反転' : '枠の上下を反転') : '中心を基準に拡縮＋回転。Shift：90度、Alt：吸着なし';
     board.append(mark); marks[name] = mark; nodes.push(mark);
   }
+  const capture = doc.createElement('button');
+  capture.type = 'button';
+  capture.className = 'draw-selection-camera';
+  capture.setAttribute('aria-label', '枠内を撮影');
+  capture.innerHTML = '<svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4.5 7.5h3l1.6-2.2h5.8l1.6 2.2h3A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+  capture.hidden = true;
+  board.append(capture);
+  scope.add(() => capture.remove());
+  scope.listen(capture, 'pointerdown', event => event.stopPropagation());
+  scope.listen(capture, 'click', event => {
+    event.stopPropagation();
+    if (!capture.hidden) board.dispatchEvent(new CustomEvent('draw-selection-camera'));
+  });
   function layout(frame) {
     const r = canvas.getBoundingClientRect(), b = board.getBoundingClientRect(), sx = r.width / canvas.width, sy = r.height / canvas.height;
     const screen = p => ({ x: r.left + p.x * sx, y: r.top + p.y * sy });
@@ -49,8 +62,9 @@ export function mountDrawSelectionOverlay({ scope, board, canvas, getFrame }) {
     }
     board.dataset.selectionHover = name;
   }
-  function render(frame, canEdit, dragging = '', mask = null) {
+  function render(frame, canEdit, dragging = '', mask = null, canCapture = false) {
     visible = Boolean(frame); editable = canEdit; active = dragging; maskVisible = mask instanceof Uint8Array && mask.length === canvas.width * canvas.height;
+    capture.hidden = !visible || !canCapture;
     frameNode.hidden = !visible;
     frameNode.dataset.mask = String(maskVisible);
     for (const node of nodes.slice(2)) node.hidden = !visible || !editable;
@@ -77,6 +91,15 @@ export function mountDrawSelectionOverlay({ scope, board, canvas, getFrame }) {
     if (!visible) { hover(); return; }
     const { r, b, sx, sy, screen, controls } = layout(frame), { c, s } = selectionAxes(frame.angle);
     const offset = p => ({ x: p.x - b.left - board.clientLeft, y: p.y - b.top - board.clientTop });
+    if (!capture.hidden) {
+      const corners = Object.values(selectionFrameCorners(frame)).map(screen).map(offset);
+      const bottom = Math.max(...corners.map(point => point.y));
+      const top = Math.min(...corners.map(point => point.y));
+      const left = Math.min(...corners.map(point => point.x));
+      const y = bottom + 24 + 44 <= board.clientHeight ? bottom + 24 : top - 68;
+      capture.style.left = Math.max(4, Math.min(left, board.clientWidth - 48)) + 'px';
+      capture.style.top = Math.max(4, Math.min(y, board.clientHeight - 48)) + 'px';
+    }
     const origin = offset(screen(frame));
     Object.assign(frameNode.style, { left: `${origin.x}px`, top: `${origin.y}px`, width: `${frame.width * sx}px`, height: `${frame.height * sy}px`, transformOrigin: '0 0', transform: `matrix(${c},${s * sy / sx},${-s * sx / sy},${c},0,0)` });
     for (const key of ['x', 'y', 'width', 'height', 'angle']) frameNode.dataset[key] = String(frame[key] || 0);

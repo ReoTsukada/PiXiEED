@@ -136,3 +136,8 @@ body[data-page="draw"] .draw-selection-numbers > summary::before {
   -webkit-mask: url('/assets/icons/pixieed/selection-transform.svg?rev=20261117-chat-connect-1') center / contain no-repeat;
   mask: url('/assets/icons/pixieed/selection-transform.svg?rev=20261117-chat-connect-1') center / contain no-repeat;
 }
+
+.draw-board > .draw-selection-camera { position:absolute; z-index:12; display:grid; place-items:center; box-sizing:border-box; width:44px; height:44px; padding:4px; border-radius:10px; background:#15232c; color:white; border:1px solid #ffd35a; }
+body:not([data-creation-mode="draw"]) .draw-selection-camera, body[data-creation-transition="true"] .draw-selection-camera, .draw-selection-camera[hidden] { display:none!important; }
+@media (prefers-reduced-motion:no-preference) { .draw-selection-camera:not([hidden]) { animation:selection-camera-in 140ms ease-out; } }
+@keyframes selection-camera-in { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
