@@ -21,7 +21,8 @@ export function mountDrawSelectionOverlay({ scope, board, canvas, getFrame }) {
   const capture = doc.createElement('button');
   capture.type = 'button';
   capture.className = 'draw-selection-camera';
-  capture.textContent = '📷 枠内を撮影';
+  capture.setAttribute('aria-label', '枠内を撮影');
+  capture.innerHTML = '<svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4.5 7.5h3l1.6-2.2h5.8l1.6 2.2h3A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="13" r="3.4"/></svg>';
   capture.hidden = true;
   board.append(capture);
   scope.add(() => capture.remove());
@@ -96,7 +97,7 @@ export function mountDrawSelectionOverlay({ scope, board, canvas, getFrame }) {
       const top = Math.min(...corners.map(point => point.y));
       const left = Math.min(...corners.map(point => point.x));
       const y = bottom + 24 + 44 <= board.clientHeight ? bottom + 24 : top - 68;
-      capture.style.left = Math.max(4, Math.min(left, board.clientWidth - 120)) + 'px';
+      capture.style.left = Math.max(4, Math.min(left, board.clientWidth - 48)) + 'px';
       capture.style.top = Math.max(4, Math.min(y, board.clientHeight - 48)) + 'px';
     }
     const origin = offset(screen(frame));
