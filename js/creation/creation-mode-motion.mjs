@@ -15,7 +15,6 @@ export function mountCreationModeMotion({ board, main, scope }) {
   const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)');
   const names = { draw: '描画', audio: '音楽', camera: 'カメラ' };
   let epoch = 0, animations = [], activeTimer = null, pendingWake = null;
-  let previousRect = null, previousMode = null;
   const canAnimate = () => !reducedMotion.matches && typeof cue.animate === 'function';
 
   function stopAnimations() {
@@ -34,7 +33,6 @@ export function mountCreationModeMotion({ board, main, scope }) {
   }
   function cancel() {
     epoch++; stopAnimations(); wakePending(); clearCue();
-    previousRect = null; previousMode = null;
   }
   function animate(node, frames, options) {
     if (typeof node?.animate !== 'function') return Promise.resolve();
@@ -64,8 +62,6 @@ export function mountCreationModeMotion({ board, main, scope }) {
   function leave(effect, next = effect) {
     cancel();
     if (scope.disposed || doc.hidden) return;
-    previousMode = effect;
-    previousRect = board.getBoundingClientRect();
     cue.dataset.effect = next;
     cue.dataset.phase = 'loading';
     label.textContent = `${names[next] || ''}へ切替中`;
@@ -88,27 +84,13 @@ export function mountCreationModeMotion({ board, main, scope }) {
     cue.dataset.effect = effect;
     cue.dataset.phase = 'in';
     label.textContent = `${names[effect] || ''}モード`;
-    if (!canAnimate()) { clearCue(); previousRect = null; previousMode = null; return; }
+    if (!canAnimate()) { clearCue(); return; }
     const jobs = [];
-    // FLIP the same board, not a screenshot or a replacement canvas. Artwork and
-    // editor history remain owned by Draw. Camera's fixed preview is not scaled.
-    if (previousRect && previousMode !== 'camera' && effect !== 'camera') {
-      const rect = board.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0 && previousRect.width > 0 && previousRect.height > 0) {
-        board.dataset.creationModeMotion = 'true';
-        const x = previousRect.left - rect.left, y = previousRect.top - rect.top;
-        const sx = previousRect.width / rect.width, sy = previousRect.height / rect.height;
-        jobs.push(animate(board, [
-          { transformOrigin: '0 0', transform: `translate(${x}px,${y}px) scale(${sx},${sy})` },
-          { transformOrigin: '0 0', transform: 'translate(0,0) scale(1,1)' }
-        ], { duration: 280 }));
-      }
-    }
     const controls = main.querySelector('.draw-control-dock');
     if (controls) jobs.push(animate(controls, [
-      { opacity: .65, transform: 'translateY(8px)' },
+      { opacity: .65, transform: 'translateY(4px)' },
       { opacity: 1, transform: 'translateY(0)' }
-    ], { duration: 240 }));
+    ], { duration: 150 }));
     for (const [index, node] of [...icon.children].entries()) jobs.push(animate(node, [
       { transform: effect === 'audio' ? 'scaleY(.35)' : 'scale(.65)', opacity: .45 },
       { transform: 'scale(1)', opacity: 1, offset: .45 },
@@ -116,7 +98,7 @@ export function mountCreationModeMotion({ board, main, scope }) {
     ], { duration: 260, delay: index * 25 }));
     jobs.push(animate(cue, [ { opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 } ], { duration: 360 }));
     await waitFor(jobs, 480);
-    if (token === epoch) { stopAnimations(); clearCue(); previousRect = null; previousMode = null; }
+    if (token === epoch) { stopAnimations(); clearCue(); }
   }
 
   scope.listen(doc, 'visibilitychange', () => { if (doc.hidden) cancel(); });
