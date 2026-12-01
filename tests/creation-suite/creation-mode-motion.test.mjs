@@ -74,18 +74,15 @@ test('leave is synchronous and retains the current mode and live canvas while lo
   f.motion.cancel();
 });
 
-test('FLIP measures the final desktop board and animates no canvas or main shell', async () => {
+test('controls animate while artwork remains stationary across layout changes', async () => {
   const f = fixture();
   f.motion.leave('draw', 'audio');
   const entering = f.motion.enter('audio');
   // Synchronous desktop refresh can run before enter resumes its microtask.
   f.board.rect = { left: 40, top: 100, width: 800, height: 600 };
   await tick();
-  const flip = f.calls.find(call => call.node === f.board);
-  assert.ok(flip);
-  assert.equal(f.board.dataset.creationModeMotion, 'true');
-  assert.deepEqual(flip.frames[0], { transformOrigin: '0 0', transform: 'translate(60px,-20px) scale(0.5,0.5)' });
-  assert.equal(flip.options.duration, 280);
+  assert.ok(!f.calls.some(call => call.node === f.board));
+  assert.equal(f.calls.find(call => call.node === f.controls).options.duration, 150);
   assert.ok(!f.calls.some(call => call.node === f.canvas || call.node === f.main || call.node === f.doc.body));
   f.finish(); await entering;
   assert.equal(f.cue.hidden, true);
@@ -189,17 +186,17 @@ for (const event of ['resize', 'pagehide', 'visibilitychange', 'dispose']) {
 }
 
 
-test('cancellation clears geometry guard before a replacement board animation', async () => {
+test('cancellation keeps the board interactive during a replacement transition', async () => {
   const f = fixture(); f.motion.leave('draw', 'audio');
   const oldEnter = f.motion.enter('audio'); await tick();
-  assert.equal(f.board.dataset.creationModeMotion, 'true');
+  assert.equal(f.board.dataset.creationModeMotion, undefined);
   f.motion.cancel();
   assert.equal(f.board.dataset.creationModeMotion, undefined);
   f.motion.leave('audio', 'draw');
   const newEnter = f.motion.enter('draw'); await tick();
-  assert.equal(f.board.dataset.creationModeMotion, 'true');
+  assert.equal(f.board.dataset.creationModeMotion, undefined);
   await oldEnter;
-  assert.equal(f.board.dataset.creationModeMotion, 'true');
+  assert.equal(f.board.dataset.creationModeMotion, undefined);
   assert.equal(f.cue.hidden, false);
   f.finish(); await newEnter;
   assert.equal(f.board.dataset.creationModeMotion, undefined);
@@ -219,6 +216,6 @@ test('source contract guards viewport measurement and refreshes layout before mo
   const transition = modes.slice(modes.indexOf('mode = next; startupSwitchPending = false;'), modes.indexOf('} catch (error)', modes.indexOf('mode = next; startupSwitchPending = false;')));
   assert.ok(transition.indexOf('show(mode)') >= 0);
   assert.ok(transition.indexOf('show(mode)') < transition.indexOf('draw.refreshModeLayout?.()'));
-  assert.ok(transition.indexOf('draw.refreshModeLayout?.()') < transition.indexOf('await motion.enter(mode)'));
-  assert.match(modes, /finally \{\s*motion\.cancel\(\);[\s\S]*?resumeCurrent\(\)/);
+  assert.ok(transition.indexOf('draw.refreshModeLayout?.()') < transition.indexOf('void motion.enter(mode)'));
+  assert.match(modes, /finally \{\s*draw\.workspace\.setModeTransitionActive\(false\);[\s\S]*?resumeCurrent\(\)/);
 });
