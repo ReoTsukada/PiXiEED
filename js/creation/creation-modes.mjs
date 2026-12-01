@@ -517,16 +517,16 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
           const params = new URLSearchParams(location.search); if (mode === 'draw') params.delete('mode'); else params.set('mode', mode);
           history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
           // Keep editors stopped until the reveal finishes; no media start is simulated.
-          if (!skipStartupTransition) await motion.enter(mode);
+          if (!skipStartupTransition) void motion.enter(mode);
           if (!currentRequest(version)) continue;
         } catch (error) {
           if (!currentRequest(version)) continue;
-          requestedMode = mode; show(mode); throw error;
+          motion.cancel(); requestedMode = mode; show(mode); throw error;
         }
       }
     } catch (error) { requestedMode = mode; throw error; }
     finally {
-      motion.cancel(); draw.workspace.setModeTransitionActive(false);
+      draw.workspace.setModeTransitionActive(false);
       delete body.dataset.creationTransition;
       switching = false; if (menu.hasAttribute('aria-busy')) menu.removeAttribute('aria-busy');
       resumeCurrent(); if (!scope.disposed && isActive()) draw.workspace.activate();
@@ -541,6 +541,11 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     await switchMode(tool);
     if (project && project.projectId !== draw.workspace.currentProject?.projectId) await draw.workspace.importProject(project);
   }
+  scope.listen(board, 'draw-selection-camera', () => {
+    if (mode !== 'draw' || switching) return;
+    focusModeAfterSwitch = menu.querySelector('summary');
+    void switchMode('camera').catch(say);
+  });
   scope.listen(modePanel, 'click', event => {
     const button = event.target.closest('button[data-creation-mode]');
     if (!button) return;
