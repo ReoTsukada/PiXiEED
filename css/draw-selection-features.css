@@ -149,5 +149,17 @@ body.creation-suite #stage[data-selection-camera] :is(#captureFrame,.selection-c
   max-width:none!important; max-height:none!important; margin:0!important; translate:none!important;
 }
 .selection-camera-artwork { image-rendering:pixelated; pointer-events:none; }
-#stage[data-selection-camera]:has(.selection-camera-artwork) #loadingState { background:transparent; }
+/* Keep the camera's live status accessible while the artwork is on screen. */
+body.creation-suite #stage[data-selection-camera] #loadingState {
+  clip-path:inset(50%); width:1px; height:1px; overflow:hidden; padding:0; pointer-events:none;
+}
+body[data-creation-mode="camera"]:has(#stage[data-selection-camera] > .selection-camera-artwork):not(:has(#stage #welcome:not([hidden]))) #capture .pc-nav-shutter {
+  outline:2px solid currentColor; outline-offset:3px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body[data-creation-mode="camera"]:has(#stage[data-selection-camera] > .selection-camera-artwork):not(:has(#stage #welcome:not([hidden]))) #capture .pc-nav-shutter {
+    animation:selection-camera-ready-ring 1s ease-in-out infinite alternate;
+  }
+  @keyframes selection-camera-ready-ring { to { outline-color:transparent; } }
+}
 #stage[data-selection-camera]:has(#welcome:not([hidden])) .selection-camera-artwork { visibility:hidden; }
