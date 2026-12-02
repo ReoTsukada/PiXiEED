@@ -18,7 +18,7 @@ function safeQuery(search, preview = false) {
       if (!(key in DIRECT) || value !== DIRECT[key] || params.getAll(key).length !== 1) return false;
     }
     const count = Object.keys(DIRECT).filter(key => params.has(key)).length;
-    return count === 0 || count === Object.keys(DIRECT).length;
+    return count === 0 || (params.has('workspace') && (!params.has('mode') || params.has('runtime')));
   } catch { return false; }
 }
 function isTopLevel(win) { try { return win.top === win.self; } catch { return false; } }
