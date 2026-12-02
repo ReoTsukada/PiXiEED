@@ -29,7 +29,7 @@ function makeFrame(section, mode) {
   const frame = document.createElement('iframe');
   frame.className = 'tool-embed__frame';
   frame.inert = true;
-  frame.title = mode === 'camera' ? 'PiXiEED カメラ' : mode === 'audio' ? 'PiXiEED 音楽エディター' : 'PiXiEEDraw ドット絵エディター';
+  frame.title = mode === 'camera' ? 'PiXiEEDraw カメラモード' : mode === 'audio' ? 'PiXiEEDraw 音楽モード' : 'PiXiEEDraw ドット絵エディター';
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-downloads allow-modals');
   frame.setAttribute('allow', "camera 'self'; microphone 'none'; geolocation 'none'");
   const runtime = new URL(section.dataset.embedUrl || '/draw/editor.html', location.href);
@@ -93,7 +93,7 @@ function controls(section) {
   let bar = section.querySelector('.tool-embed__controls');
   if (bar) return bar;
   bar = document.createElement('div'); bar.className = 'tool-embed__controls';
-  const title = document.createElement('span'); title.className = 'tool-embed__title'; title.textContent = section.dataset.toolMode === 'camera' ? 'PiXiEED カメラ' : section.dataset.toolMode === 'audio' ? 'PiXiEED 音楽' : 'PiXiEEDraw';
+  const title = document.createElement('span'); title.className = 'tool-embed__title'; title.textContent = section.dataset.toolMode === 'camera' ? 'PiXiEEDraw カメラモード' : section.dataset.toolMode === 'audio' ? 'PiXiEEDraw 音楽モード' : 'PiXiEEDraw';
   title.id = `tool-embed-dialog-title-${crypto.randomUUID()}`;
   const expand = document.createElement('button'); expand.type = 'button'; expand.dataset.embedExpand = ''; expand.textContent = '大きく使う'; expand.setAttribute('aria-label', 'エディターを大きく表示する'); expand.setAttribute('aria-expanded', 'false');
   const close = document.createElement('button'); close.type = 'button'; close.dataset.embedClose = ''; close.textContent = '閉じる'; close.setAttribute('aria-label', 'ページ内エディターを閉じる');
@@ -189,8 +189,8 @@ function observeMode(section) {
 function renderShellMode(section, mode) {
   const labels = {
     draw: ['PiXiEEDraw', 'PiXiEEDraw ドット絵エディター', 'このページで制作する', '描画・カメラ・音楽を同じ作品で切り替えて使えます。'],
-    camera: ['PiXiEED カメラ', 'PiXiEED カメラ', 'このページで画像を変換する', '画像の読込や撮影から始め、変換結果を作品に反映できます。'],
-    audio: ['PiXiEED 音楽', 'PiXiEED 音楽エディター', 'このページで音楽を作る', '色を音に割り当て、フレームとテンポを編集して曲にします。'],
+    camera: ['PiXiEEDraw カメラモード', 'PiXiEEDraw カメラモード', 'このページで画像を変換する', '画像の読込や撮影から始め、変換結果を作品に反映できます。'],
+    audio: ['PiXiEEDraw 音楽モード', 'PiXiEEDraw 音楽モード', 'このページで音楽を作る', '色を音に割り当て、フレームとテンポを編集して曲にします。'],
   }[mode];
   if (!labels) return;
   const [titleText, frameTitle, workspaceTitle, workspaceCopy] = labels;
