@@ -1,5 +1,5 @@
 import { displayAdConfig } from '../data/site-config.js?rev=20261008-map-detail-1';
-import { drawDisplayAdConfig } from '../data/draw-display-ad-config.mjs';
+import { drawMobileAnchorConfig } from '../data/draw-display-ad-config.mjs';
 
 // Explicit page ownership prevents accidental ads in editors, private pages or embedded tools.
 const placements = new Map([
@@ -20,8 +20,8 @@ function allowsDrawMobileAnchor(doc, win, client) {
   try {
     const loc = win.location;
     const width = Number(win.innerWidth), height = Number(win.innerHeight);
-    if (!drawDisplayAdConfig.enabled || client !== drawDisplayAdConfig.unit.client
-        || !drawDisplayAdConfig.productionOrigins.includes(loc?.origin) || loc.protocol !== 'https:'
+    if (!drawMobileAnchorConfig.enabled || client !== drawMobileAnchorConfig.unit.client
+        || !drawMobileAnchorConfig.productionOrigins.includes(loc?.origin) || loc.protocol !== 'https:'
         || !['/tools/start/draw/', '/draw/', '/draw/editor.html'].includes(loc.pathname)
         || loc.hash || win.top !== win.self || doc.visibilityState !== 'visible' || doc.fullscreenElement
         || !Number.isFinite(width) || !Number.isFinite(height) || width < 320 || width > 1000 || height < 620) return false;
@@ -32,7 +32,7 @@ function allowsDrawMobileAnchor(doc, win, client) {
     const allowed = { workspace: '1', runtime: 'direct', mode: 'draw' };
     if (loc.search && !params.size) return false;
     if ([...params].some(([key, value]) => !(key in allowed) || value !== allowed[key] || params.getAll(key).length !== 1)
-        || (params.has('runtime') || params.has('mode')) && params.size !== 3) return false;
+        || params.has('mode') && params.size !== 3 || params.has('runtime') && !params.has('workspace')) return false;
     if (doc.querySelector?.('[data-private-view], [data-project-workspace], [data-project-editor], .tool-embed--expanded')) return false;
     const state = win.history?.state;
     return !state || !['projectWorkspaceSelection', 'privateView', 'pxd', 'pxdRevision', 'pxdImage',
