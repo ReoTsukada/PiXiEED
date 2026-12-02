@@ -12,7 +12,7 @@ export function isProjectManagerAdEligible({ config, origin, protocol, pathname,
   enoughArtwork = false, searching = false, selecting = false, importing = false,
   hasErrors = false, busy = false, restoring = false, dirty = false, fullscreen = false,
   privateContext = false, editor = false } = {}) {
-  if (!resolveProjectGalleryAdUnit(config) || config.minimumArtwork !== 1 || !['manager', 'chooser'].includes(surface)) return false;
+  if (!resolveProjectGalleryAdUnit(config) || ![0, 1].includes(config.minimumArtwork) || !['manager', 'chooser'].includes(surface)) return false;
   const drawPanel = config.drawPanelOnly === true;
   if (drawPanel && (surface !== 'manager' || !['/draw/', '/tools/start/draw/'].includes(pathname)
       || ['audio', 'camera'].includes(new URLSearchParams(search).get('mode')))) return false;
@@ -30,7 +30,8 @@ export function isProjectManagerAdEligible({ config, origin, protocol, pathname,
     && !busy && !restoring && !dirty && !fullscreen && !privateContext;
 }
 export function hasManagerArtwork(projects, minimum = 1) {
-  if (!Array.isArray(projects) || projects.length < minimum || minimum !== 1) return false;
+  if (!Array.isArray(projects) || ![0, 1].includes(minimum) || projects.length < minimum) return false;
+  if (projects.length === 0) return minimum === 0;
   return projects.some(item => {
     const { width, height, rgb } = item?.summary?.thumbnail || {};
     return Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
@@ -98,13 +99,15 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     const header = rect(dialog.querySelector('.project-sheet__header'));
     const clip = { left: view.left, right: view.right, top: Math.max(view.top, header?.bottom || view.top), bottom: view.bottom };
     if (!inside(h, clip)) return false;
-    // A visible real artwork is required. This is a site heuristic, not Google's
-    // definition of publisher content or an official content/ad area ratio.
+    // In an empty library, show the ad only beside its visible explanatory empty state.
     const artworkVisible = [...list.querySelectorAll('.project-gallery__tile canvas')].some(canvas => {
       const shown = visible(canvas, win) && intersection(rect(canvas), clip);
       return shown && shown.width >= 64 && shown.height >= 64;
     });
-    if (!artworkVisible) return false;
+    const emptyStateVisible = galleryState?.emptyState === true
+      && [...list.querySelectorAll('.project-list__empty')].some(empty =>
+        visible(empty, win) && Boolean(intersection(rect(empty), clip)) && Boolean(empty.textContent?.trim()));
+    if (!artworkVisible && !emptyStateVisible) return false;
     for (const control of dialog.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')) {
       if (host.contains(control) || control.closest('.project-manager-ad') || !visible(control, win)) continue;
       const c = intersection(rect(control), list.contains(control) ? clip : d); if (!c) continue;
@@ -214,6 +217,22 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
 export function mountProjectGalleryAdSeries({ doc = document, win = window, dialog, pane, scroller = dialog, list, gallery,
   artworkCount, galleryState, config, surface = 'manager' } = {}) {
   if (!galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface })) return noop('ineligible');
+  if (artworkCount === 0 && galleryState?.emptyState === true) {
+    const layout = getInlineGalleryAdLayout(list.clientWidth);
+    if (!layout) return noop('width');
+    const host = doc.createElement('section'); host.className = 'project-manager-ad';
+    host.setAttribute('aria-label', '広告'); host.dataset.projectManagerAd = ''; host.dataset.adAfter = '0'; host.dataset.adState = 'reserved';
+    const label = doc.createElement('p'); label.className = 'project-manager-ad__label'; label.textContent = '広告';
+    const slot = doc.createElement('div'); slot.className = 'project-manager-ad__slot'; slot.dataset.projectManagerAdSlot = '';
+    slot.style.width = `${layout.width}px`; slot.style.height = `${layout.height}px`;
+    host.append(label, slot); host.style.visibility = 'hidden';
+    list.style.height = ''; list.after(host);
+    const controller = mountProjectManagerAd({ doc, win, dialog, pane, scroller, list, host, slot,
+      galleryState, config, surface, placementKey: `${surface}:empty`, manageContext: false });
+    if (!controller.mounted) { host.remove(); return controller; }
+    return { mounted: true, retire: controller.retire, update: controller.update,
+      dispose() { controller.dispose(); host.remove(); } };
+  }
   const breaks = projectGalleryAdPositions(artworkCount, gallery.columns).filter(after => !hasProjectGalleryAdRequest(doc, `${surface}:${after}`)).map(after => {
     const host = doc.createElement('section'); host.className = 'project-manager-ad'; host.setAttribute('aria-label', '広告');
     host.dataset[surface === 'chooser' ? 'projectGalleryAd' : 'projectManagerAd'] = ''; host.dataset.adAfter = String(after); host.dataset.adState = 'reserved';

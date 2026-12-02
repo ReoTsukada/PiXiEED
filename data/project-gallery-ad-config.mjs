@@ -17,6 +17,6 @@ export const projectGalleryAdConfig = Object.freeze({
 export const projectManagerAdConfig = Object.freeze({
   enabled: true,
   drawPanelOnly: true,
-  minimumArtwork: 1,
+  minimumArtwork: 0,
   unit: Object.freeze({ ...projectGalleryAdConfig.unit, slot: '5782937881' }),
 });
