@@ -94,6 +94,6 @@ runtime.hash = location.hash;
 section.dataset.embedUrl = runtime.href;
 
 // The controller consumes data-embed-url and data-embed-auto on import.
-await import('/js/tool-embed.mjs?rev=20261024-common-tool-start-1');
+await import('/js/tool-embed.mjs?rev=20261202-pixieedraw-name-1');
 }
 }
