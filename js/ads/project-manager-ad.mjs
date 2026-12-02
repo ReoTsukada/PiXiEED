@@ -31,7 +31,7 @@ export function isProjectManagerAdEligible({ config, origin, protocol, pathname,
 }
 export function hasManagerArtwork(projects, minimum = 1) {
   if (!Array.isArray(projects) || projects.length < minimum || minimum !== 1) return false;
-  return projects.every(item => {
+  return projects.some(item => {
     const { width, height, rgb } = item?.summary?.thumbnail || {};
     return Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
       && ArrayBuffer.isView(rgb) && !(rgb instanceof DataView) && rgb.length >= width * height * 3;
@@ -158,6 +158,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     if (retired || requested || !sdkReady || !geometrySafe()) return;
     releaseRequest = beginRequest();
     if (!releaseRequest) return;
+    if (!claimProjectGalleryAdRequest(doc, host, placementKey)) { retire('placement-limit'); return; }
     requestTimer = win.setTimeout(onError, 15000);
     // Create the ins immediately before its push. Another unit's push must never
     // accidentally initialize this slot while its artwork is off-screen.
@@ -179,7 +180,6 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     if (list.clientWidth < layout.width) { retire('responsive-width'); return; }
     if (attempted) { checkCreative(); pushUnit(); return; }
     if (!geometrySafe()) return;
-    if (!claimProjectGalleryAdRequest(doc, host, placementKey)) { retire('placement-limit'); return; }
     attempted = true; host.dataset.adState = 'loading-sdk';
     try {
       loader = loadAdsense(doc, win, resolved.client);
