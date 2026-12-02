@@ -84,9 +84,9 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
       protocol: 'https:', search: '', hash: '' });
     return isDrawMobileAnchorEligible(context);
   };
-  if (preview === 'off' || !eligible() || doc.querySelector?.('dialog[open]') || doc[ATTEMPT]) return () => {};
+  if (preview === 'off' || !eligible() || doc[ATTEMPT]) return () => {};
   try { Object.defineProperty(doc, ATTEMPT, { value: true }); } catch { return () => {}; }
-  const state = { disposed: false, started: false, terminal: false, idle: 0, timer: 0,
+  const state = { disposed: false, started: false, terminal: false, waitingForDialog: false, idle: 0, timer: 0,
     stub: null, cleanups: [], cleanup: null };
   const outcome = value => { try { onOutcome(value); } catch {} };
   const removeIdle = () => {
@@ -128,10 +128,34 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     state.cleanups.push(listen(close, 'click', () => { stub.remove(); state.stub = null; }));
     stub.append(label, close); state.stub = stub; doc.body.append(stub); finish('preview-filled');
   };
+  const scheduleLoad = () => {
+    if (state.disposed || state.started || state.terminal || state.idle) return;
+    state.idle = typeof win.requestIdleCallback === 'function'
+      ? win.requestIdleCallback(load, { timeout: 1800 }) : win.setTimeout(load, 250);
+  };
+  const waitForDialogClose = () => {
+    if (state.waitingForDialog || state.disposed || state.terminal) return;
+    state.waitingForDialog = true;
+    let observer;
+    const resume = () => {
+      if (state.disposed || state.terminal || doc.querySelector?.('dialog[open]')) return;
+      state.waitingForDialog = false;
+      observer?.disconnect();
+      scheduleLoad();
+    };
+    if (typeof win.MutationObserver === 'function') {
+      observer = new win.MutationObserver(resume);
+      observer.observe(doc.documentElement || doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+      state.cleanups.push(() => observer.disconnect());
+    } else {
+      state.cleanups.push(listen(doc, 'close', resume, true));
+    }
+  };
   const load = () => {
     state.idle = 0;
     if (state.disposed || state.started || state.terminal) return;
-    if (!eligible() || doc.querySelector?.('dialog[open]')) { finish('context-changed'); return; }
+    if (!eligible()) { finish('context-changed'); return; }
+    if (doc.querySelector?.('dialog[open]')) { waitForDialogClose(); return; }
     state.started = true;
     if (preview) {
       if (['unfilled', 'blocked'].includes(preview)) finish(preview);
@@ -157,8 +181,7 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     try { doc.head.append(script); } catch { finish('sdk-error'); }
   };
   state.cleanups.push(listen(win, 'pagehide', event => { if (!event.persisted) cleanup(); }));
-  state.idle = typeof win.requestIdleCallback === 'function'
-    ? win.requestIdleCallback(load, { timeout: 1800 }) : win.setTimeout(load, 250);
+  scheduleLoad();
   return cleanup;
 }
 
