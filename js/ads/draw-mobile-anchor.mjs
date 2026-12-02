@@ -18,7 +18,7 @@ function safeQuery(search, preview = false) {
       if (!(key in DIRECT) || value !== DIRECT[key] || params.getAll(key).length !== 1) return false;
     }
     const count = Object.keys(DIRECT).filter(key => params.has(key)).length;
-    return count === 0 || count === Object.keys(DIRECT).length;
+    return count === 0 || (params.has('workspace') && (!params.has('mode') || params.has('runtime')));
   } catch { return false; }
 }
 function isTopLevel(win) { try { return win.top === win.self; } catch { return false; } }
@@ -87,7 +87,7 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
   if (preview === 'off' || !eligible() || doc.querySelector?.('dialog[open]') || doc[ATTEMPT]) return () => {};
   try { Object.defineProperty(doc, ATTEMPT, { value: true }); } catch { return () => {}; }
   const state = { disposed: false, started: false, terminal: false, idle: 0, timer: 0,
-    stub: null, cleanups: [], inputCleanups: [], cleanup: null };
+    stub: null, cleanups: [], cleanup: null };
   const outcome = value => { try { onOutcome(value); } catch {} };
   const removeIdle = () => {
     if (!state.idle) return;
@@ -96,14 +96,13 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     state.idle = 0;
   };
   const clearTimer = () => { if (state.timer) win.clearTimeout?.(state.timer); state.timer = 0; };
-  const removeInputListeners = () => { for (const release of state.inputCleanups.splice(0)) release(); };
   const finish = reason => {
     if (state.disposed || state.terminal) return;
-    state.terminal = true; clearTimer(); removeIdle(); removeInputListeners(); outcome(reason);
+    state.terminal = true; clearTimer(); removeIdle(); outcome(reason);
   };
   const cleanup = () => {
     if (state.disposed) return;
-    state.disposed = true; removeIdle(); clearTimer(); removeInputListeners();
+    state.disposed = true; removeIdle(); clearTimer();
     for (const release of state.cleanups.splice(0)) release();
     state.stub?.remove(); state.stub = null;
     // The SDK may still serve an anchor after Draw is disposed. Keep its display permission.
@@ -133,7 +132,7 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     state.idle = 0;
     if (state.disposed || state.started || state.terminal) return;
     if (!eligible() || doc.querySelector?.('dialog[open]')) { finish('context-changed'); return; }
-    state.started = true; removeInputListeners();
+    state.started = true;
     if (preview) {
       if (['unfilled', 'blocked'].includes(preview)) finish(preview);
       else if (preview === 'delayed') state.timer = win.setTimeout(() => { state.timer = 0; showPreview(); }, 1800);
@@ -157,16 +156,13 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     doc.body.setAttribute('data-draw-mobile-ad', 'true');
     try { doc.head.append(script); } catch { finish('sdk-error'); }
   };
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'beforeinput', 'paste', 'drop']) {
-    state.inputCleanups.push(listen(root, type, () => { if (!state.started) finish('work-started'); }, true));
-  }
   state.cleanups.push(listen(win, 'pagehide', event => { if (!event.persisted) cleanup(); }));
   state.idle = typeof win.requestIdleCallback === 'function'
     ? win.requestIdleCallback(load, { timeout: 1800 }) : win.setTimeout(load, 250);
   return cleanup;
 }
 
-/** Wait for startup to settle; work input cancels an ad that has not started. */
+/** Schedule the anchor after the initial editor paint. */
 export function mountDrawMobileAnchorWhenReady({ doc = globalThis.document, win = globalThis.window,
   root = doc, ...options } = {}) {
   if (!(options.config ?? drawMobileAnchorConfig).enabled || !doc || !win || !root) return () => {};
@@ -183,7 +179,6 @@ export function mountDrawMobileAnchorWhenReady({ doc = globalThis.document, win 
     stopped = true; clearWaiting();
     if (mountedCleanup) { const dispose = mountedCleanup; mountedCleanup = null; dispose(); }
   };
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'beforeinput', 'paste', 'drop']) releases.push(listen(root, type, cleanup, true));
   const link = doc.querySelector?.('link[rel="stylesheet"][href*="/css/draw-mobile-anchor.css?rev=20261118-draw-display-ad-1"]');
   if (!link) { cleanup(); return cleanup; }
   const nextFrame = callback => {

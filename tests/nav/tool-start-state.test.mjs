@@ -13,7 +13,9 @@ test('grouped editor pages open work directly; explicit explanation and history 
     assert.equal(description.url, `/tools/start/${id}/?social=1`);
     assert.equal(isWorkspaceRequested('https://pixieed.jp' + description.url, description.state), false);
   }
-  assert.equal(isWorkspaceRequested('https://pixieed.jp/draw/', null), false);
+  assert.equal(isWorkspaceRequested('https://pixieed.jp/draw/', null), true);
+  assert.equal(isWorkspaceRequested('https://pixieed.jp/draw/#draw-how-to', null), false);
+  assert.equal(isWorkspaceRequested('https://pixieed.jp/draw/', { pixieedWorkspace: false }), false);
 });
 
 test('fresh starts exclude saved pointers, collisions, fragments and replay history', () => {

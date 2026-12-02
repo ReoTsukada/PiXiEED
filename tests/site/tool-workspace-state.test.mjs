@@ -27,5 +27,7 @@ test('workspace intent accepts an explicit query or a marked history entry', () 
   assert.equal(isWorkspaceRequested('https://example.test/draw/?workspace=1', null), true);
   assert.equal(isWorkspaceRequested('https://example.test/draw/?workspace=0', { pixieedWorkspace: true }), false);
   assert.equal(isWorkspaceRequested('https://example.test/draw/', { pixieedWorkspace: true }), true);
-  assert.equal(isWorkspaceRequested('https://example.test/draw/', null), false);
+  assert.equal(isWorkspaceRequested('https://example.test/draw/', null), true);
+  assert.equal(isWorkspaceRequested('https://example.test/draw/#draw-how-to', null), false);
+  assert.equal(isWorkspaceRequested('https://example.test/draw/', { pixieedWorkspace: false }), false);
 });
