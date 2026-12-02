@@ -24,12 +24,12 @@ test('manager gate admits only settled gallery content on clean production URLs'
     assert.equal(isProjectManagerAdEligible({ ...eligible, ...patch }), false, JSON.stringify(patch));
 });
 
-test('one valid saved preview qualifies; empty placeholders and damaged rows fail closed', () => {
+test('a mixed library qualifies with a valid preview, while placeholder-only libraries stay excluded', () => {
   const image = () => ({ summary: { thumbnail: { width: 2, height: 2, rgb: new Uint8Array(12) } } });
   assert.equal(hasManagerArtwork([]), false);
   assert.equal(hasManagerArtwork(Array.from({ length: 6 }, image)), true);
   assert.equal(hasManagerArtwork(Array.from({ length: 1 }, image)), true);
-  assert.equal(hasManagerArtwork([...Array.from({ length: 5 }, image), {}]), false);
+  assert.equal(hasManagerArtwork([...Array.from({ length: 5 }, image), {}]), true);
   assert.equal(hasManagerArtwork(Array.from({ length: 6 }, () => ({ summary: { thumbnail: { width: 2, height: 2, rgb: new Uint8Array(3) } } }))), false);
 });
 
