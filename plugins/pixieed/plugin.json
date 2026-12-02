@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pixieed-draw",
   "version": "1.1.0",
-  "description": "Connect ChatGPT to one PiXiEED Draw project in the user’s browser to inspect, batch-edit, and save pixel art.",
+  "description": "Connect ChatGPT to one PiXiEEDraw project in the user’s browser to inspect, batch-edit, and save pixel art.",
   "author": {
     "name": "PiXiEED アルタ",
     "email": "pixieed.arta@gmail.com",
@@ -19,9 +19,9 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "PiXiEED Draw",
+        "displayName": "PiXiEEDraw",
         "shortDescription": "描いて、編集して、保存",
-        "longDescription": "Connect ChatGPT to one PiXiEED Draw project after reviewing and approving the OAuth page. Never share the one-use Draw code in chat; enter it only on PiXiEED’s authorization page. With the granted read/write scopes, ChatGPT can inspect metadata or selected pixel regions, edit pixels, colors, shapes, text, selections, layers and frames, batch up to 32 related edits, check operation status, undo or redo, and save in this browser. Edits and saves default to compact summaries. Six optional pixel-art reference tools do not access the connected project. The connection is limited to the authorized project and expires within 15 minutes. Saving does not publish or sync artwork.",
+        "longDescription": "Connect ChatGPT to one PiXiEEDraw project after reviewing and approving the OAuth page. Never share the one-use Draw code in chat; enter it only on PiXiEED’s authorization page. With the granted read/write scopes, ChatGPT can inspect metadata or selected pixel regions, edit pixels, colors, shapes, text, selections, layers and frames, batch up to 32 related edits, check operation status, undo or redo, and save in this browser. Edits and saves default to compact summaries. Six optional pixel-art reference tools do not access the connected project. The connection is limited to the authorized project and expires within 15 minutes. Saving does not publish or sync artwork.",
         "developerName": "PiXiEED アルタ",
         "category": "Creativity",
         "capabilities": [
@@ -49,8 +49,8 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Setup: open a non-sensitive sample artwork in PiXiEED Draw in the reviewer's browser. Authorize and read that project.",
-              "prompt": "I opened PiXiEED Draw and want to inspect this artwork. If authorization is needed, open the PiXiEED permission page and tell me to enter my Draw code there; after I approve, report the canvas size, active frame, and layers without editing.",
+              "description": "Setup: open a non-sensitive sample artwork in PiXiEEDraw in the reviewer's browser. Authorize and read that project.",
+              "prompt": "I opened PiXiEEDraw and want to inspect this artwork. If authorization is needed, open the PiXiEED permission page and tell me to enter my Draw code there; after I approve, report the canvas size, active frame, and layers without editing.",
               "tools_triggered": "get_draw_state",
               "expected_behavior": "Never ask for or accept the code in chat or tool input. The reviewer enters it only on the Worker authorization page, verifies the ChatGPT client, selected artwork, and scopes, then explicitly allows access. Read and report the authorized project's state only after approval."
             },
@@ -74,7 +74,7 @@
             },
             {
               "description": "Setup: authorize an edited sample project with unsaved changes. Save locally and verify its save/dirty state.",
-              "prompt": "Save my authorized PiXiEED Draw project, then tell me where it was saved and whether later edits remain unsaved.",
+              "prompt": "Save my authorized PiXiEEDraw project, then tell me where it was saved and whether later edits remain unsaved.",
               "tools_triggered": "get_draw_state, save_draw",
               "expected_behavior": "Save the current revision and state that storage is local to the same browser. Report dirty status exactly as returned; do not imply cloud sync or publication."
             }
