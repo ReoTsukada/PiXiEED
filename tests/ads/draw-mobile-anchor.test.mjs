@@ -58,10 +58,11 @@ test('mobile gate allows only fresh, sufficiently tall, visible top-level Draw',
   assert.equal(isDrawMobileAnchorEligible(base), true);
   assert.equal(drawDisplayAdConfig.enabled, false);
   assert.equal(isDrawMobileAnchorEligible({ ...base, config: drawDisplayAdConfig }), false);
+  for (const search of ['?workspace=1', '?workspace=1&runtime=direct']) assert.equal(isDrawMobileAnchorEligible({ ...base, search }), true);
   base.config = { ...drawDisplayAdConfig, enabled: true };
   assert.equal(isDrawMobileAnchorEligible(base), true);
   for (const patch of [{ viewportWidth: 319 }, { viewportWidth: 1001 }, { viewportHeight: 619 },
-    { search: '?pxd=private' }, { search: '?workspace=1&runtime=direct' }, { hash: '#private' },
+    { search: '?pxd=private' }, { search: '?runtime=direct' }, { hash: '#private' },
     { search: production.search + '&workspace=1' }, { origin: 'https://elsewhere.test' },
     { protocol: 'http:' }, { pathname: '/audio/' }, { topLevel: false }, { mode: 'audio' },
     { desktop: true }, { fullscreen: true }, { privateView: true }, { pageVisible: false },
