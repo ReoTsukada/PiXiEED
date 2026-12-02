@@ -611,8 +611,6 @@ export function installDirectToolShell({ section, mode, search }) {
   window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); }, { signal: lifecycle.signal });
   const directCamera = mode === 'camera' && /^\/camera(?:\/index\.html)?\/?$/.test(location.pathname)
     && !search.has('workspace') && typeof history.state?.pixieedWorkspace !== 'boolean';
-  const directDraw = mode === 'draw' && /^\/draw(?:\/index\.html)?\/?$/.test(location.pathname) && !location.search && !location.hash
-    && typeof history.state?.pixieedWorkspace !== 'boolean';
-  if (directDraw || directCamera || isWorkspaceRequested(location.href, history.state)) void show(false);
+  if (directCamera || isWorkspaceRequested(location.href, history.state)) void show(false);
   return publicApi;
 }
