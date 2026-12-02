@@ -12,8 +12,8 @@ import { componentImageRole, freezeProjectComponents } from './project-component
 import { mountProjectGallery, drawProjectThumbnail } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { findPxdOriginalBackup } from './pxd-original-backup.mjs';
-import { mountProjectGalleryAdSeries, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
-import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
+import { mountProjectGalleryAdSeries, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261202-empty-library-ad-1';
+import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261202-empty-library-ad-1';
 
 const icons = {
   folder: '<path d="M3 7h7l2-3h9v16H3z"/>',
@@ -93,7 +93,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   let listLoaded = false; let modeSwitching = false; let ready;
   let activeCanvas = null;
   let managerAd = null, managerAdPrepared = false, managerAdFrame = 0, managerArtworkCount = 0;
-  const managerAdState = { settled: false, enoughArtwork: false, libraryVisible: false, searching: false, selecting: false,
+  const managerAdState = { settled: false, enoughArtwork: false, emptyState: false, libraryVisible: false, searching: false, selecting: false,
     importing: false, hasErrors: false, busy: true, restoring: false, dirty: false };
   function retireManagerAd(reason) { managerAdPrepared = true; cancelAnimationFrame(managerAdFrame); managerAdFrame = 0; managerAd?.retire(reason); }
   function closeManagerAd() { managerAd?.dispose(); managerAd = null; cancelAnimationFrame(managerAdFrame); managerAdFrame = 0; managerAdPrepared = false; }
@@ -339,6 +339,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       if (listError && message.textContent === listError) say(operationError || '');
       listError = '';
       managerArtworkCount = projects.length; managerAdState.enoughArtwork = hasManagerArtwork(projects, projectManagerAdConfig.minimumArtwork);
+      managerAdState.emptyState = projects.length === 0 && errors.length === 0;
       managerAdState.hasErrors = errors.length > 0 || failed || Boolean(operationError) || Boolean(initialRestoreError);
       listLoaded = true; list.querySelector('.project-list__empty')?.remove(); gallery.setItems(projects);
       if (!projects.length && errors.length === 0) {
@@ -349,6 +350,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       }
       retryList.hidden = errors.length === 0;
       if (errors.length) say(`${errors.length}件の保存内容を確認できませんでした。ほかの作品は開けます。`);
+      else if (managerAdState.enoughArtwork) prepareManagerAd();
     },
     onError(error) {
       managerAdState.hasErrors = true; managerAdState.enoughArtwork = false;
