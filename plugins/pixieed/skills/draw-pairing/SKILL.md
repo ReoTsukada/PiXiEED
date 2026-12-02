@@ -1,9 +1,15 @@
 ---
 name: draw-pairing
-description: Guide the user through PiXiEED Draw OAuth authorization and safe, efficient use of one authorized project.
+description: Guide the user through PiXiEEDraw OAuth authorization and safe, efficient use of one authorized project.
 ---
 
-# Connect and use PiXiEED Draw
+# Connect and use PiXiEEDraw
+
+## Canonical name and scope
+
+- Write the product name exactly as **PiXiEEDraw** (one word).
+- The editor at `/draw/` is the only active editor. Drawing, camera, and music are modes of this same PiXiEEDraw editor; do not describe them as separate editor products.
+- `/PiXiEEDraw/`, `/pixiedraw/`, `/pixiedraw2/`, and `/studio/` are compatibility entries only. They are not separate active editors, and their old local projects are not automatically migrated, merged, or deleted.
 
 ## Start an authorization
 
