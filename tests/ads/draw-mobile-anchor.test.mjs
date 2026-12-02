@@ -55,7 +55,9 @@ const script = s => s.doc.head.children.find(node => node.tagName === 'SCRIPT');
 
 test('mobile gate allows only fresh, sufficiently tall, visible top-level Draw', () => {
   const base = { ...production, topLevel: true, mode: 'draw', viewportWidth: 390, viewportHeight: 844 };
-  assert.equal(isDrawMobileAnchorEligible(base), false);
+  assert.equal(isDrawMobileAnchorEligible(base), true);
+  assert.equal(drawDisplayAdConfig.enabled, false);
+  assert.equal(isDrawMobileAnchorEligible({ ...base, config: drawDisplayAdConfig }), false);
   base.config = { ...drawDisplayAdConfig, enabled: true };
   assert.equal(isDrawMobileAnchorEligible(base), true);
   for (const patch of [{ viewportWidth: 319 }, { viewportWidth: 1001 }, { viewportHeight: 619 },

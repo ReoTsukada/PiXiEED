@@ -10,3 +10,9 @@ export const drawDisplayAdConfig = Object.freeze({
     verifiedActive: true,
   }),
 });
+
+/** The mobile Draw anchor can be enabled independently of the desktop display lane. */
+export const drawMobileAnchorConfig = Object.freeze({
+  ...drawDisplayAdConfig,
+  enabled: true,
+});

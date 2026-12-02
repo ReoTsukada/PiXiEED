@@ -1,4 +1,4 @@
-import { drawDisplayAdConfig } from '../../data/draw-display-ad-config.mjs';
+import { drawMobileAnchorConfig } from '../../data/draw-display-ad-config.mjs';
 
 const CLIENT = /^ca-pub-\d{16}$/;
 const PATHS = new Set(['/tools/start/draw/', '/draw/editor.html', '/draw/']);
@@ -52,7 +52,7 @@ function listen(target, type, fn, options) {
   return () => target?.removeEventListener?.(type, fn, options);
 }
 
-export function isDrawMobileAnchorEligible({ config = drawDisplayAdConfig, origin, protocol, pathname,
+export function isDrawMobileAnchorEligible({ config = drawMobileAnchorConfig, origin, protocol, pathname,
   search = '', hash = '', topLevel = false, mode = '', desktop = false, fullscreen = false,
   privateView = false, pageVisible = true, viewportWidth = 0, viewportHeight = 0,
   visualViewport = null } = {}) {
@@ -68,7 +68,7 @@ export function isDrawMobileAnchorEligible({ config = drawDisplayAdConfig, origi
 
 /** Google owns the anchor, including overlap and its close control. No app layout changes. */
 export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalThis.window,
-  root = doc, config = drawDisplayAdConfig, onOutcome = () => {} } = {}) {
+  root = doc, config = drawMobileAnchorConfig, onOutcome = () => {} } = {}) {
   if (!config?.enabled || !doc?.body || !doc.head || !win || !root) return () => {};
   if (records.has(doc)) return records.get(doc).cleanup;
   const preview = localPreview(win);
@@ -169,7 +169,7 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
 /** Wait for startup to settle; work input cancels an ad that has not started. */
 export function mountDrawMobileAnchorWhenReady({ doc = globalThis.document, win = globalThis.window,
   root = doc, ...options } = {}) {
-  if (!(options.config ?? drawDisplayAdConfig).enabled || !doc || !win || !root) return () => {};
+  if (!(options.config ?? drawMobileAnchorConfig).enabled || !doc || !win || !root) return () => {};
   let stopped = false, started = false, timer = 0, mountedCleanup = null;
   const frames = new Set(), releases = [];
   const clearWaiting = () => {
