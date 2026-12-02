@@ -121,11 +121,11 @@ test('private markers, hidden tabs, dialogs or short screens before idle prevent
   }
 });
 
-test('first work input cancels an SDK that has not started', () => {
+test('editing leaves the single idle SDK load pending', () => {
   for (const type of ['pointerdown', 'keydown', 'beforeinput', 'paste']) {
     const s = fixture(); mountDrawMobileAnchor(s); s.root.dispatchEvent(new Event(type));
-    assert.equal(s.idles.size, 0); assert.equal(script(s), undefined);
-    mountDrawMobileAnchor(s); assert.equal(s.idles.size, 0);
+    assert.equal(s.idles.size, 1); assert.equal(script(s), undefined);
+    mountDrawMobileAnchor(s); s.idle(); assert.ok(script(s)); assert.equal(s.idles.size, 0);
   }
 });
 
@@ -166,13 +166,13 @@ test('preview is explicit and localhost-only; off and short initial views are in
   const s = fixture(); s.win.innerHeight = 500; mountDrawMobileAnchor(s); assert.equal(s.idles.size, 0);
 });
 
-test('startup waits for CSS and two frames, and input cancels pending startup', () => {
+test('startup waits for CSS and two frames, and accepts input during startup', () => {
   const s = fixture(); const cleanup = mountDrawMobileAnchorWhenReady(s);
   assert.equal(s.idles.size, 0); s.link.sheet = {}; s.link.dispatchEvent(new Event('load'));
   s.frame(); assert.equal(s.idles.size, 0); s.frame(); assert.equal(s.idles.size, 1); cleanup(); assert.equal(s.idles.size, 0);
   const early = fixture(); mountDrawMobileAnchorWhenReady(early); early.root.dispatchEvent(new Event('pointerdown'));
   early.link.sheet = {}; early.link.dispatchEvent(new Event('load'));
-  assert.equal(early.frames.size, 0); assert.equal(early.idles.size, 0);
+  early.frame(); early.frame(); early.idle(); assert.ok(script(early));
 });
 
 test('BFCache preserves provider ownership without a geometry observer or restoration callback', () => {
