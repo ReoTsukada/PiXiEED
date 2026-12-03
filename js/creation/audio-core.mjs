@@ -666,7 +666,7 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
     try { await context.resume(); }
     catch (error) { if (previewId !== previewToken || !context) return false; throw error; }
     if (previewId !== previewToken || !context) return false;
-    await prepareRecordedVoices(context, [instrumentId]);
+    await prepareRecordedVoices(context, [{ instrument: instrumentId, pitch, velocity }]);
     if (previewId !== previewToken || !context) return false;
 
     const onset = context.currentTime + 0.035;
@@ -702,7 +702,8 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
     async play(song, { startTick = 0 } = {}) {
       validateAudioSong(song);
       if (!Number.isInteger(startTick) || startTick < 0 || startTick >= song.loopTicks) throw new RangeError('再生位置が範囲外です。');
-      if (!collectAudioEvents(song).length) return false;
+      const events = collectAudioEvents(song);
+      if (!events.length) return false;
       stop();
       const playToken = token;
       try {
@@ -711,7 +712,7 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
         if (!context) throw new Error('AudioContext unavailable');
         starting = true; notify();
         const resume = context.resume();
-        await Promise.all([resume, prepareRecordedVoices(context, collectAudioEvents(song).map(note => note.instrument))]);
+        await Promise.all([resume, prepareRecordedVoices(context, events)]);
         if (playToken !== token) return false;
         starting = false; playing = true; notify(); scheduleCycle(song, playToken, startTick); return true;
       } catch (error) {
