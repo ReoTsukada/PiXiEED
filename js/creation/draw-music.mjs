@@ -346,7 +346,7 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     [[0,0,'drum-snare'],[0,2,'drum-tom-low']],
     [[0,0,'drum-hat-closed'],[1,1,'drum-snare']],
     [[0,1,'drum-tom-high'],[1,2,'marimba']],
-    [[0,0,'drum-tom-low'],[0,2,'drum-hat-closed']]
+    [[0,0,'landing']]
   ];
   function arrangeSample(style) {
     return style.notes.map(([step, pitch, duration, instrument, velocity]) => ({ step, pitch, duration, instrument, velocity }));

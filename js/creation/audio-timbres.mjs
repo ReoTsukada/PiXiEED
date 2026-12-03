@@ -90,7 +90,8 @@ export const AUDIO_INSTRUMENTS = Object.freeze([
   voice('drum-tom-low', 'ロータム', 'sine', 0.001, 0.24, 0.004, 0.07, { drum: { frequency: 100, duration: 0.4 }, pitchSweep: { fromRatio: 1.7, seconds: 0.045 }, partials: [partial('sine', 1.59, 0.25, 0, 0.8), partial('sine', 2.14, 0.1, 0, 0.55), { ...partial('noise', 1, 0.1, 0, 0.2), filter: band(1500, 0.7) }], transient: 0.035 }),
   voice('drum-tom-high', 'ハイタム', 'sine', 0.001, 0.18, 0.004, 0.055, { drum: { frequency: 160, duration: 0.31 }, pitchSweep: { fromRatio: 1.65, seconds: 0.038 }, partials: [partial('sine', 1.59, 0.25, 0, 0.8), partial('sine', 2.14, 0.1, 0, 0.55), { ...partial('noise', 1, 0.1, 0, 0.2), filter: band(2100, 0.7) }], transient: 0.035 }),
   voice('drum-clap', 'クラップ', 'noise', 0.001, 0.09, 0.005, 0.045, { drum: { frequency: 900, duration: 0.18 }, filter: band(1600, 0.65), transient: { gain: 0.9, bursts: [0, 0.012, 0.024], duration: 0.016 } }),
-  voice('drum-crash', 'クラッシュ', 'noise', 0.001, 0.8, 0.005, 0.22, { drum: { frequency: 600, duration: 1.15 }, partials: [partial('sine', 4.13, 0.25, 0, 1), partial('sine', 5.39, 0.23, 0, 0.95), partial('sine', 7.31, 0.2, 0, 0.9), partial('sine', 10.87, 0.17, 0, 0.85), partial('sine', 13.9, 0.14, 0, 0.8), partial('sine', 18.17, 0.12, 0, 0.7)], filter: high(3000) })
+  voice('drum-crash', 'クラッシュ', 'noise', 0.001, 0.8, 0.005, 0.22, { drum: { frequency: 600, duration: 1.15 }, partials: [partial('sine', 4.13, 0.25, 0, 1), partial('sine', 5.39, 0.23, 0, 0.95), partial('sine', 7.31, 0.2, 0, 0.9), partial('sine', 10.87, 0.17, 0, 0.85), partial('sine', 13.9, 0.14, 0, 0.8), partial('sine', 18.17, 0.12, 0, 0.7)], filter: high(3000) }),
+  voice('landing', '木床の着地', 'sine', 0.004, 0.19, 0.004, 0.07, { drum: { frequency: 100, duration: 0.40 } })
 ]);
 
 /** Only the four original voices are free; every later preset shares the site pass. */
