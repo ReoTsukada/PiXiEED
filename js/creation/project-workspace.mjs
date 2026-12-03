@@ -9,10 +9,10 @@ import { forkProject, sanitizeProjectTitle, summarizeProject } from './project-c
 import { pxdToolUrl, readPxdImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { assertOwnPublicSources, getPxdPublicSources } from './work-save-policy.mjs?rev=20261116-normal-release-2';
 import { componentImageRole, freezeProjectComponents } from './project-components.mjs?rev=20261116-normal-release-2';
-import { mountProjectGallery, drawProjectThumbnail } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectGallery, drawProjectThumbnail, createProjectPanelAd } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { findPxdOriginalBackup } from './pxd-original-backup.mjs';
-import { mountProjectGalleryAdSeries, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectManagerAd, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
 import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
 
 const icons = {
@@ -92,7 +92,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   let importFileEpoch = 0; let importReading = false; let importSources = []; let stagedImport = null; let selectedImport = null;
   let listLoaded = false; let modeSwitching = false; let ready;
   let activeCanvas = null;
-  let managerAd = null, managerAdPrepared = false, managerAdFrame = 0, managerArtworkCount = 0;
+  let managerAd = null, managerAdPrepared = false, managerAdFrame = 0;
   const managerAdState = { settled: false, enoughArtwork: false, emptyState: false, libraryVisible: false, searching: false, selecting: false,
     importing: false, hasErrors: false, busy: true, restoring: false, dirty: false };
   function retireManagerAd(reason) { managerAdPrepared = true; cancelAnimationFrame(managerAdFrame); managerAdFrame = 0; managerAd?.retire(reason); }
@@ -297,11 +297,6 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   const help = node('p', 'project-gallery-help', 'タップで開く · 長押しで複数選択');
   const retryList = button('もう一度読み込む', 'project-list-retry', () => void refreshList({ force: true })); retryList.hidden = true;
   const gallery = mountProjectGallery({ list, scroller: dialog, onOpen: openSavedProject,
-    onColumnsChange() {
-      if (!managerAd?.mounted || managerAd.retired) return;
-      closeManagerAd();
-      prepareManagerAd();
-    },
     onContext: (item, card) => { retireManagerAd('context-menu'); showCardActions(item, card, () => openSavedProject(item)); },
     isLocked: () => locked, currentId: () => session.currentProject?.projectId,
     onSelection({ selecting, selected, total, visible, all }) {
@@ -338,7 +333,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
     onData({ projects, errors }) {
       if (listError && message.textContent === listError) say(operationError || '');
       listError = '';
-      managerArtworkCount = projects.length; managerAdState.enoughArtwork = hasManagerArtwork(projects, projectManagerAdConfig.minimumArtwork);
+      managerAdState.enoughArtwork = hasManagerArtwork(projects, projectManagerAdConfig.minimumArtwork);
       managerAdState.emptyState = projects.length === 0 && errors.length === 0;
       managerAdState.hasErrors = errors.length > 0 || failed || Boolean(operationError) || Boolean(initialRestoreError);
       listLoaded = true; list.querySelector('.project-list__empty')?.remove(); gallery.setItems(projects);
@@ -385,7 +380,8 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   currentCard.append(identity, resumeButton, renameDetails);
   currentPane.append(currentCard, backupSection, transferSection, moreActions);
   libraryPane.append(storageNote, search, selectionToolbar, count, help, list, noMatches, retryList, selectionActions);
-  dialog.append(header, recoveryDescription, message, currentPane, libraryPane, importSection); selectPane('library'); document.body.append(dialog);
+  const fixedAd = tool === 'draw' ? createProjectPanelAd() : null;
+  dialog.append(header, ...(fixedAd ? [fixedAd.frame] : []), recoveryDescription, message, currentPane, libraryPane, importSection); selectPane('library'); document.body.append(dialog);
   // Retained editors share the shell, but each owns its project controls and route pointer.
   if (idPrefix) for (const container of [bar, dialog]) {
     for (const el of [container, ...container.querySelectorAll('[id]')]) if (el.id) el.id = idPrefix + el.id;
@@ -407,8 +403,9 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
     managerAdFrame = requestAnimationFrame(() => {
       managerAdFrame = 0;
       if (!dialog.open || libraryPane.hidden) return;
-      try { managerAd = mountProjectGalleryAdSeries({ doc: document, win: window, dialog, pane: libraryPane, list, gallery,
-        artworkCount: managerArtworkCount, galleryState: managerAdState, config: projectManagerAdConfig }); }
+      try { managerAd = mountProjectManagerAd({ doc: document, win: window, dialog, pane: libraryPane, list,
+        host: fixedAd.host, slot: fixedAd.slot, placementKey: 'manager:fixed',
+        galleryState: managerAdState, config: projectManagerAdConfig }); }
       catch { managerAd?.dispose(); gallery.clearBreaks(); }
     });
   }

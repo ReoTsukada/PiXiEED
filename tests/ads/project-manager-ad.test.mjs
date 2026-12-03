@@ -54,7 +54,9 @@ test('manager placement leaves history, project storage and pixels outside the S
   assert.match(source, /win\.adsbygoogle\.push\(\{\}\)/);
   assert.match(source, /host\.style\.visibility = 'hidden'; \/\/ Keep normal-flow geometry/);
   const workspace = await readFile(new URL('../../js/creation/project-workspace.mjs', import.meta.url), 'utf8');
-  assert.match(workspace, /mountProjectGalleryAdSeries\(/);
+  assert.match(workspace, /mountProjectManagerAd\(/);
+  assert.ok(workspace.includes("placementKey: 'manager:fixed'"));
+  assert.ok(workspace.includes('dialog.append(header, ...(fixedAd ? [fixedAd.frame] : [])'));
   assert.match(workspace, /retireManagerAd\('operation'\);\s+locked = true/);
   assert.match(workspace, /dialog\.addEventListener\('pointerdown', retireBeforeManagerControl, \{ capture: true/);
   const css = await readFile(new URL('../../css/project-workspace.css', import.meta.url), 'utf8');
