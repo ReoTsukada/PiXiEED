@@ -110,6 +110,9 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     if (!artworkVisible && !emptyStateVisible) return false;
     for (const control of dialog.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')) {
       if (host.contains(control) || control.closest('.project-manager-ad') || !visible(control, win)) continue;
+      // The alternative link is hidden as soon as this fixed slot is requested.
+      if (host.parentElement?.classList.contains('project-panel-ad')
+        && control.closest('.project-panel-ad') === host.parentElement) continue;
       const c = intersection(rect(control), list.contains(control) ? clip : d); if (!c) continue;
       const gap = c.bottom <= h.top ? h.top - c.bottom : c.top >= h.bottom ? c.top - h.bottom : -1;
       if (gap < PROJECT_GALLERY_AD_MIN_GAP) return false;

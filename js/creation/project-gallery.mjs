@@ -367,3 +367,34 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     dispose() { disposed = true; cancelAnimationFrame(frame); clearBreaks(); unbind(); observer.disconnect(); scroller.removeEventListener('scroll', onScroll); list.removeEventListener('click', onClick); if (!readOnly) { list.removeEventListener('pointerdown', freshPress); list.removeEventListener('click', suppressRelease, true); } list.removeEventListener('keydown', onKey); removeCards(); items = []; filtered = []; selected.clear(); }
   };
 }
+
+/** The same reserved placement is used before and after the editor mounts. */
+export function createProjectPanelAd(doc = document) {
+  const frame = doc.createElement('aside');
+  frame.className = 'project-panel-ad';
+  frame.setAttribute('aria-label', '作品パネルの広告枠');
+
+  const fallback = doc.createElement('div');
+  fallback.className = 'project-panel-ad__fallback';
+  const label = doc.createElement('span');
+  label.className = 'project-manager-ad__label';
+  label.textContent = 'PiXiEEDの案内';
+  const link = doc.createElement('a');
+  link.href = '/learn/';
+  link.textContent = 'ドット絵の読みものを見る';
+  fallback.append(label, link);
+
+  const host = doc.createElement('div');
+  host.className = 'project-manager-ad';
+  host.dataset.projectManagerAd = '';
+  host.hidden = true;
+  host.setAttribute('aria-label', '広告');
+  const adLabel = doc.createElement('p');
+  adLabel.className = 'project-manager-ad__label';
+  adLabel.textContent = '広告';
+  const slot = doc.createElement('div');
+  slot.className = 'project-manager-ad__slot';
+  host.append(adLabel, slot);
+  frame.append(fallback, host);
+  return { frame, host, slot };
+}

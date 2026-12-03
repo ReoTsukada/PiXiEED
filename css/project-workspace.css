@@ -440,3 +440,32 @@ body[data-creation-mode="draw"] :is(.project-sheet__heading, .project-delete-dia
 
 .project-manager-ad--owned { margin: 16px 0 8px; gap: 4px; content-visibility:auto; contain-intrinsic-block-size:64px; }
 .project-manager-ad--owned a { display:inline-flex; min-height:44px; align-items:center; padding-inline:12px; color:inherit; text-underline-offset:3px; }
+
+.project-panel-ad {
+  display: grid;
+  position: relative;
+  align-items: center;
+  min-block-size: 84px;
+  margin-block: 24px;
+  text-align: center;
+}
+.project-panel-ad__fallback {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.project-panel-ad__fallback a {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  color: inherit;
+}
+.project-panel-ad > .project-manager-ad {
+  position: absolute;
+  inset-inline: 0;
+  margin: 0;
+}
+.project-panel-ad:has(> .project-manager-ad:is([data-ad-state="requested"],[data-ad-state="filled"])) .project-panel-ad__fallback {
+  visibility: hidden;
+}

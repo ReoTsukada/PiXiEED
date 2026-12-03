@@ -1,5 +1,5 @@
 import { createToolProjectStore } from './tool-project-store.mjs?rev=20261116-normal-release-2';
-import { mountProjectGallery, projectGalleryAdPositions } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectGallery, createProjectPanelAd } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 
 /** Require real display-ready RGB previews so blank placeholder canvases do not count as publisher content. */
 export function hasCompleteProjectArtwork(projects) {
@@ -77,27 +77,19 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   fresh.id = 'project-start-new';
   fresh.textContent = '＋ 新規作成';
   actions.append(fresh);
-  dialog.append(header, intro, search, status, count, retry, scroller, actions);
+  dialog.append(header, createProjectPanelAd().frame, intro, search, status, count, retry, scroller, actions);
   document.body.append(dialog);
 
   let disposed = false, busy = false, epoch = 0, gallery;
-  let galleryAdStarted = false, galleryAdRetired = false;
-  const galleryAds = [];
-  let galleryArtworkCount = 0;
-  function retireGalleryAd(reason = 'hide') {
-    galleryAdRetired = true;
-    for (const card of galleryAds) { card.style.visibility = 'hidden'; card.inert = true; card.dataset.retireReason = reason; }
-  }
   const cssHref = '/css/project-workspace.css?rev=20261128-gallery-three-rows-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === cssHref);
   const ownsCss = !css;
   let cssPromise = null, cssFailed = false, cancelCss = null;
   const active = () => !disposed && !signal?.aborted;
-  function hide() { retireGalleryAd('hide'); epoch++; if (dialog.open) dialog.close(); }
+  function hide() { epoch++; if (dialog.open) dialog.close(); }
   function setBusy(value) { busy = value; fresh.disabled = emptyCreate.disabled = search.disabled = value; gallery.refresh(); }
   async function choose(value) {
     if (!active() || !dialog.open || busy) return;
-    retireGalleryAd('selection'); // Retire before history changes, project loading, or a fresh start.
     setBusy(true);
     status.textContent = '作品を準備しています…';
     try { await onChoose(value); if (active()) hide(); }
@@ -105,28 +97,14 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     finally { if (active()) setBusy(false); }
   }
   gallery = mountProjectGallery({ list, scroller, readOnly: true,
-    onColumnsChange() {
-      if (!galleryAdStarted || galleryAdRetired || !dialog.open) return;
-      galleryAdStarted = false;
-      prepareGalleryAd(galleryArtworkCount);
-    },
     onOpen: item => void choose({ projectId: item.projectId, revisionId: item.revisionId }),
     isLocked: () => busy,
     onSelection: ({ total, visible }) => { count.textContent = search.value ? `${visible} / ${total}作品` : `${total}作品`; }
   });
-  search.addEventListener('focus', () => retireGalleryAd('search'), { once: true });
-  search.addEventListener('input', () => { retireGalleryAd('search'); gallery.filter(search.value); scroller.scrollTop = 0; });
+  search.addEventListener('input', () => { gallery.filter(search.value); scroller.scrollTop = 0; });
   fresh.addEventListener('click', () => void choose(null));
   emptyCreate.addEventListener('click', () => void choose(null));
-  function cancelPicker() { if (!active()) return; retireGalleryAd('cancel'); hide(); onCancel(); }
-  dialog.addEventListener('close', () => { retireGalleryAd('hide'); galleryAds.forEach(card => card.remove()); });
-  const retireOnControlStart = event => {
-    const control = event.target?.closest?.('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])');
-    if (control?.classList.contains('project-gallery__tile') && (event.type === 'pointerdown' || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab'].includes(event.key))) return;
-    if (control && dialog.contains(control) && !control.closest('.project-manager-ad')) retireGalleryAd('interaction');
-  };
-  dialog.addEventListener('pointerdown', retireOnControlStart, true);
-  dialog.addEventListener('keydown', retireOnControlStart, true);
+  function cancelPicker() { if (!active()) return; hide(); onCancel(); }
   cancel.addEventListener('click', cancelPicker);
   dialog.addEventListener('cancel', event => { event.preventDefault(); cancelPicker(); });
 
@@ -168,8 +146,6 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       empty.hidden = projects.length > 0 || Boolean(errors?.length);
       status.textContent = errors?.length ? '一部の作品を確認できませんでした。ほかの作品は開けます。' : projects.length ? '続ける作品を選んでください。' : '保存済みの作品はまだありません。新しい作品を始められます。';
       retry.hidden = !errors?.length;
-      const hasValidArtwork = hasCompleteProjectArtwork(projects);
-      if (!errors?.length && projects.length > 0 && hasValidArtwork) prepareGalleryAd(projects.length);
     } catch (error) {
       if (!active() || !dialog.open || version !== epoch) return;
       status.textContent = '作品一覧を読み込めませんでした。保存内容は変更していません。もう一度お試しください。';
@@ -177,26 +153,6 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     } finally { if (active() && version === epoch) list.setAttribute('aria-busy', 'false'); }
   }
   retry.addEventListener('click', () => void refresh());
-  function prepareGalleryAd(artworkCount) {
-    if (galleryAdStarted || galleryAdRetired || !active() || !dialog.open) return;
-    galleryAdStarted = true;
-    galleryArtworkCount = artworkCount;
-    galleryAds.length = 0;
-    gallery.setBreaks(projectGalleryAdPositions(artworkCount, gallery.columns).map(after => {
-      const card = document.createElement('aside');
-      card.className = 'project-manager-ad project-manager-ad--owned';
-      card.setAttribute('aria-label', 'PiXiEEDの案内');
-      const label = document.createElement('span');
-      label.className = 'project-manager-ad__label';
-      label.textContent = 'PiXiEEDの案内';
-      const link = document.createElement('a');
-      link.href = '/learn/';
-      link.textContent = 'ドット絵の読みものを見る';
-      card.append(label, link);
-      galleryAds.push(card);
-      return { after, element: card };
-    }));
-  }
   async function show() {
     if (!active()) return;
     const version = ++epoch;
@@ -210,13 +166,10 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   }
   function dispose() {
     if (disposed) return;
-    retireGalleryAd('dispose'); galleryAds.forEach(card => card.remove());
     disposed = true; epoch++;
     signal?.removeEventListener('abort', dispose);
     cancelCss?.();
     gallery.dispose();
-    dialog.removeEventListener('pointerdown', retireOnControlStart, true);
-    dialog.removeEventListener('keydown', retireOnControlStart, true);
     dialog.close(); dialog.remove();
     if (ownsCss) css?.remove();
   }
