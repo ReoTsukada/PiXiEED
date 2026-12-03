@@ -66,7 +66,11 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     <label class="draw-music-check"><input type="checkbox" id="draw-music-output-audio" checked>動画に音声を含める</label>
     <canvas id="draw-music-output-preview" class="draw-music-output-preview" aria-label="絵と音の動画プレビュー"></canvas>
     <button type="button" id="draw-music-sync-play" aria-label="絵と音を再生" title="絵と音を再生">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}</button>
-    <progress id="draw-music-sync-progress" value="0" max="1" aria-label="動画の再生位置"></progress>
+    <div style="display:grid;gap:5px">
+      <div id="draw-music-frame-marks" aria-label="映像のコマ" style="height:5px;background:#526476"></div>
+      <input type="range" id="draw-music-sync-progress" value="0" min="0" max="1" step="0.001" aria-label="動画の再生位置">
+      <div id="draw-music-beat-marks" aria-label="曲の拍" style="height:5px;background:#80652b"></div>
+    </div>
     <output id="draw-music-sync-time"></output>
     <p id="draw-music-export-summary" aria-live="polite"></p>
     <button type="button" id="draw-music-wav" aria-label="音を保存（WAV）" title="音を保存（WAV）">${musicActionIcon('<path d="M9 18V5l12-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zm12-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zM12 21v-5"/>')}<span>音を保存（WAV）</span></button><button type="button" id="draw-music-video" aria-label="動画を保存" title="動画を保存">${musicActionIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>')}<span>動画を保存</span></button>
@@ -245,6 +249,7 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   const syncProgress = settings.querySelector('#draw-music-sync-progress');
   const syncTime = settings.querySelector('#draw-music-sync-time');
   let syncPreview = null;
+  let previewMs = 0;
   let syncFrame = 0;
   function stopSyncPreview() {
     if (!syncPreview) return;
@@ -254,8 +259,6 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     syncButton.innerHTML = musicActionIcon('<path d="m8 5 11 7-11 7z"/>');
     syncButton.setAttribute('aria-label', '絵と音を再生');
     syncButton.title = '絵と音を再生';
-    syncProgress.value = 0;
-    syncTime.textContent = '';
     renderOutputPreview();
   }
   scope.listen(syncButton, 'click', async () => {
@@ -269,28 +272,30 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
       const preferences = draw.getOutputPreferences?.() || { includeAudio: true, loops: 1 };
       const song = state.song;
       const plan = createMusicVideoTimingPlan({ ...song, frames: timeline.frames, loops: preferences.loops });
-      const session = { plan, song, timeline, frameId: timeline.frames[0].id };
+      const startMs = previewMs;
+      const loopMs = plan.musicDurationMs / plan.loops;
+      const msPerTick = 60000 / plan.tempo / plan.ticksPerQuarter;
+      const startTick = Math.min(song.loopTicks - 1, Math.floor((startMs % loopMs) / msPerTick));
+      const session = { plan, song, timeline };
       syncPreview = session;
       syncButton.innerHTML = musicActionIcon('<rect x="6" y="6" width="12" height="12"/>');
       syncButton.setAttribute('aria-label', 'プレビューを停止');
       syncButton.title = 'プレビューを停止';
       const withAudio = Boolean(preferences.includeAudio);
-      if (withAudio && !await player.play(song)) {
+      if (withAudio && !await player.play(song, { startTick })) {
         if (syncPreview === session) { stopSyncPreview(); say('プレビューする音符がありません。'); }
         return;
       }
       if (syncPreview !== session) return;
       const start = performance.now();
-      const loopMs = plan.musicDurationMs / plan.loops;
-      const msPerTick = 60000 / plan.tempo / plan.ticksPerQuarter;
-      let previousTick = 0;
-      let completedLoops = 0;
+      let previousTick = startTick;
+      let completedLoops = Math.floor(startMs / loopMs);
       function advance(now) {
         if (syncPreview !== session) return;
         if (!settings.open || !isActive() || artTimeline() !== timeline || state.song !== song || (withAudio && !player.isPlaying)) {
           stopSyncPreview(); return;
         }
-        let elapsed = now - start;
+        let elapsed = startMs + now - start;
         if (withAudio) {
           const tick = player.currentTick ?? previousTick;
           if (tick < previousTick) completedLoops++;
@@ -298,7 +303,8 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
           elapsed = completedLoops * loopMs + tick * msPerTick;
         }
         const frame = sampleMusicVideoFrame(plan, elapsed);
-        if (frame.ended) { stopSyncPreview(); return; }
+        if (frame.ended) { previewMs = 0; stopSyncPreview(); return; }
+        previewMs = elapsed;
         session.frameId = frame.frameId;
         syncProgress.value = elapsed / plan.musicDurationMs;
         const beat = Math.floor((elapsed % loopMs) / (60000 / plan.tempo));
@@ -317,9 +323,27 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   let renderedPreview = null;
   function renderOutputPreview() {
     const preview=settings.querySelector('#draw-music-output-preview'),timeline=artTimeline();
-    if (!timeline || !draw.getOutputFrame) return;
+    if (!timeline?.frames.length || !draw.getOutputFrame || !state?.song) return;
     const preferences = draw.getOutputPreferences?.() || { includeMusic: false, includeAudio: true, loops: 1 };
-    const frameId = syncPreview?.frameId ?? timeline.frames[0].id;
+    const plan = createMusicVideoTimingPlan({ ...state.song, frames: timeline.frames, loops: preferences.loops });
+    previewMs = Math.min(previewMs, plan.musicDurationMs - 1);
+    const sample = sampleMusicVideoFrame(plan, previewMs);
+    const frameId = sample.frameId;
+    syncProgress.value = previewMs / plan.musicDurationMs;
+    const beat = Math.floor(previewMs / (60000 / plan.tempo));
+    setText(syncTime, `${(previewMs / 1000).toFixed(1)}秒・コマ ${sample.frameIndex + 1}・${Math.floor(beat / 4) + 1}小節 ${beat % 4 + 1}拍`);
+    const beatWidth = (60000 / plan.tempo) / plan.musicDurationMs * 100;
+    settings.querySelector('#draw-music-beat-marks').style.backgroundImage =
+      `repeating-linear-gradient(90deg, #f6cf71 0 1px, transparent 1px ${beatWidth}%)`;
+    let offset = 0;
+    const marks = plan.frames.map(({ durationMs }) => {
+      const start = offset / plan.visualDurationMs * 100;
+      offset += durationMs;
+      return `#d0e3f1 ${start}% calc(${start}% + 1px), #526476 calc(${start}% + 1px) ${offset / plan.visualDurationMs * 100}%`;
+    });
+    const frameMarks = settings.querySelector('#draw-music-frame-marks');
+    frameMarks.style.backgroundImage = `linear-gradient(90deg, ${marks.join(', ')})`;
+    frameMarks.style.backgroundSize = `${plan.visualDurationMs / plan.musicDurationMs * 100}% 100%`;
     if (renderedPreview?.timeline !== timeline || renderedPreview.frameId !== frameId || renderedPreview.includeMusic !== Boolean(preferences.includeMusic)) {
       const doc=artOutputFrame(frameId, { includeMusic: preferences.includeMusic }),context=preview.getContext('2d');
       if (preview.width !== doc.width) preview.width=doc.width;
@@ -333,6 +357,16 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   scope.listen(settings.querySelector('#draw-music-output-layer'),'change',event=> { draw.setOutputPreferences?.({includeMusic:event.target.checked});renderOutputPreview(); });
   scope.listen(settings.querySelector('#draw-music-output-audio'),'change',event=> { draw.setOutputPreferences?.({includeAudio:event.target.checked});renderOutputPreview(); });
   scope.listen(settings.querySelector('#draw-music-loops'),'change',event=> { draw.setOutputPreferences?.({loops:Number(event.target.value)});renderOutputPreview(); });
+  scope.listen(syncProgress, 'input', () => {
+    const fraction = Number(syncProgress.value);
+    stopSyncPreview();
+    const timeline = artTimeline();
+    if (!timeline?.frames.length) return;
+    const loops = draw.getOutputPreferences?.()?.loops ?? 1;
+    const plan = createMusicVideoTimingPlan({ ...state.song, frames: timeline.frames, loops });
+    previewMs = fraction * (plan.musicDurationMs - 1);
+    renderOutputPreview();
+  });
   scope.listen(tempo, 'change', () => { stopSyncPreview(); settingChange(value => changeDrawMusicTempo(value, Number(tempo.value))); });
   scope.listen(instrument, 'change', () => settingChange(value => changeDrawMusicColor(value, { colorId: selectedColorId(), slotId: instrument.value ? value.link?.colorToSlot?.[selectedColorId()] || 'square' : null, instrument: instrument.value || null })));
   scope.listen(window, 'click', () => { if (isActive()) requestAnimationFrame(() => { if (!scope.disposed) refresh(); }); }, { capture: true });
