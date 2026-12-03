@@ -1,6 +1,6 @@
 import { createMusicVideoTimingPlan, sampleMusicVideoFrame } from './music-video-timing.mjs';
 import { createDrawButtonContent } from './draw-button-content.mjs?rev=20261118-draw-button-label-1';
-import { createAudioPlayer, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
+import { createAudioPlayer, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, collectAudioEvents, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
 import { AUDIO_INSTRUMENT_GROUPS } from './audio-timbres.mjs?rev=20261005-audio-drums-1';
 import { changeDrawMusicColor, changeDrawMusicTempo, describeDrawMusicProjection, usesLegacyMusicTiming, LEGACY_MUSIC_EDITOR_ROLE } from './draw-music-core.mjs?rev=20261116-normal-release-2';
 import { readPxdAnimation, writePxdAnimation } from './pxd-animation.mjs?rev=20261116-normal-release-2';
@@ -66,10 +66,11 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     <label class="draw-music-check"><input type="checkbox" id="draw-music-output-audio" checked>動画に音声を含める</label>
     <canvas id="draw-music-output-preview" class="draw-music-output-preview" aria-label="絵と音の動画プレビュー"></canvas>
     <button type="button" id="draw-music-sync-play" aria-label="絵と音を再生" title="絵と音を再生">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}</button>
-    <div style="display:grid;gap:5px">
-      <div id="draw-music-frame-marks" aria-label="映像のコマ" style="height:5px;background:#526476"></div>
+    <div style="position:relative;display:grid;gap:5px">
+      <canvas id="draw-music-frame-marks" width="720" height="72" role="img" aria-label="映像のコマ" style="width:100%;height:48px;background:#243347;image-rendering:pixelated"></canvas>
       <input type="range" id="draw-music-sync-progress" value="0" min="0" max="1" step="0.001" aria-label="動画の再生位置">
-      <div id="draw-music-beat-marks" aria-label="曲の拍" style="height:5px;background:#80652b"></div>
+      <canvas id="draw-music-beat-marks" width="720" height="72" role="img" aria-label="曲の拍と音符" style="width:100%;height:42px;background:#243347"></canvas>
+      <span id="draw-music-sync-line" aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;border-left:2px solid #f6cf71;pointer-events:none"></span>
     </div>
     <output id="draw-music-sync-time"></output>
     <p id="draw-music-export-summary" aria-live="polite"></p>
@@ -321,6 +322,63 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   scope.listen(settings, 'toggle', () => { if (!settings.open) stopSyncPreview(); });
   scope.listen(document, 'visibilitychange', () => { if (document.hidden) stopSyncPreview(); });
   let renderedPreview = null;
+  let renderedTracks = null;
+  function renderTimelineTracks(timeline, plan, preferences) {
+    const song = state.song;
+    const key = [preferences.includeMusic, preferences.includeAudio, plan.loops].join(':');
+    if (renderedTracks?.timeline === timeline && renderedTracks.song === song && renderedTracks.key === key) return;
+
+    const film = settings.querySelector('#draw-music-frame-marks');
+    const filmContext = film.getContext('2d');
+    const notes = settings.querySelector('#draw-music-beat-marks');
+    const noteContext = notes.getContext('2d');
+    const thumbnails = new Map();
+    filmContext.clearRect(0, 0, film.width, film.height);
+    filmContext.imageSmoothingEnabled = false;
+    // Sample at pixel boundaries so short frames and long projects have bounded rendering work.
+    for (let x = 0; x < film.width;) {
+      const frame = sampleMusicVideoFrame(plan, x / film.width * plan.musicDurationMs);
+      const duration = plan.frames[frame.frameIndex].durationMs;
+      const end = Math.min(film.width, Math.max(x + 1, Math.ceil(x + (duration - frame.frameTimeMs) / plan.musicDurationMs * film.width)));
+      if (!thumbnails.has(frame.frameId)) {
+        const doc = artOutputFrame(frame.frameId, { includeMusic: preferences.includeMusic });
+        const thumb = document.createElement('canvas');
+        thumb.width = doc.width; thumb.height = doc.height;
+        const rgba = doc.rgba || documentRgba({ ...doc, pixels: Array.from(doc.pixels) });
+        thumb.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), doc.width, doc.height), 0, 0);
+        thumbnails.set(frame.frameId, thumb);
+      }
+      const thumb = thumbnails.get(frame.frameId);
+      const scale = Math.min((end - x) / thumb.width, film.height / thumb.height);
+      const width = thumb.width * scale, height = thumb.height * scale;
+      filmContext.drawImage(thumb, x + (end - x - width) / 2, (film.height - height) / 2, width, height);
+      filmContext.fillStyle = '#7188a3';
+      filmContext.fillRect(x, 0, 1, film.height);
+      x = end;
+    }
+
+    noteContext.clearRect(0, 0, notes.width, notes.height);
+    const totalTicks = plan.loopTicks * plan.loops;
+    const beatCount = Math.ceil(totalTicks / plan.ticksPerQuarter);
+    const beatStep = Math.max(1, Math.ceil(beatCount / (notes.width / 4)));
+    noteContext.fillStyle = '#526476';
+    for (let beat = 0; beat < beatCount; beat += beatStep) {
+      const x = beat * plan.ticksPerQuarter / totalTicks * notes.width;
+      noteContext.fillRect(x, 0, 1, notes.height);
+    }
+    if (preferences.includeAudio) {
+      const events = collectAudioEvents(song, { joinAdjacent: true });
+      noteContext.fillStyle = '#f6cf71';
+      for (let loop = 0; loop < plan.loops; loop++) {
+        for (const note of events) {
+          const x = (loop * plan.loopTicks + note.startTick) / totalTicks * notes.width;
+          const y = (127 - note.pitch) / 127 * (notes.height - 4);
+          noteContext.fillRect(x, y, Math.max(1, note.durationTicks / totalTicks * notes.width), 4);
+        }
+      }
+    }
+    renderedTracks = { timeline, song, key };
+  }
   function renderOutputPreview() {
     const preview=settings.querySelector('#draw-music-output-preview'),timeline=artTimeline();
     if (!timeline?.frames.length || !draw.getOutputFrame || !state?.song) return;
@@ -332,18 +390,8 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     syncProgress.value = previewMs / plan.musicDurationMs;
     const beat = Math.floor(previewMs / (60000 / plan.tempo));
     setText(syncTime, `${(previewMs / 1000).toFixed(1)}秒・コマ ${sample.frameIndex + 1}・${Math.floor(beat / 4) + 1}小節 ${beat % 4 + 1}拍`);
-    const beatWidth = (60000 / plan.tempo) / plan.musicDurationMs * 100;
-    settings.querySelector('#draw-music-beat-marks').style.backgroundImage =
-      `repeating-linear-gradient(90deg, #f6cf71 0 1px, transparent 1px ${beatWidth}%)`;
-    let offset = 0;
-    const marks = plan.frames.map(({ durationMs }) => {
-      const start = offset / plan.visualDurationMs * 100;
-      offset += durationMs;
-      return `#d0e3f1 ${start}% calc(${start}% + 1px), #526476 calc(${start}% + 1px) ${offset / plan.visualDurationMs * 100}%`;
-    });
-    const frameMarks = settings.querySelector('#draw-music-frame-marks');
-    frameMarks.style.backgroundImage = `linear-gradient(90deg, ${marks.join(', ')})`;
-    frameMarks.style.backgroundSize = `${plan.visualDurationMs / plan.musicDurationMs * 100}% 100%`;
+    settings.querySelector('#draw-music-sync-line').style.left = `${previewMs / plan.musicDurationMs * 100}%`;
+    renderTimelineTracks(timeline, plan, preferences);
     if (renderedPreview?.timeline !== timeline || renderedPreview.frameId !== frameId || renderedPreview.includeMusic !== Boolean(preferences.includeMusic)) {
       const doc=artOutputFrame(frameId, { includeMusic: preferences.includeMusic }),context=preview.getContext('2d');
       if (preview.width !== doc.width) preview.width=doc.width;
