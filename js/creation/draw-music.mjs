@@ -395,7 +395,7 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
         : addDrawMusicSample(current, arrangeSample(sampleStyles[index]), sampleStyles[index].length));
       stamp = null;
       setText(sampleStatus, '追加しました。Undoで戻せます。');
-      if (isEffect(index) say('効果音を置きました。', { voice: true });
+      if (isEffect(index)) say('効果音を置きました。', { voice: true });
     } catch (error) {
       setText(sampleStatus, error.message);
       say(error.message, { voice: true });
