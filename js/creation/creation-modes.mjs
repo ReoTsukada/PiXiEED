@@ -425,31 +425,32 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
       const samplePicker = settingsNode?.querySelector('#draw-music-sample');
       const sampleSection = samplePicker?.closest('fieldset');
       if (sampleSection && firstOutputNode) {
+        sampleSection.id = 'creation-music-samples-section';
         firstOutputNode.before(sampleSection);
-        const sampleSlot = document.createElement('div');
-        sampleSlot.className = 'px-tool-header-slot creation-navigation-settings';
-        const sampleButton = makeActionButton({
-          id: 'creation-music-samples-open', slot: '4', label: 'サンプル',
-          icon: '/assets/icons/pixieed/music.svg', ariaLabel: 'BGM・効果音サンプルを開く'
-        });
-        sampleButton.querySelector('.app-tab-label')?.setAttribute('hidden', '');
+        const sampleButton = document.createElement('button');
+        sampleButton.type = 'button';
+        sampleButton.id = 'creation-music-samples-open';
+        sampleButton.className = 'creation-music-sample-tool';
         sampleButton.title = 'BGM・効果音サンプル';
+        sampleButton.setAttribute('aria-label', sampleButton.title);
         sampleButton.setAttribute('aria-controls', settingsNode.id);
-        sampleSlot.append(sampleButton);
-        productionHeader.insertBefore(sampleSlot, headerSettingsSlot);
-        own(sampleSlot, 'audio');
+        const icon = document.createElement('img');
+        icon.src = '/assets/icons/pixieed/music.svg'; icon.alt = '';
+        sampleButton.append(icon);
+        (dock.querySelector('.draw-tools') || headerSettingsSlot).append(sampleButton);
+        own(sampleButton, 'audio');
         candidateScope.add(() => {
-          owned.get('audio').delete(sampleSlot);
-          sampleSlot.remove();
+          owned.get('audio').delete(sampleButton);
+          sampleButton.remove();
         });
         candidateScope.listen(sampleButton, 'click', () => {
           if (mode !== 'audio' || switching) return;
           setSettingsMenu(false);
-          musicPanel?.setAttribute('data-creation-audio-view', 'settings');
+          musicPanel?.setAttribute('data-creation-audio-view', 'samples');
           focusReturnTarget = { panel: settingsNode, trigger: sampleButton };
           settingsNode.open = true;
           sampleSection.scrollIntoView({ block: 'nearest' });
-          focusFirst(samplePicker, sampleButton);
+          samplePicker.focus({ preventScroll: true });
         });
       }
       if (settingsNode && firstOutputNode && lastOutputNode && firstOutputNode.parentElement === lastOutputNode.parentElement && !settingsNode.querySelector('#creation-music-output-section')) {
