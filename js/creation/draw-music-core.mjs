@@ -657,7 +657,7 @@ async function writeAnimationPreservingFuture(project, animation, posterFrameId,
   return next;
 }
 
-export function stampDrawMusicPattern(state, { notes, x, y, newPage, pitches = null }) {
+export function stampDrawMusicPattern(state, { notes, x, y, newPage, pitches = null, cellPitches = null }) {
   let next = newPage ? addDrawMusicPage(state, { copy: false }) : state;
   const animation = next.musicAnimation;
   if (!animation) throw new Error('音楽ページを開いてください。');
@@ -693,29 +693,48 @@ export function stampDrawMusicPattern(state, { notes, x, y, newPage, pitches = n
       ...next.link.frameRowPitchMaps, [next.musicPageId]: pitches
     } } };
   }
+  if (cellPitches) {
+    next = { ...next, link: { ...next.link, frameCellPitchMaps: {
+      ...next.link.frameCellPitchMaps, [next.musicPageId]: cellPitches
+    } } };
+  }
   return projectMusicTrackTimeline(next, painted);
 }
 
 export function addDrawMusicSample(state, events, length) {
   const width = state.musicAnimation?.width, height = state.musicAnimation?.height;
   const pitches = [...new Set(events.map(note => note.pitch))].sort((a,b) => b-a);
-  if (!width || height < pitches.length) throw new Error(`このBGMには縦${pitches.length}マス以上の音楽キャンバスが必要です。`);
+  if (!width || !height) throw new Error('音楽ページを開いてください。');
   const rows = createAudioRowPitchMap(height);
-  const rowForPitch = new Map(pitches.map((pitch, index) => {
-    const row = Math.round(index * (height - 1) / Math.max(1, pitches.length - 1));
-    rows[row] = pitch;
-    return [pitch, row];
-  }));
+  const exactRows = pitches.length <= height;
+  const preferredRow = pitch => Math.round(pitches.indexOf(pitch) * (height - 1) / Math.max(1, pitches.length - 1));
+  if (exactRows) for (const pitch of pitches) rows[preferredRow(pitch)] = pitch;
+  const rowEnds = Array(height).fill(0);
+  const placed = [...events].sort((a, b) => a.step - b.step || b.pitch - a.pitch).map(note => {
+    const preferred = preferredRow(note.pitch);
+    let row = preferred;
+    if (!exactRows) {
+      row = -1;
+      rowEnds.forEach((end, index) => {
+        if (end <= note.step && (row < 0 || Math.abs(index - preferred) < Math.abs(row - preferred))) row = index;
+      });
+      if (row < 0) throw new Error('同時に鳴る音が収まるように、キャンバスの縦マスを増やしてください。');
+      rowEnds[row] = note.step + note.duration;
+    }
+    return { ...note, row };
+  });
   let next = state;
   for (let start = 0; start < length; start += width) {
     const cells = [];
-    for (const { step, pitch, duration, instrument } of events) {
+    const cellPitches = exactRows ? null : {};
+    for (const { step, pitch, duration, instrument, row } of placed) {
       for (let tick = Math.max(start, step); tick < Math.min(start + width, step + duration); tick++) {
-        cells.push([tick - start, rowForPitch.get(pitch), instrument]);
+        const column = tick - start;
+        cells.push([column, row, instrument]);
+        if (cellPitches) cellPitches[`${column}:${row}`] = pitch;
       }
     }
-    next = stampDrawMusicPattern(next, { notes: cells, x: 0, y: 0, newPage: true, pitches: rows });
+    next = stampDrawMusicPattern(next, { notes: cells, x: 0, y: 0, newPage: true, pitches: rows, cellPitches });
   }
   return next;
 }
-
