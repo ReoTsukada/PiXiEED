@@ -416,7 +416,7 @@ export function scheduleRecordedVoice(context, profile, {
   const cache = decoded.get(context);
   if (!cache) return null;
   const pitch = 69 + 12 * Math.log2(frequency / 440);
-  const sample = chooseRecording(profile.id, pitch, velocity);
+  const sample = chooseRecording(profile.id, Math.round(pitch), velocity);
   const recording = sample && cache.get(sample.file);
   if (!recording?.buffer) return null;
   const source = context.createBufferSource();
