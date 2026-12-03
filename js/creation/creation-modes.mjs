@@ -489,6 +489,22 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     running = runTransitions().finally(() => { running = null; });
     return running;
   }
+  scope.listen(document, 'pixieed:creation-layer-selected', event => {
+    if (!isActive() || switching || mode === 'camera') return;
+    const layerId = event.detail?.layerId;
+    if (draw.getEditorState?.().layerId !== layerId) return;
+    const layer = draw.getTimeline().layers.find(item => item.id === layerId);
+    if (!layer || layer.role === 'normal') return;
+    const target = layer.role === 'music' ? 'audio' : 'draw';
+    if (target === mode) return;
+    void switchMode(target).catch(error => {
+      try {
+        if (mode === 'draw') draw.selectArtLayer?.();
+        else if (mode === 'audio') draw.selectMusicLayer?.();
+      } catch {}
+      say(error);
+    });
+  });
   async function runTransitions() {
     draw.workspace.setModeTransitionActive(true);
     try {
