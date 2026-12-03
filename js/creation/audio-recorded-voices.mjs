@@ -358,15 +358,52 @@ function fetchRecording(file) {
   return compressed.get(file);
 }
 
-export async function prepareRecordedVoices(context, ids) {
+function chooseRecording(id, pitch, velocity) {
+  const targetLayer = id === 'piano-soft' ? 3 : velocity < 74 ? 3 : 8;
+  let best = null;
+  for (const sample of candidates(id)) {
+    const distance = Math.abs(sample.pitch - pitch);
+    const bestDistance = best ? Math.abs(best.pitch - pitch) : Infinity;
+    if (distance < bestDistance || (distance === bestDistance &&
+        Math.abs(sample.layer - targetLayer) < Math.abs(best.layer - targetLayer))) best = sample;
+  }
+  return best;
+}
+
+// Match the short sustained level of a pulse voice while capping transients.
+function recordingLevel(buffer) {
+  const samples = buffer.getChannelData(0);
+  const window = Math.max(1, Math.min(samples.length, Math.round(buffer.sampleRate * 0.10)));
+  let energy = 0, strongest = 0, peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const value = samples[i];
+    energy += value * value;
+    if (i >= window) energy -= samples[i - window] ** 2;
+    if (i + 1 >= window) strongest = Math.max(strongest, energy);
+    peak = Math.max(peak, Math.abs(value));
+  }
+  const rms = Math.sqrt(strongest / window);
+  if (rms < 0.0001) return 1;
+  return Math.min(0.58 / rms, 1.55 / peak, 400);
+}
+
+export async function prepareRecordedVoices(context, notes) {
   if (typeof context.decodeAudioData !== 'function' || typeof context.createBufferSource !== 'function') return;
   if (!decoded.has(context)) decoded.set(context, new Map());
   const cache = decoded.get(context);
-  const files = new Set([...ids].flatMap(id => candidates(id).map(sample => sample.file)));
+  const files = new Set();
+  const requested = new Set();
+  for (const { instrument, pitch, velocity } of notes) {
+    const key = instrument + ':' + pitch + ':' + (velocity < 74 ? 'soft' : 'strong');
+    if (requested.has(key)) continue;
+    requested.add(key);
+    const sample = chooseRecording(instrument, pitch, velocity);
+    if (sample) files.add(sample.file);
+  }
   await Promise.all([...files].map(async file => {
     if (!cache.has(file)) {
       cache.set(file, { pending: fetchRecording(file).then(bytes => context.decodeAudioData(bytes.slice(0)))
-        .then(buffer => { cache.set(file, { buffer }); })
+        .then(buffer => { cache.set(file, { buffer, level: recordingLevel(buffer) }); })
         .catch(() => { cache.delete(file); }) });
     }
     await cache.get(file)?.pending;
@@ -379,23 +416,20 @@ export function scheduleRecordedVoice(context, profile, {
   const cache = decoded.get(context);
   if (!cache) return null;
   const pitch = 69 + 12 * Math.log2(frequency / 440);
-  const targetLayer = profile.id === 'piano-soft' ? 3 : velocity < 74 ? 3 : 8;
-  const options = candidates(profile.id).filter(sample => cache.get(sample.file)?.buffer);
-  options.sort((a, b) => Math.abs(a.pitch - pitch) - Math.abs(b.pitch - pitch)
-    || Math.abs(a.layer - targetLayer) - Math.abs(b.layer - targetLayer));
-  const sample = options[0];
-  if (!sample) return null;
+  const sample = chooseRecording(profile.id, Math.round(pitch), velocity);
+  const recording = sample && cache.get(sample.file);
+  if (!recording?.buffer) return null;
   const source = context.createBufferSource();
   const amp = context.createGain();
   registerNode?.(source); registerNode?.(amp);
-  source.buffer = cache.get(sample.file).buffer;
+  source.buffer = recording.buffer;
   const oneShot = Boolean(profile.drum) || ['tambourine', 'shaker', 'woodblock', 'low-drum'].includes(profile.id);
   const rate = oneShot ? 1 : 2 ** ((pitch - sample.pitch) / 12);
   source.playbackRate.value = rate;
   const naturalEnd = onset + source.buffer.duration / rate;
   const end = Math.min(naturalEnd, oneShot ? onset + (profile.drum?.duration || 0.65) : releaseEnd);
   const fadeStart = Math.max(onset + 0.002, Math.min(gateEnd, end - 0.018));
-  const gain = peak * (oneShot ? 1.8 : 1.35);
+  const gain = peak * recording.level * (sample.layer === 3 ? 0.67 : 1);
   amp.gain.setValueAtTime(0, onset);
   amp.gain.linearRampToValueAtTime(gain, Math.min(fadeStart, onset + 0.004));
   amp.gain.setValueAtTime(gain, fadeStart);
