@@ -1,7 +1,7 @@
 import { AUDIO_ANIMATION_LINK_VERSION, createAudioAnimationLink, prepareAudioAnimationImport } from './audio-animation.mjs?rev=20261116-normal-release-2';
 import {
   AUDIO_PIXEL_PALETTE, AUDIO_PIXEL_PITCHES, AUDIO_PIXEL_TICKS, createAudioRowPitchMap, createAudioSong,
-  setAudioColorInstrument, setAudioTempo, validateAudioSong
+  getAudioColorInstrument, setAudioColorInstrument, setAudioTempo, validateAudioSong
 } from './audio-core.mjs?rev=20261016-color-capability-1';
 import { readPxdAudioLink, readPxdAudioState, writePxdAudioState, projectLegacySharedAudioImage } from './pxd-draw-audio.mjs?rev=20261116-normal-release-2';
 import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
@@ -655,4 +655,38 @@ async function writeAnimationPreservingFuture(project, animation, posterFrameId,
   for (const [key, value] of Object.entries(future)) if (!Object.hasOwn(current, key)) merged[key] = clone(value);
   if (Object.keys(merged).length !== Object.keys(current).length) next = setPxdJson(next, path, merged);
   return next;
+}
+
+export function stampDrawMusicPattern(state, { notes, x, y, newPage }) {
+  let next = newPage ? addDrawMusicPage(state, { copy: false }) : state;
+  const animation = next.musicAnimation;
+  if (!animation) throw new Error('音楽ページを開いてください。');
+  const layer = animation.layers[0].id;
+  const page = getAnimationCelDocument(animation, next.musicPageId, layer);
+  const pixels = Int16Array.from(page.pixels);
+  const used = new Set();
+  for (const frame of animation.frames) {
+    for (const color of getAnimationCelDocument(animation, frame.id, layer).pixels) if (color >= 0) used.add(color);
+  }
+  for (const [dx, dy, instrument] of notes) {
+    const col = x + dx, row = y + dy;
+    if (col < 0 || row < 0 || col >= page.width || row >= page.height) throw new Error('サンプルが収まる位置を選んでください。');
+    const offset = row * page.width + col;
+    if (pixels[offset] >= 0) throw new Error('既存の音符と重ならない位置を選んでください。');
+    let index = animation.palette.findIndex(color => {
+      const id = colorId(color), slot = next.link.colorToSlot[id];
+      return slot && getAudioColorInstrument(next.song, id, slot) === instrument;
+    });
+    if (index < 0) {
+      index = animation.palette.findIndex((color, i) => !used.has(i) && !colorId(color).endsWith('00') && !next.link.colorToSlot[colorId(color)]);
+      if (index < 0) throw new Error('音色を割り当てていない空きパレット色が必要です。');
+      next = changeDrawMusicColor(next, { colorId: colorId(animation.palette[index]), slotId: 'square', instrument });
+    }
+    used.add(index);
+    pixels[offset] = index;
+  }
+  const painted = writeAnimationCel(next.musicAnimation, next.musicPageId, layer, {
+    ...page, pixels: Uint8Array.from(pixels, value => value + 1)
+  });
+  return projectMusicTrackTimeline(next, painted);
 }
