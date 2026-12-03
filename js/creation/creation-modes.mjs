@@ -422,6 +422,36 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
       const firstOutputControl = settingsNode?.querySelector('#draw-music-loops');
       const firstOutputNode = firstOutputControl?.closest('label');
       const lastOutputNode = settingsNode?.querySelector('#draw-music-status');
+      const samplePicker = settingsNode?.querySelector('#draw-music-sample');
+      const sampleSection = samplePicker?.closest('fieldset');
+      if (sampleSection && firstOutputNode) {
+        firstOutputNode.before(sampleSection);
+        const sampleSlot = document.createElement('div');
+        sampleSlot.className = 'px-tool-header-slot creation-navigation-settings';
+        const sampleButton = makeActionButton({
+          id: 'creation-music-samples-open', slot: '4', label: 'サンプル',
+          icon: '/assets/icons/pixieed/music.svg', ariaLabel: 'BGM・効果音サンプルを開く'
+        });
+        sampleButton.querySelector('.app-tab-label')?.setAttribute('hidden', '');
+        sampleButton.title = 'BGM・効果音サンプル';
+        sampleButton.setAttribute('aria-controls', settingsNode.id);
+        sampleSlot.append(sampleButton);
+        productionHeader.insertBefore(sampleSlot, headerSettingsSlot);
+        own(sampleSlot, 'audio');
+        candidateScope.add(() => {
+          owned.get('audio').delete(sampleSlot);
+          sampleSlot.remove();
+        });
+        candidateScope.listen(sampleButton, 'click', () => {
+          if (mode !== 'audio' || switching) return;
+          setSettingsMenu(false);
+          musicPanel?.setAttribute('data-creation-audio-view', 'settings');
+          focusReturnTarget = { panel: settingsNode, trigger: sampleButton };
+          settingsNode.open = true;
+          sampleSection.scrollIntoView({ block: 'nearest' });
+          focusFirst(samplePicker, sampleButton);
+        });
+      }
       if (settingsNode && firstOutputNode && lastOutputNode && firstOutputNode.parentElement === lastOutputNode.parentElement && !settingsNode.querySelector('#creation-music-output-section')) {
         const stopAfterLoop = settingsNode.querySelector('#draw-music-stop-loop');
         if (stopAfterLoop?.parentElement === firstOutputNode.parentElement) firstOutputNode.before(stopAfterLoop);
