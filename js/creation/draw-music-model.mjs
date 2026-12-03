@@ -432,6 +432,11 @@ export async function mountDrawMusicModel({ draw, scope, rewardPolicy = null } =
     changeTempo(tempo) { return change((current) => changeDrawMusicTempo(current, tempo)); },
     selectPage,
     addPage,
+    applyPattern(transform) {
+      const current = resolveTimeline(draw.getTimeline());
+      if (!current) throw new Error('音楽ページを開いてください。');
+      return applyPage(transform(current));
+    },
     movePage,
     removePage,
     selectMusicLayer,

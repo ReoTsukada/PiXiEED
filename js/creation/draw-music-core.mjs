@@ -1,7 +1,7 @@
 import { AUDIO_ANIMATION_LINK_VERSION, createAudioAnimationLink, prepareAudioAnimationImport } from './audio-animation.mjs?rev=20261116-normal-release-2';
 import {
   AUDIO_PIXEL_PALETTE, AUDIO_PIXEL_PITCHES, AUDIO_PIXEL_TICKS, createAudioRowPitchMap, createAudioSong,
-  setAudioColorInstrument, setAudioTempo, validateAudioSong
+  getAudioColorInstrument, setAudioColorInstrument, setAudioTempo, validateAudioSong
 } from './audio-core.mjs?rev=20261016-color-capability-1';
 import { readPxdAudioLink, readPxdAudioState, writePxdAudioState, projectLegacySharedAudioImage } from './pxd-draw-audio.mjs?rev=20261116-normal-release-2';
 import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
@@ -654,5 +654,87 @@ async function writeAnimationPreservingFuture(project, animation, posterFrameId,
   const merged = { ...current };
   for (const [key, value] of Object.entries(future)) if (!Object.hasOwn(current, key)) merged[key] = clone(value);
   if (Object.keys(merged).length !== Object.keys(current).length) next = setPxdJson(next, path, merged);
+  return next;
+}
+
+export function stampDrawMusicPattern(state, { notes, x, y, newPage, pitches = null, cellPitches = null }) {
+  let next = newPage ? addDrawMusicPage(state, { copy: false }) : state;
+  const animation = next.musicAnimation;
+  if (!animation) throw new Error('音楽ページを開いてください。');
+  const layer = animation.layers[0].id;
+  const page = getAnimationCelDocument(animation, next.musicPageId, layer);
+  const pixels = Int16Array.from(page.pixels);
+  const used = new Set();
+  for (const frame of animation.frames) {
+    for (const color of getAnimationCelDocument(animation, frame.id, layer).pixels) if (color >= 0) used.add(color);
+  }
+  for (const [dx, dy, instrument] of notes) {
+    const col = x + dx, row = y + dy;
+    if (col < 0 || row < 0 || col >= page.width || row >= page.height) throw new Error('サンプルが収まる位置を選んでください。');
+    const offset = row * page.width + col;
+    if (pixels[offset] >= 0) throw new Error('既存の音符と重ならない位置を選んでください。');
+    let index = animation.palette.findIndex(color => {
+      const id = colorId(color), slot = next.link.colorToSlot[id];
+      return slot && getAudioColorInstrument(next.song, id, slot) === instrument;
+    });
+    if (index < 0) {
+      index = animation.palette.findIndex((color, i) => !used.has(i) && !colorId(color).endsWith('00') && !next.link.colorToSlot[colorId(color)]);
+      if (index < 0) throw new Error('音色を割り当てていない空きパレット色が必要です。');
+      next = changeDrawMusicColor(next, { colorId: colorId(animation.palette[index]), slotId: 'square', instrument });
+    }
+    used.add(index);
+    pixels[offset] = index;
+  }
+  const painted = writeAnimationCel(next.musicAnimation, next.musicPageId, layer, {
+    ...page, pixels: Uint8Array.from(pixels, value => value + 1)
+  });
+  if (pitches) {
+    next = { ...next, link: { ...next.link, frameRowPitchMaps: {
+      ...next.link.frameRowPitchMaps, [next.musicPageId]: pitches
+    } } };
+  }
+  if (cellPitches) {
+    next = { ...next, link: { ...next.link, frameCellPitchMaps: {
+      ...next.link.frameCellPitchMaps, [next.musicPageId]: cellPitches
+    } } };
+  }
+  return projectMusicTrackTimeline(next, painted);
+}
+
+export function addDrawMusicSample(state, events, length) {
+  const width = state.musicAnimation?.width, height = state.musicAnimation?.height;
+  const pitches = [...new Set(events.map(note => note.pitch))].sort((a,b) => b-a);
+  if (!width || !height) throw new Error('音楽ページを開いてください。');
+  const rows = createAudioRowPitchMap(height);
+  const exactRows = pitches.length <= height;
+  const preferredRow = pitch => Math.round(pitches.indexOf(pitch) * (height - 1) / Math.max(1, pitches.length - 1));
+  if (exactRows) for (const pitch of pitches) rows[preferredRow(pitch)] = pitch;
+  const rowEnds = Array(height).fill(0);
+  const placed = [...events].sort((a, b) => a.step - b.step || b.pitch - a.pitch).map(note => {
+    const preferred = preferredRow(note.pitch);
+    let row = preferred;
+    if (!exactRows) {
+      row = -1;
+      rowEnds.forEach((end, index) => {
+        if (end <= note.step && (row < 0 || Math.abs(index - preferred) < Math.abs(row - preferred))) row = index;
+      });
+      if (row < 0) throw new Error('同時に鳴る音が収まるように、キャンバスの縦マスを増やしてください。');
+      rowEnds[row] = note.step + note.duration;
+    }
+    return { ...note, row };
+  });
+  let next = state;
+  for (let start = 0; start < length; start += width) {
+    const cells = [];
+    const cellPitches = exactRows ? null : {};
+    for (const { step, pitch, duration, instrument, row } of placed) {
+      for (let tick = Math.max(start, step); tick < Math.min(start + width, step + duration); tick++) {
+        const column = tick - start;
+        cells.push([column, row, instrument]);
+        if (cellPitches) cellPitches[`${column}:${row}`] = pitch;
+      }
+    }
+    next = stampDrawMusicPattern(next, { notes: cells, x: 0, y: 0, newPage: true, pitches: rows, cellPitches });
+  }
   return next;
 }

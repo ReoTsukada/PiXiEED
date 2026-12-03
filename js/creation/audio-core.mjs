@@ -557,13 +557,13 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
     }
   }
 
-  function scheduleCycle(song, cycleToken) {
+  function scheduleCycle(song, cycleToken, startTick = 0) {
     if (!playing || cycleToken !== token || !context) return;
     transportSession ||= createSession('transport');
     const events = collectAudioEvents(song, { joinAdjacent: true, outlineRuns: true });
     if (events.length > AUDIO_MAX_PLAYBACK_EVENTS) throw new RangeError(`再生できる音符数は${AUDIO_MAX_PLAYBACK_EVENTS.toLocaleString()}個までです。絵を曲に反映し直すか、音符を減らしてください。`);
-    const startAt = context.currentTime + 0.035;
     const secondsPerTick = 60 / song.tempo / AUDIO_PPQ;
+    const startAt = context.currentTime + 0.035 - startTick * secondsPerTick;
     cycleStartAt = startAt; cycleLoopTicks = song.loopTicks; cycleSecondsPerTick = secondsPerTick;
     const scheduled = events.map((event) => {
       const instrument = getAudioInstrument(event.instrument);
@@ -575,7 +575,8 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
     const playableCounts = estimateOverlapCounts(playable);
     const overlapCounts = new Array(scheduled.length).fill(1);
     playable.forEach(({ index }, position) => { overlapCounts[index] = playableCounts[position]; });
-    let eventIndex = 0;
+    let eventIndex = scheduled.findIndex(({ onsetTick }) => onsetTick >= startTick);
+    if (eventIndex < 0) eventIndex = scheduled.length;
     const scheduleWindow = () => {
       if (!playing || cycleToken !== token || !context) return;
       const windowEnd = context.currentTime + 1; let batch = 0;
@@ -650,7 +651,7 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
         return profile?.drum?.duration || profile?.release || 0;
       })) * 1000;
       loopTimer = schedule(stop, releaseMs + 60);
-    }, song.loopTicks * secondsPerTick * 1000);
+    }, (song.loopTicks - startTick) * secondsPerTick * 1000);
     scheduleWindow();
   }
 
@@ -695,8 +696,9 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
       stopAtLoopEnd = true;
       return true;
     },
-    async play(song) {
+    async play(song, { startTick = 0 } = {}) {
       validateAudioSong(song);
+      if (!Number.isInteger(startTick) || startTick < 0 || startTick >= song.loopTicks) throw new RangeError('再生位置が範囲外です。');
       if (!collectAudioEvents(song).length) return false;
       stop();
       const playToken = token;
@@ -707,7 +709,7 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
         starting = true; notify();
         await context.resume();
         if (playToken !== token) return false;
-        starting = false; playing = true; notify(); scheduleCycle(song, playToken); return true;
+        starting = false; playing = true; notify(); scheduleCycle(song, playToken, startTick); return true;
       } catch (error) {
         if (playToken !== token) return false;
         await dispose();
