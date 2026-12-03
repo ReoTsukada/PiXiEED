@@ -133,6 +133,210 @@ const bank = {
       "layer": 0,
       "file": "landing.mp3"
     }
+  ],
+  "electric-piano": [
+    {
+      "pitch": 52,
+      "layer": 0,
+      "file": "electric-piano-52-recorded.mp3"
+    },
+    {
+      "pitch": 68,
+      "layer": 0,
+      "file": "electric-piano-68-recorded.mp3"
+    }
+  ],
+  "organ": [
+    {
+      "pitch": 54,
+      "layer": 0,
+      "file": "organ-54-recorded.mp3"
+    },
+    {
+      "pitch": 66,
+      "layer": 0,
+      "file": "organ-66-recorded.mp3"
+    }
+  ],
+  "clavinet": [
+    {
+      "pitch": 52,
+      "layer": 0,
+      "file": "clavinet-52-recorded.mp3"
+    },
+    {
+      "pitch": 68,
+      "layer": 0,
+      "file": "clavinet-68-recorded.mp3"
+    }
+  ],
+  "strings": [
+    {
+      "pitch": 54,
+      "layer": 0,
+      "file": "strings-54-recorded.mp3"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "file": "strings-67-recorded.mp3"
+    }
+  ],
+  "kalimba": [
+    {
+      "pitch": 54,
+      "layer": 0,
+      "file": "kalimba-54-recorded.mp3"
+    },
+    {
+      "pitch": 66,
+      "layer": 0,
+      "file": "kalimba-66-recorded.mp3"
+    }
+  ],
+  "vibraphone": [
+    {
+      "pitch": 52,
+      "layer": 0,
+      "file": "vibraphone-52-recorded.mp3"
+    },
+    {
+      "pitch": 69,
+      "layer": 0,
+      "file": "vibraphone-69-recorded.mp3"
+    }
+  ],
+  "xylophone": [
+    {
+      "pitch": 55,
+      "layer": 0,
+      "file": "xylophone-55-recorded.mp3"
+    },
+    {
+      "pitch": 67,
+      "layer": 0,
+      "file": "xylophone-67-recorded.mp3"
+    }
+  ],
+  "tubular-bells": [
+    {
+      "pitch": 54,
+      "layer": 0,
+      "file": "tubular-bells-54-recorded.mp3"
+    },
+    {
+      "pitch": 64,
+      "layer": 0,
+      "file": "tubular-bells-64-recorded.mp3"
+    }
+  ],
+  "saxophone": [
+    {
+      "pitch": 52,
+      "layer": 0,
+      "file": "saxophone-52-recorded.mp3"
+    },
+    {
+      "pitch": 66,
+      "layer": 0,
+      "file": "saxophone-66-recorded.mp3"
+    }
+  ],
+  "reed-organ": [
+    {
+      "pitch": 52,
+      "layer": 0,
+      "file": "reed-organ-52-recorded.mp3"
+    },
+    {
+      "pitch": 66,
+      "layer": 0,
+      "file": "reed-organ-66-recorded.mp3"
+    }
+  ],
+  "tambourine": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "tambourine-60-recorded.mp3"
+    }
+  ],
+  "shaker": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "shaker-60-recorded.mp3"
+    }
+  ],
+  "woodblock": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "woodblock-60-recorded.mp3"
+    }
+  ],
+  "low-drum": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "low-drum-60-recorded.mp3"
+    }
+  ],
+  "drum-kick": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-kick-60-recorded.mp3"
+    }
+  ],
+  "drum-snare": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-snare-60-recorded.mp3"
+    }
+  ],
+  "drum-hat-closed": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-hat-closed-60-recorded.mp3"
+    }
+  ],
+  "drum-hat-open": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-hat-open-60-recorded.mp3"
+    }
+  ],
+  "drum-tom-low": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-tom-low-60-recorded.mp3"
+    }
+  ],
+  "drum-tom-high": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-tom-high-60-recorded.mp3"
+    }
+  ],
+  "drum-clap": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-clap-60-recorded.mp3"
+    }
+  ],
+  "drum-crash": [
+    {
+      "pitch": 60,
+      "layer": 0,
+      "file": "drum-crash-60-recorded.mp3"
+    }
   ]
 };
 const decoded = new WeakMap();
@@ -185,11 +389,11 @@ export function scheduleRecordedVoice(context, profile, {
   const amp = context.createGain();
   registerNode?.(source); registerNode?.(amp);
   source.buffer = cache.get(sample.file).buffer;
-  const oneShot = profile.id === 'landing';
+  const oneShot = Boolean(profile.drum) || ['tambourine', 'shaker', 'woodblock', 'low-drum'].includes(profile.id);
   const rate = oneShot ? 1 : 2 ** ((pitch - sample.pitch) / 12);
   source.playbackRate.value = rate;
   const naturalEnd = onset + source.buffer.duration / rate;
-  const end = Math.min(naturalEnd, oneShot ? onset + 0.40 : releaseEnd);
+  const end = Math.min(naturalEnd, oneShot ? onset + (profile.drum?.duration || 0.65) : releaseEnd);
   const fadeStart = Math.max(onset + 0.002, Math.min(gateEnd, end - 0.018));
   const gain = peak * (oneShot ? 1.8 : 1.35);
   amp.gain.setValueAtTime(0, onset);
@@ -198,5 +402,19 @@ export function scheduleRecordedVoice(context, profile, {
   amp.gain.linearRampToValueAtTime(0, end);
   source.connect(amp); amp.connect(destination);
   source.start(onset); source.stop(end);
-  return { nodes: [], sources: [source], sum: null, filter: null, gain: amp, choke: null };
+  let cutoff = end;
+  function choke(at) {
+    if (!Number.isFinite(at) || at >= cutoff) return false;
+    const when = Math.max(onset, at);
+    cutoff = Math.min(end, when + 0.012);
+    if (typeof amp.gain.cancelAndHoldAtTime === 'function') amp.gain.cancelAndHoldAtTime(when);
+    else {
+      amp.gain.cancelScheduledValues(when);
+      amp.gain.setValueAtTime(gain, when);
+    }
+    amp.gain.linearRampToValueAtTime(0, cutoff);
+    source.stop(cutoff);
+    return true;
+  }
+  return { nodes: [], sources: [source], sum: null, filter: null, gain: amp, choke };
 }
