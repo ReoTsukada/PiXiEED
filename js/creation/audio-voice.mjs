@@ -1,3 +1,4 @@
+import { scheduleRecordedVoice } from './audio-recorded-voices.mjs';
 const pulseWaveCache = new WeakMap();
 const noiseBufferCache = new WeakMap();
 
@@ -117,6 +118,10 @@ export function scheduleAudioVoice(context, profile, {
     gateEnd = Math.max(onset + 0.005, releaseEnd - Math.max(0, profile.release || 0));
     frequency = profile.drum.frequency || frequency;
   }
+  const recording = scheduleRecordedVoice(context, profile, {
+    frequency, velocity, onset, gateEnd, releaseEnd, peak, destination, registerNode
+  });
+  if (recording) return recording;
   const nodes = []; const add = (node) => { if (node) { nodes.push(node); register(node, registerNode); } return node; };
   const baseFrequency = frequency;
   const sum = add(context.createGain()); let output = sum; let filter = null;

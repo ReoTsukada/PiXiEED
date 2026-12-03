@@ -422,6 +422,37 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
       const firstOutputControl = settingsNode?.querySelector('#draw-music-loops');
       const firstOutputNode = firstOutputControl?.closest('label');
       const lastOutputNode = settingsNode?.querySelector('#draw-music-status');
+      const samplePicker = settingsNode?.querySelector('#draw-music-sample');
+      const sampleSection = samplePicker?.closest('fieldset');
+      if (sampleSection && firstOutputNode) {
+        sampleSection.id = 'creation-music-samples-section';
+        firstOutputNode.before(sampleSection);
+        const sampleButton = document.createElement('button');
+        sampleButton.type = 'button';
+        sampleButton.id = 'creation-music-samples-open';
+        sampleButton.className = 'creation-music-sample-tool';
+        sampleButton.title = 'BGM・効果音サンプル';
+        sampleButton.setAttribute('aria-label', sampleButton.title);
+        sampleButton.setAttribute('aria-controls', settingsNode.id);
+        const icon = document.createElement('img');
+        icon.src = '/assets/icons/pixieed/music.svg'; icon.alt = '';
+        sampleButton.append(icon);
+        (dock.querySelector('.draw-tools') || headerSettingsSlot).append(sampleButton);
+        own(sampleButton, 'audio');
+        candidateScope.add(() => {
+          owned.get('audio').delete(sampleButton);
+          sampleButton.remove();
+        });
+        candidateScope.listen(sampleButton, 'click', () => {
+          if (mode !== 'audio' || switching) return;
+          setSettingsMenu(false);
+          musicPanel?.setAttribute('data-creation-audio-view', 'samples');
+          focusReturnTarget = { panel: settingsNode, trigger: sampleButton };
+          settingsNode.open = true;
+          sampleSection.scrollIntoView({ block: 'nearest' });
+          samplePicker.focus({ preventScroll: true });
+        });
+      }
       if (settingsNode && firstOutputNode && lastOutputNode && firstOutputNode.parentElement === lastOutputNode.parentElement && !settingsNode.querySelector('#creation-music-output-section')) {
         const stopAfterLoop = settingsNode.querySelector('#draw-music-stop-loop');
         if (stopAfterLoop?.parentElement === firstOutputNode.parentElement) firstOutputNode.before(stopAfterLoop);
@@ -489,6 +520,22 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     running = runTransitions().finally(() => { running = null; });
     return running;
   }
+  scope.listen(document, 'pixieed:creation-layer-selected', event => {
+    if (!isActive() || switching || mode === 'camera') return;
+    const layerId = event.detail?.layerId;
+    if (draw.getEditorState?.().layerId !== layerId) return;
+    const layer = draw.getTimeline().layers.find(item => item.id === layerId);
+    if (!layer || layer.role === 'normal') return;
+    const target = layer.role === 'music' ? 'audio' : 'draw';
+    if (target === mode) return;
+    void switchMode(target).catch(error => {
+      try {
+        if (mode === 'draw') draw.selectArtLayer?.();
+        else if (mode === 'audio') draw.selectMusicLayer?.();
+      } catch {}
+      say(error);
+    });
+  });
   async function runTransitions() {
     draw.workspace.setModeTransitionActive(true);
     try {

@@ -31,6 +31,7 @@ export function validateAudioSharedImage(image, rowPitchMap) {
 }
 import { AUDIO_INSTRUMENTS, getAudioInstrument } from './audio-timbres.mjs?rev=20261005-audio-drums-1';
 import { createAudioColorMixPlan } from './audio-color-mix.mjs?rev=20261004-audio-color-mix-1';
+import { prepareRecordedVoices } from './audio-recorded-voices.mjs';
 import { scheduleAudioVoice } from './audio-voice.mjs?rev=20261005-audio-drums-1';
 export { AUDIO_INSTRUMENTS };
 
@@ -665,6 +666,8 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
     try { await context.resume(); }
     catch (error) { if (previewId !== previewToken || !context) return false; throw error; }
     if (previewId !== previewToken || !context) return false;
+    await prepareRecordedVoices(context, [instrumentId]);
+    if (previewId !== previewToken || !context) return false;
 
     const onset = context.currentTime + 0.035;
     previewSession ||= createSession('preview');
@@ -707,7 +710,8 @@ export function createAudioPlayer({ audioContextFactory = () => new globalThis.A
         if (!context) context = audioContextFactory();
         if (!context) throw new Error('AudioContext unavailable');
         starting = true; notify();
-        await context.resume();
+        const resume = context.resume();
+        await Promise.all([resume, prepareRecordedVoices(context, collectAudioEvents(song).map(note => note.instrument))]);
         if (playToken !== token) return false;
         starting = false; playing = true; notify(); scheduleCycle(song, playToken, startTick); return true;
       } catch (error) {

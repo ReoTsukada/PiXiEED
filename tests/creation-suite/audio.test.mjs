@@ -197,8 +197,8 @@ test('palette-selected modeled timbres survive save and resolve to distinct synt
   assert.equal(getAudioInstrument('nes-noise').waveform, 'noise');
 });
 
-test('all 56 stable preset slots carry bounded immutable synthesis data', () => {
-  assert.equal(AUDIO_INSTRUMENTS.length, 56);
+test('all 57 stable preset slots carry bounded immutable synthesis data', () => {
+  assert.equal(AUDIO_INSTRUMENTS.length, 57);
   assert.deepEqual(AUDIO_INSTRUMENTS.slice(0, 4).map(({ id }) => id), ['square', 'triangle', 'sawtooth', 'noise']);
   for (const profile of AUDIO_INSTRUMENTS) {
     assert.ok(Object.isFrozen(profile), profile.id);

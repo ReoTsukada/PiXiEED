@@ -434,3 +434,8 @@ body.creation-suite[data-creation-mode="draw"] .creation-project-settings__tabs 
 body.creation-suite[data-creation-mode="draw"] .creation-project-settings__tabs .draw-button-label { font-size:10px; line-height:12px; white-space:nowrap; }
 
 body.creation-suite #draw-palette [data-draw-color-add] { color:#edf2f3 !important; background:#28333d !important; }
+
+body.creation-suite:not([data-creation-mode="audio"]) #creation-music-samples-open { display:none !important; }
+body.creation-suite #creation-music-samples-open img { display:block; width:22px; height:22px; margin:auto; }
+body.creation-suite .draw-music-panel[data-creation-audio-view="settings"] > #creation-music-samples-section,
+body.creation-suite .draw-music-panel[data-creation-audio-view="samples"] > :not(#creation-music-samples-section) { display:none !important; }

@@ -29,12 +29,12 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // Desktop ads add two modules/three edges; mobile anchor adds one controller/two edges.
   // The shared SDK loader reuses the same Draw config across the external boundary.
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
-  assert.equal(plan.runtimeGraph.modules.size, 126);
-  assert.equal(plan.runtimeGraph.edges.length, 255);
+  assert.equal(plan.runtimeGraph.modules.size, 127);
+  assert.equal(plan.runtimeGraph.edges.length, 257);
   assert.equal(plan.dynamicRoots.length, 25);
-  assert.equal(plan.dynamicGraph.modules.size, 124);
+  assert.equal(plan.dynamicGraph.modules.size, 125);
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261118-draw-button-label-1'), 'Live-session UI is loaded only on demand.');
-  assert.equal(plan.externalUrls.size, 71);
+  assert.equal(plan.externalUrls.size, 72);
   assert.equal(plan.internalizedUrls.length, 55);
   const resultView = '/js/tool-result-view.mjs?rev=20261118-draw-display-ad-1';
   assert(plan.runtimeGraph.modules.has(resultView));
@@ -169,7 +169,7 @@ test('optimized owned build carries one fingerprinted bundle and no private sour
     assert.equal(report.revision, expectedRevision);
     assert.equal(report.addedFiles, 1);
     assert.equal(report.bundlePath, 'js/creation/creation-runtime.bundle.mjs');
-    assert.equal(report.externalCount, 71);
+    assert.equal(report.externalCount, 72);
     assert.equal(report.internalizedCount, 55);
     assert(report.startupStandaloneMinifiedCount >= 129);
     assert.match(report.revision, /^20261020-staged-startup-1-[a-f0-9]{12}$/);
