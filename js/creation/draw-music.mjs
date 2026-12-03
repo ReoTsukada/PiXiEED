@@ -1,8 +1,8 @@
 import { createMusicVideoTimingPlan, sampleMusicVideoFrame } from './music-video-timing.mjs';
 import { createDrawButtonContent } from './draw-button-content.mjs?rev=20261118-draw-button-label-1';
-import { createAudioPlayer, createAudioSong, setAudioPixel, AUDIO_PIXEL_PITCHES, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, collectAudioEvents, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
+import { createAudioPlayer, createAudioSong, setAudioPixelPalette, setAudioPixel, AUDIO_PIXEL_PITCHES, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, collectAudioEvents, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
 import { AUDIO_INSTRUMENT_GROUPS } from './audio-timbres.mjs?rev=20261005-audio-drums-1';
-import { stampDrawMusicPattern, changeDrawMusicColor, changeDrawMusicTempo, describeDrawMusicProjection, usesLegacyMusicTiming, LEGACY_MUSIC_EDITOR_ROLE } from './draw-music-core.mjs?rev=20261116-normal-release-2';
+import { addDrawMusicSample, stampDrawMusicPattern, changeDrawMusicColor, changeDrawMusicTempo, describeDrawMusicProjection, usesLegacyMusicTiming, LEGACY_MUSIC_EDITOR_ROLE } from './draw-music-core.mjs?rev=20261116-normal-release-2';
 import { readPxdAnimation, writePxdAnimation } from './pxd-animation.mjs?rev=20261116-normal-release-2';
 import { composeAnimationFrameRgba } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { audioAnimationSequenceColumn } from './audio-animation.mjs?rev=20261116-normal-release-2';
@@ -76,11 +76,11 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     <p id="draw-music-export-summary" aria-live="polite"></p>
     <button type="button" id="draw-music-wav" aria-label="音を保存（WAV）" title="音を保存（WAV）">${musicActionIcon('<path d="M9 18V5l12-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zm12-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zM12 21v-5"/>')}<span>音を保存（WAV）</span></button><button type="button" id="draw-music-video" aria-label="動画を保存" title="動画を保存">${musicActionIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>')}<span>動画を保存</span></button>
     <fieldset><legend>サンプル</legend><select id="draw-music-sample" aria-label="サンプルを選ぶ">
-      <optgroup label="BGM"><option>明るいループ</option><option>静かなループ</option><option>冒険ループ</option></optgroup>
+      <optgroup label="BGM"><option>明るいループ</option><option>静かなループ</option><option>冒険ループ</option><option>夜のグルーヴ</option><option>緊張・ボス戦</option></optgroup>
       <optgroup label="効果音"><option>ジャンプ</option><option>コイン</option><option>ヒット</option></optgroup>
     </select><button id="draw-music-sample-hear" type="button" aria-label="試聴" title="試聴">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}</button>
     <button id="draw-music-sample-add" type="button" aria-label="サンプルを追加" title="サンプルを追加">${musicActionIcon('<path d="M12 5v14M5 12h14"/>')}</button>
-    <p id="draw-music-sample-status" role="status">BGMは新しい音楽ページに追加します。</p></fieldset>
+    <p id="draw-music-sample-status" role="status">BGMは新しい音楽ページに追加し、作品のBPMで再生します。</p></fieldset>
     <p id="draw-music-timing">音楽レイヤーのページを順に演奏します。絵のコマとBPMは独立しています。透明は無音。</p>
     <p id="draw-music-color" aria-live="polite"></p><p id="draw-music-status" role="status" aria-live="polite"></p></div>`;
   createDrawButtonContent(settings.querySelector('#draw-music-page-before'), { icon: 'back', label: '前へ', doc: document });
@@ -327,14 +327,51 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   });
   scope.listen(settings, 'toggle', () => { if (!settings.open) stopSyncPreview(); });
   scope.listen(document, 'visibilitychange', () => { if (document.hidden) stopSyncPreview(); });
-  const patterns = [
-    [[0,4],[2,3],[4,1],[7,3],[8,2],[10,1],[12,0],[14,3],[0,7,'triangle'],[4,6,'triangle'],[8,7,'triangle'],[12,5,'triangle']],
-    [[0,4,'triangle'],[3,3,'triangle'],[6,2,'triangle'],[10,3,'triangle'],[13,4,'triangle'],[0,7],[8,6]],
-    [[0,5],[3,4],[4,2],[7,4],[8,1],[11,2],[12,3],[15,4],[0,7,'triangle'],[4,7,'triangle'],[8,6,'triangle'],[12,5,'triangle']],
-    [[0,2],[1,1],[2,0]],
+  // Each bar specifies a bass root and independently voiced chord tones.
+  const sampleStyles = [
+    { bpm: 124, lead: 'square', chord: 'marimba', drum: 'drum-kick', roots: [48,45,41,43],
+      chords: [[60,64,67],[60,64,69],[60,65,69],[59,62,67]],
+      leads: [[72,76,79,76],[72,76,81,79],[77,76,72,69],[74,79,77,71]], steps: [0,4,8,12], rhythm: [0,8] },
+    { bpm: 76, lead: 'piano-soft', chord: 'marimba', roots: [48,47,45,43],
+      chords: [[60,64,67,71],[62,65,67,71],[60,64,67,69],[59,62,65,67]],
+      leads: [[76,79,74],[74,71,72],[76,72,69],[74,71,67]], steps: [0,6,12], rhythm: [] },
+    { bpm: 112, lead: 'square', chord: 'marimba', drum: 'drum-snare', roots: [45,41,48,43],
+      chords: [[60,64,69],[60,65,69],[60,64,67],[59,62,67]],
+      leads: [[69,72,76,74],[69,72,77,76],[72,76,79,81],[79,74,71,67]], steps: [0,3,8,14], rhythm: [4,12] },
+    { bpm: 94, lead: 'electric-piano', chord: 'piano-soft', drum: 'drum-hat-closed', roots: [45,50,43,48],
+      chords: [[60,64,67],[60,65,69],[59,62,65],[59,64,67]],
+      leads: [[72,76,79],[77,74,72],[74,71,69],[72,76,71]], steps: [2,7,13], rhythm: [2,6,10,14] },
+    { bpm: 150, lead: 'sawtooth', chord: 'marimba', drum: 'drum-kick', roots: [45,45,41,40],
+      chords: [[60,64,69],[60,64,69],[60,65,69],[59,64,68]],
+      leads: [[81,84,83,76],[81,84,88,83],[77,81,84,81],[80,83,76,80]], steps: [0,3,8,11], rhythm: [0,6,8,14] }
+  ];
+  const effects = [
+    [[0,2,'square'],[1,1,'square'],[2,0,'square']],
     [[0,1,'triangle'],[1,0,'triangle'],[2,0,'triangle']],
     [[0,0,'noise'],[0,2,'triangle']]
-  ].map(notes => notes.map(([x,y,instrument = 'square']) => [x,y,instrument]));
+  ];
+  function arrangeSample(style) {
+    const events = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const start = bar * 16;
+      const add = (step, pitch, duration, instrument, velocity) => events.push({ step: start + step, pitch, duration, instrument, velocity });
+      const bassSteps = style.drum ? [0, 7, 10] : [0, 10];
+      bassSteps.forEach((step, index) => add(step, style.roots[bar] - 12 + (index === 1 ? 7 : 0), index ? 3 : 6, 'triangle', 74));
+      const chord = style.chords[bar];
+      // Keep the melody above the chord, with a gap at the loop boundary.
+      chord.forEach(pitch => {
+        add(0, pitch - 12, 5, style.chord, 58);
+        add(8, pitch - 12, 4, style.chord, 54);
+      });
+      style.leads[bar].forEach((pitch, index) => {
+        const step = style.steps[index];
+        add(step, pitch, Math.min(index === 0 ? 4 : 3, (style.steps[index + 1] ?? 16) - step), style.lead, 90);
+      });
+      style.rhythm.forEach(step => add(step, 27, 1, style.drum, 64));
+    }
+    return events;
+  }
+  function isEffect(index) { return index >= sampleStyles.length; }
   const samples = settings.querySelector('#draw-music-sample');
   const sampleStatus = settings.querySelector('#draw-music-sample-status');
   const samplePlayer = createAudioPlayer();
@@ -343,16 +380,30 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   scope.add(() => { void samplePlayer.dispose(); });
   scope.listen(samples, 'change', () => {
     stamp = null; samplePlayer.stop();
-    setText(sampleStatus, samples.selectedIndex >= 3 ? '＋を押して、音楽キャンバスで位置を選びます。' : 'BGMは新しい音楽ページに追加します。');
+    setText(sampleStatus, isEffect(samples.selectedIndex) ? '＋を押して、音楽キャンバスで位置を選びます。' : 'BGMは新しい音楽ページに追加します。');
   });
   scope.listen(settings.querySelector('#draw-music-sample-hear'), 'click', async () => {
     if (!isActive() || exporting) return;
     if (samplePlayer.isPlaying || samplePlayer.isStarting) { samplePlayer.stop(); return; }
     stopSyncPreview(); player.stop();
     try {
-      let demo = createAudioSong({ tempo: state.song.tempo });
-      for (const [x,y,instrument] of patterns[samples.selectedIndex]) {
-        demo = setAudioPixel(demo, { trackId: 'track-' + instrument, pitch: AUDIO_PIXEL_PITCHES[y], startTick: x * AUDIO_PIXEL_TICKS });
+      const index = samples.selectedIndex;
+      const style = sampleStyles[index];
+      let demo = createAudioSong({ tempo: style?.bpm ?? state.song.tempo, loopTicks: AUDIO_PIXEL_TICKS * (style ? 64 : 16) });
+      if (style) {
+        const events = arrangeSample(style);
+        const instruments = [...new Set(events.map(note => note.instrument))];
+        instruments.forEach((instrument, i) => { demo = setAudioPixelPalette(demo, { slotId: demo.pixelPalette[i].slotId, instrument }); });
+        demo.tracks = demo.tracks.map((track, i) => ({ ...track, clips: track.clips.map(clip => ({
+          ...clip, notes: events.filter(note => note.instrument === instruments[i]).map((note, number) => ({
+            noteId: track.trackId + '-' + number, pitch: note.pitch, velocity: note.velocity,
+            startTick: note.step * AUDIO_PIXEL_TICKS, durationTicks: note.duration * AUDIO_PIXEL_TICKS
+          }))
+        })) }));
+      } else {
+        for (const [x,y,instrument] of effects[index - sampleStyles.length]) {
+          demo = setAudioPixel(demo, { trackId: 'track-' + instrument, pitch: AUDIO_PIXEL_PITCHES[y], startTick: x * AUDIO_PIXEL_TICKS });
+        }
       }
       if (await samplePlayer.play(demo)) samplePlayer.stopAfterCurrentLoop();
     } catch (error) { setText(sampleStatus, error.message); }
@@ -362,10 +413,12 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     sampleBusy = true;
     try {
       stopSyncPreview(); player.stop(); samplePlayer.stop();
-      state = await musicModel.applyPattern(current => stampDrawMusicPattern(current, { notes: patterns[index], x, y, newPage: index < 3 }));
+      state = await musicModel.applyPattern(current => isEffect(index)
+        ? stampDrawMusicPattern(current, { notes: effects[index - sampleStyles.length], x, y, newPage: false })
+        : addDrawMusicSample(current, arrangeSample(sampleStyles[index]), 64));
       stamp = null;
       setText(sampleStatus, '追加しました。Undoで戻せます。');
-      if (index >= 3) say('効果音を置きました。', { voice: true });
+      if (isEffect(index) say('効果音を置きました。', { voice: true });
     } catch (error) {
       setText(sampleStatus, error.message);
       say(error.message, { voice: true });
@@ -373,7 +426,7 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   }
   scope.listen(settings.querySelector('#draw-music-sample-add'), 'click', () => {
     if (musicModel.readOnly || exporting || sampleBusy) return;
-    if (samples.selectedIndex < 3) { void applySample(samples.selectedIndex, 0, 0); return; }
+    if (!isEffect(samples.selectedIndex)) { void applySample(samples.selectedIndex, 0, 0); return; }
     stamp = samples.selectedIndex;
     settings.open = false;
     say('音楽キャンバスで効果音を置く位置を選んでください。Escで解除できます。', { voice: true });
