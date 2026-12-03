@@ -97,34 +97,34 @@ const bank = {
   ],
   "piano": [
     {
-      "pitch": 45,
+      "pitch": 48,
       "layer": 3,
-      "file": "piano-45-3.mp3"
+      "file": "kawai-c3-v1.mp3"
     },
     {
-      "pitch": 45,
+      "pitch": 48,
       "layer": 8,
-      "file": "piano-45-8.mp3"
+      "file": "kawai-c3-v3.mp3"
     },
     {
       "pitch": 60,
       "layer": 3,
-      "file": "piano-60-3.mp3"
+      "file": "kawai-c4-v1.mp3"
     },
     {
       "pitch": 60,
       "layer": 8,
-      "file": "piano-60-8.mp3"
+      "file": "kawai-c4-v3.mp3"
     },
     {
-      "pitch": 69,
+      "pitch": 72,
       "layer": 3,
-      "file": "piano-69-3.mp3"
+      "file": "kawai-c5-v1.mp3"
     },
     {
-      "pitch": 69,
+      "pitch": 72,
       "layer": 8,
-      "file": "piano-69-8.mp3"
+      "file": "kawai-c5-v3.mp3"
     }
   ],
   "landing": [
