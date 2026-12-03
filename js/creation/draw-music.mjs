@@ -1,6 +1,6 @@
 import { createMusicVideoTimingPlan, sampleMusicVideoFrame } from './music-video-timing.mjs';
 import { createDrawButtonContent } from './draw-button-content.mjs?rev=20261118-draw-button-label-1';
-import { createAudioPlayer, createAudioSong, setAudioPixelPalette, setAudioPixel, AUDIO_PIXEL_PITCHES, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, collectAudioEvents, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
+import { createAudioPlayer, createAudioSong, setAudioPixelPalette, AUDIO_PIXEL_PITCHES, AUDIO_INSTRUMENTS, AUDIO_PIXEL_TICKS, collectAudioEvents, getAudioColorInstrument } from './audio-core.mjs?rev=20261016-color-capability-1';
 import { AUDIO_INSTRUMENT_GROUPS } from './audio-timbres.mjs?rev=20261005-audio-drums-1';
 import { addDrawMusicSample, stampDrawMusicPattern, changeDrawMusicColor, changeDrawMusicTempo, describeDrawMusicProjection, usesLegacyMusicTiming, LEGACY_MUSIC_EDITOR_ROLE } from './draw-music-core.mjs?rev=20261116-normal-release-2';
 import { readPxdAnimation, writePxdAnimation } from './pxd-animation.mjs?rev=20261116-normal-release-2';
@@ -77,7 +77,7 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     <button type="button" id="draw-music-wav" aria-label="音を保存（WAV）" title="音を保存（WAV）">${musicActionIcon('<path d="M9 18V5l12-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zm12-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zM12 21v-5"/>')}<span>音を保存（WAV）</span></button><button type="button" id="draw-music-video" aria-label="動画を保存" title="動画を保存">${musicActionIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>')}<span>動画を保存</span></button>
     <fieldset><legend>サンプル</legend><select id="draw-music-sample" aria-label="サンプルを選ぶ">
       <optgroup label="BGM"><option>ほのぼの森</option><option>お昼寝の部屋</option><option>星空の湖</option><option>小さな町のお祭り</option><option>風の街道・アップテンポ</option><option>ネオン街・EDM</option><option>夜のカフェ・チル</option><option>霧の古城・ケルト風</option><option>丘の踊り・ケルト風</option><option>古代神殿・荘厳</option><option>決戦の広場・戦闘</option></optgroup>
-      <optgroup label="効果音"><option>ジャンプ</option><option>コイン</option><option>ヒット</option></optgroup>
+      <optgroup label="効果音"><option>ジャンプ</option><option>コイン</option><option>攻撃・打撃</option><option>攻撃・斬撃</option><option>水滴</option><option>着地</option></optgroup>
     </select><button id="draw-music-sample-hear" type="button" aria-label="試聴" title="試聴">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}</button>
     <button id="draw-music-sample-add" type="button" aria-label="サンプルを追加" title="サンプルを追加">${musicActionIcon('<path d="M12 5v14M5 12h14"/>')}</button>
     <p id="draw-music-sample-status" role="status">BGMは新しい音楽ページに追加し、作品のBPMで再生します。</p></fieldset>
@@ -341,9 +341,12 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     {"name":"決戦の広場・戦闘","bpm":148,"length":128,"notes":[[0,69,2,"square",80],[3,72,2,"square",67],[6,76,2,"square",67],[10,81,3,"square",67],[14,76,2,"square",67],[0,33,6,"triangle",66],[8,40,6,"triangle",55],[0,60,5,"sawtooth",49],[0,64,5,"sawtooth",49],[8,60,5,"sawtooth",49],[8,64,5,"sawtooth",49],[4,27,1,"drum-snare",73],[12,27,1,"drum-snare",54],[16,65,2,"square",80],[19,69,2,"square",67],[22,72,2,"square",67],[26,77,3,"square",67],[30,72,2,"square",67],[16,29,6,"triangle",66],[24,36,6,"triangle",55],[16,57,5,"sawtooth",49],[16,60,5,"sawtooth",49],[24,57,5,"sawtooth",49],[24,60,5,"sawtooth",49],[20,27,1,"drum-snare",73],[28,27,1,"drum-snare",54],[32,74,2,"square",80],[35,77,2,"square",67],[38,81,2,"square",67],[42,86,3,"square",67],[46,81,2,"square",67],[32,38,6,"triangle",66],[40,45,6,"triangle",55],[32,65,5,"sawtooth",49],[32,69,5,"sawtooth",49],[40,65,5,"sawtooth",49],[40,69,5,"sawtooth",49],[36,27,1,"drum-snare",73],[44,27,1,"drum-snare",54],[48,64,2,"square",80],[51,67,2,"square",67],[54,71,2,"square",67],[58,76,3,"square",67],[62,64,2,"square",67],[48,28,6,"triangle",66],[56,35,6,"triangle",55],[48,55,5,"sawtooth",49],[48,59,5,"sawtooth",49],[56,55,5,"sawtooth",49],[56,59,5,"sawtooth",49],[52,27,1,"drum-snare",73],[60,27,1,"drum-snare",54],[64,69,2,"square",80],[67,76,2,"square",67],[70,76,2,"square",67],[74,81,3,"square",67],[78,76,2,"square",67],[64,33,6,"triangle",66],[72,40,6,"triangle",55],[64,60,5,"sawtooth",49],[64,64,5,"sawtooth",49],[72,60,5,"sawtooth",49],[72,64,5,"sawtooth",49],[68,27,1,"drum-snare",73],[76,27,1,"drum-snare",54],[80,65,2,"square",80],[83,72,2,"square",67],[86,72,2,"square",67],[90,77,3,"square",67],[94,72,2,"square",67],[80,29,6,"triangle",66],[88,36,6,"triangle",55],[80,57,5,"sawtooth",49],[80,60,5,"sawtooth",49],[88,57,5,"sawtooth",49],[88,60,5,"sawtooth",49],[84,27,1,"drum-snare",73],[92,27,1,"drum-snare",54],[96,74,2,"square",80],[99,77,2,"square",67],[102,81,2,"square",67],[106,86,3,"square",67],[110,81,2,"square",67],[96,38,6,"triangle",66],[104,45,6,"triangle",55],[96,65,5,"sawtooth",49],[96,69,5,"sawtooth",49],[104,65,5,"sawtooth",49],[104,69,5,"sawtooth",49],[100,27,1,"drum-snare",73],[108,27,1,"drum-snare",54],[112,64,2,"square",80],[115,67,2,"square",67],[118,71,2,"square",67],[122,76,3,"square",67],[126,64,2,"square",67],[112,28,6,"triangle",66],[120,35,6,"triangle",55],[112,55,5,"sawtooth",49],[112,59,5,"sawtooth",49],[120,55,5,"sawtooth",49],[120,59,5,"sawtooth",49],[116,27,1,"drum-snare",73],[124,27,1,"drum-snare",54]]}
   ];
   const effects = [
-    [[0,2,'square'],[1,1,'square'],[2,0,'square']],
-    [[0,1,'triangle'],[1,0,'triangle'],[2,0,'triangle']],
-    [[0,0,'noise'],[0,2,'triangle']]
+    [[0,2,'triangle'],[1,1,'triangle'],[2,0,'triangle']],
+    [[0,1,'marimba'],[1,0,'electric-piano']],
+    [[0,0,'drum-snare'],[0,2,'drum-tom-low']],
+    [[0,0,'drum-hat-closed'],[1,1,'drum-snare']],
+    [[0,1,'drum-tom-high'],[1,2,'marimba']],
+    [[0,0,'drum-tom-low'],[0,2,'drum-hat-closed']]
   ];
   function arrangeSample(style) {
     return style.notes.map(([step, pitch, duration, instrument, velocity]) => ({ step, pitch, duration, instrument, velocity }));
@@ -367,21 +370,19 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
       const index = samples.selectedIndex;
       const style = sampleStyles[index];
       let demo = createAudioSong({ tempo: style?.bpm ?? state.song.tempo, loopTicks: AUDIO_PIXEL_TICKS * (style?.length ?? 16) });
-      if (style) {
-        const events = arrangeSample(style);
-        const instruments = [...new Set(events.map(note => note.instrument))];
-        instruments.forEach((instrument, i) => { demo = setAudioPixelPalette(demo, { slotId: demo.pixelPalette[i].slotId, instrument }); });
-        demo.tracks = demo.tracks.map((track, i) => ({ ...track, clips: track.clips.map(clip => ({
-          ...clip, notes: events.filter(note => note.instrument === instruments[i]).map((note, number) => ({
-            noteId: track.trackId + '-' + number, pitch: note.pitch, velocity: note.velocity,
-            startTick: note.step * AUDIO_PIXEL_TICKS, durationTicks: note.duration * AUDIO_PIXEL_TICKS
-          }))
-        })) }));
-      } else {
-        for (const [x,y,instrument] of effects[index - sampleStyles.length]) {
-          demo = setAudioPixel(demo, { trackId: 'track-' + instrument, pitch: AUDIO_PIXEL_PITCHES[y], startTick: x * AUDIO_PIXEL_TICKS });
-        }
-      }
+      const events = style ? arrangeSample(style) : effects[index - sampleStyles.length].map(([step, row, instrument], i) => ({
+        step, pitch: AUDIO_PIXEL_PITCHES[row + 3], duration: 1, instrument, velocity: i === 0 ? 76 : 60
+      }));
+      const instruments = [...new Set(events.map(note => note.instrument))];
+      instruments.forEach((instrument, i) => {
+        demo = setAudioPixelPalette(demo, { slotId: demo.pixelPalette[i].slotId, instrument });
+      });
+      demo.tracks = demo.tracks.map((track, i) => ({ ...track, clips: track.clips.map(clip => ({
+        ...clip, notes: events.filter(note => note.instrument === instruments[i]).map((note, number) => ({
+          noteId: track.trackId + '-' + number, pitch: note.pitch, velocity: note.velocity,
+          startTick: note.step * AUDIO_PIXEL_TICKS, durationTicks: note.duration * AUDIO_PIXEL_TICKS
+        }))
+      })) }));
       if (await samplePlayer.play(demo)) samplePlayer.stopAfterCurrentLoop();
     } catch (error) { setText(sampleStatus, error.message); }
   });
