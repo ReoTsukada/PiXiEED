@@ -719,7 +719,22 @@ function handleAnimationAction(action) {
     else selectionViewStates.delete(animationSession.animation);
     const chosenLayer = action.layerId ? animationSession.animation.layers.find(layer => layer.id === action.layerId) : null;
     if (chosenLayer && chosenLayer.role !== 'music' && chosenLayer.role !== 'normal') lastArtLayerId = chosenLayer.id;
-    installAnimationDocument(animationSession.select(action.frameId, action.layerId)); return;
+    const previousLayerId = animationSession.layerId;
+    installAnimationDocument(animationSession.select(action.frameId, action.layerId));
+    const layerId = animationSession.layerId;
+    const layer = animationSession.animation.layers.find(item => item.id === layerId);
+    const mode = document.body.dataset.creationMode;
+    if (layer && layerId !== previousLayerId && (
+      (mode === 'draw' && layer.role === 'music') ||
+      (mode === 'audio' && layer.role !== 'music' && layer.role !== 'normal')
+    )) {
+      animationControls?.close?.();
+      canvas.dispatchEvent(new CustomEvent('pixieed:creation-layer-selected', {
+        bubbles: true,
+        detail: { layerId }
+      }));
+    }
+    return;
   }
   const startingStats = drawRewardStats(animationSession.animation, documentData);
   const limits = drawRewardPolicy.limits;
