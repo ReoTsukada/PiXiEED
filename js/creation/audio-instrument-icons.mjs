@@ -57,7 +57,8 @@ export const AUDIO_INSTRUMENT_ICON_FAMILIES = Object.freeze({
   "drum-tom-low": "drum",
   "drum-tom-high": "drum",
   "drum-clap": "drum",
-  "drum-crash": "drum"
+  "drum-crash": "drum",
+  "landing": "drum"
 });
 
 export function getAudioInstrumentIcon(instrumentId) {

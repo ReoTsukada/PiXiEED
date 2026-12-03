@@ -6,7 +6,7 @@ import { AUDIO_INSTRUMENTS } from '../../js/creation/audio-timbres.mjs';
 import { getAudioInstrumentIcon, audioInstrumentIconFilter } from '../../js/creation/audio-instrument-icons.mjs';
 
 test('every supported instrument resolves to its installed decorative SVG', async () => {
-  assert.equal(AUDIO_INSTRUMENTS.length, 56);
+  assert.equal(AUDIO_INSTRUMENTS.length, 57);
   for (const voice of AUDIO_INSTRUMENTS) {
     const icon = getAudioInstrumentIcon(voice.id);
     assert.equal(icon.name, voice.name);

@@ -348,7 +348,7 @@ function candidates(id) {
 
 function fetchRecording(file) {
   if (!compressed.has(file)) {
-    compressed.set(file, fetch(new URL('/assets/audio/recorded/' + file, import.meta.url), {
+    compressed.set(file, fetch('/assets/audio/recorded/' + file, {
       signal: AbortSignal.timeout(8000)
     }).then(response => {
       if (!response.ok) throw new Error('録音音源を読み込めません。');
