@@ -287,21 +287,10 @@ test('reopening a picker document cannot mount or request a second unit', () => 
   assert.equal(second, first); assert.equal(f.loaderCalls, 1); assert.equal(f.pushes, 1);
 });
 
-test('picker integration mounts only after settled nonempty success and retires before every control interaction', async () => {
+test('picker reserves the shared first-party slot independently of gallery contents', async () => {
   const source = await readFile(new URL('../../js/creation/project-start-picker.mjs', import.meta.url), 'utf8');
-  const prepareStart = source.indexOf('  function prepareGalleryAd(artworkCount)');
-  const prepareEnd = source.indexOf('  async function show()', prepareStart);
-  const prepare = source.slice(prepareStart, prepareEnd);
-  const chooseStart = source.indexOf('  async function choose(value)');
-  const chooseEnd = source.indexOf('  gallery = mountProjectGallery', chooseStart);
-  const choose = source.slice(chooseStart, chooseEnd);
-  assert.match(source, /if \(!errors\?\.length && projects\.length > 0 && hasValidArtwork\) prepareGalleryAd\(projects\.length\)/);
-  assert.match(source, /dialog\.append\(header, intro, search, status, count, retry, scroller, actions\)/);
-  assert.match(prepare, /className = .project-manager-ad project-manager-ad--owned./);
-  assert.doesNotMatch(prepare, /projectId|revisionId|thumbnail|summary|search\.value/);
-  assert.ok(choose.indexOf("retireGalleryAd('selection')") < choose.indexOf('setBusy(true)'));
-  assert.ok(choose.indexOf("retireGalleryAd('selection')") < choose.indexOf('await onChoose(value)'));
-  for (const marker of ["retireGalleryAd('search')", "retireGalleryAd('cancel')", "retireGalleryAd('interaction')", "retireGalleryAd('dispose')"]) assert.ok(source.includes(marker), marker);
+  assert.ok(source.includes('dialog.append(header, createProjectPanelAd().frame, intro'));
+  assert.doesNotMatch(source, /projectGalleryAdPositions|adsbygoogle|mountProjectManagerAd/);
 });
 
 test('an ineligible first mount permanently locks this document against later navigation-based remounts', () => {
