@@ -246,7 +246,7 @@ function normalize(source, file) {
   const drawDisplayAdReferenceOwners = new Set([
     'index.html',
     'about/index.html', 'audio/editor.html', 'audio/index.html', 'books/index.html', 'camera/index.html',
-    'draw/editor.html', 'draw/index.html', 'globe-prototype.html', 'globe/index.html', 'guide/index.html',
+    'draw/editor.html', 'draw/index.html', 'draw/intro/index.html', 'globe-prototype.html', 'globe/index.html', 'guide/index.html',
     'hidden-object/index.html', 'jigsaw/index.html', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs',
     'js/tool-direct.mjs', 'js/tool-shell.mjs', 'output/work/index.html', 'pixel-camera.html', 'play/hidden-object/index.html',
     'play/spot-difference/index.html', 'spot-difference/index.html', 'stores/cafe-hoshi.html',
