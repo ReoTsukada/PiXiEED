@@ -20,7 +20,7 @@ function openEntry(path, historyState = null) {
     return result;
   } };
 }
-const intro = '/tools/start/draw/?workspace=0';
+const intro = '/draw/intro/';
 for (const event of ['pagehide', 'popstate', 'hashchange']) {
   test('one introduction, retired on ' + event, () => {
     const entry = openEntry(intro);
@@ -32,7 +32,7 @@ for (const event of ['pagehide', 'popstate', 'hashchange']) {
     assert.equal(entry.policy.allowIsolatedDrawIntro(), false);
   });
 }
-for (const path of ['/tools/start/draw/', '/tools/start/draw/?workspace=1',
+for (const path of ['/tools/start/draw/?workspace=0', intro + '?workspace=0', '/tools/start/draw/', '/tools/start/draw/?workspace=1',
   '/tools/start/draw/?workspace=0&pxd=secret', intro + '#resume', '/draw/editor.html',
   '/tools/start/camera/', '/tools/start/audio/', '/output/work/']) {
   test('protected route ' + path, () => {
