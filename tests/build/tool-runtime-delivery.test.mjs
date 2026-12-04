@@ -62,7 +62,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261128-gallery-three-rows-1'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:creation-runtime|draw-page|creation-modes|draw-music)\.mjs$/.test(module.file)), 'Choosing a work must not import editor or mode runtimes');
   assert(plan.physicalFiles.has('js/creation/project-start-picker.mjs'));
-  assert(![...plan.pickerGraph.modules.values()].some(module => /(?:project-(?:gallery|manager)-ad|display-ads)\.mjs$/.test(module.file)), 'The first-party recommendation does not need the AdSense controller.');
+  assert([...plan.pickerGraph.modules.values()].some(module => /project-manager-ad\.mjs$/.test(module.file)), 'The chooser supplies its guarded placement for a populated project list.');
   assert(plan.physicalFiles.has('js/ads/project-gallery-ad.mjs'));
   assert(plan.physicalFiles.has('data/project-gallery-ad-config.mjs'));
   assert(files.includes('js/ads/project-manager-ad.mjs'));

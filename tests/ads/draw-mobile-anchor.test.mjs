@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { drawDisplayAdConfig } from '../../data/draw-display-ad-config.mjs';
+import { drawDisplayAdConfig, drawMobileAnchorConfig } from '../../data/draw-display-ad-config.mjs';
 import assert from 'node:assert/strict';
 import { isDrawMobileAnchorEligible, mountDrawMobileAnchor,
   mountDrawMobileAnchorWhenReady } from '../../js/ads/draw-mobile-anchor.mjs';
@@ -55,9 +55,9 @@ const script = s => s.doc.head.children.find(node => node.tagName === 'SCRIPT');
 
 test('mobile gate allows only fresh, sufficiently tall, visible top-level Draw', () => {
   const base = { ...production, topLevel: true, mode: 'draw', viewportWidth: 390, viewportHeight: 844 };
-  assert.equal(isDrawMobileAnchorEligible(base), true);
-  assert.equal(drawDisplayAdConfig.enabled, false);
-  assert.equal(isDrawMobileAnchorEligible({ ...base, config: drawDisplayAdConfig }), false);
+  assert.equal(isDrawMobileAnchorEligible(base), false);
+  assert.equal(drawMobileAnchorConfig.enabled, false);
+  base.config = { ...drawMobileAnchorConfig, enabled: true };
   for (const search of ['?workspace=1', '?workspace=1&runtime=direct']) assert.equal(isDrawMobileAnchorEligible({ ...base, search }), true);
   base.config = { ...drawDisplayAdConfig, enabled: true };
   assert.equal(isDrawMobileAnchorEligible(base), true);

@@ -198,7 +198,7 @@ export async function buildPagesSite({ root = sourceRoot, output, esbuildPath } 
         'assets/icons/pixieed/copy.svg', 'assets/icons/pixieed/cut.svg', 'assets/icons/pixieed/paste.svg',
         'assets/icons/pixieed/confirm.svg', 'assets/icons/pixieed/deselect.svg',
         'assets/icons/pixieed/selection.svg', 'assets/icons/pixieed/adjustments.svg',
-        'draw/editor.html', 'audio/editor.html', 'js/tool-shell.mjs', 'js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-workspace-state.mjs', 'css/tool-shell.css', 'css/tool-direct.css',
+        'draw/intro/index.html', 'draw/editor.html', 'audio/editor.html', 'js/tool-shell.mjs', 'js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-workspace-state.mjs', 'css/tool-shell.css', 'css/tool-direct.css',
         'js/creation/creation-runtime.mjs', 'js/creation/creation-snapshot.mjs', 'js/creation/draw-lazy-panels.mjs', 'js/creation/draw-render-optimization.mjs',
         'js/creation/audio-video-capabilities.mjs', 'js/draw-guide-entry.mjs', 'css/globe-navigation.css', 'css/explore-sections.css', 'assets/icons/pixieed/shop.svg', 'js/globe/map-navigation-state.mjs',
         'js/globe/map-page-layout.mjs',
