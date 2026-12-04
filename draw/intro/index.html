@@ -11,18 +11,53 @@
   </script>
   <link rel="stylesheet" href="/css/site.css?rev=20261019-site-gothic-1">
   <link rel="stylesheet" href="/css/tool-intro.css?rev=20261015-dedicated-start-2">
+  <style>
+    .draw-guide .container { width: min(calc(100% - 2rem), 72rem); }
+    .draw-guide .header-inner { justify-content: space-between; min-height: 3.5rem; }
+    .draw-guide .tool-intro__hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
+    .draw-guide .tool-intro__copy h1 { font-size: clamp(1.65rem, 4vw, 3rem); line-height: 1.22; letter-spacing: -.025em; }
+    .draw-guide__example { min-width: 0; margin: 0; padding: .65rem; background: #fff; border: 1px solid #dce1dc; border-radius: .9rem; }
+    .draw-guide__example img { display: block; width: 100%; height: auto; border-radius: .45rem; }
+    .draw-guide__example figcaption { padding: .55rem .15rem .1rem; color: var(--intro-muted); font-size: .8rem; }
+    .draw-guide .tool-intro__steps li { display: block; }
+    @media (max-width: 720px) {
+      .draw-guide .tool-intro__hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+      .draw-guide .tool-intro__start { width: 100%; min-width: 0; }
+    }
+  </style>
 </head>
-<body class="tool-intro">
-  <header class="container"><a href="/">PiXiEED</a> ／ <a href="/tools/">ツール一覧</a></header>
-  <main class="container">
-    <h1>ドット絵の描き方・保存方法</h1>
-    <p>PiXiEEDrawでは、ブラウザー上でドット絵やコマアニメを作れます。</p>
-    <p><a class="tool-shell__start" href="/tools/start/draw/">作業を始める</a></p>
-    <h2>最初の一枚を描く</h2>
-    <p>作品一覧の「新規作成」から始めます。パレットで色を選び、ペンでマスを塗ります。動きをつけるときはフレームを複製して、次のコマで動かしたい部分を描き直します。</p>
-    <h2>続きを描く・画像を書き出す</h2>
-    <p>編集内容は同じブラウザーに自動保存されます。「保存済み」を確認してから閉じてください。次回は作品一覧から続きを開けます。</p>
-    <p>画像にするには「出力」でPNGを選んで保存します。アニメーションはGIF形式で書き出せます。</p>
+<body class="tool-intro draw-guide">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="PiXiEED ホーム"><span class="brand-mark" aria-hidden="true">P</span><span>PiXiEED</span></a>
+      <a class="tool-intro__route-link" href="/tools/">ツール一覧</a>
+    </div>
+  </header>
+  <main>
+    <section class="tool-intro__hero" aria-labelledby="draw-guide-title">
+      <div class="container tool-intro__hero-grid">
+        <div class="tool-intro__copy">
+          <p class="tool-intro__eyebrow">PiXiEEDraw</p>
+          <h1 id="draw-guide-title">ドット絵の描き方と保存</h1>
+          <p class="tool-intro__lead">ブラウザーでドット絵を描き、画像やGIFアニメーションに書き出せます。</p>
+          <div class="tool-intro__actions">
+            <a class="button button--primary tool-intro__start" href="/tools/start/draw/">作業を始める</a>
+          </div>
+        </div>
+        <figure class="draw-guide__example">
+          <img src="/assets/screenshots/previews/draw-pc-maou-480.webp" srcset="/assets/screenshots/previews/draw-pc-maou-480.webp 480w, /assets/screenshots/previews/draw-pc-maou-960.webp 960w" sizes="(max-width: 720px) calc(100vw - 3.5rem), 540px" width="480" height="320" alt="魔王のドット絵を開いたPiXiEEDraw。キャンバスの周りにペン、色、レイヤーの操作が並ぶ。">
+          <figcaption>ドット絵の作例と編集画面</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="tool-intro__how-to container" aria-labelledby="draw-guide-steps">
+      <div class="tool-intro__section-head"><h2 id="draw-guide-steps">描く・保存する・書き出す</h2></div>
+      <ol class="tool-intro__steps">
+        <li><h3>作品を作る</h3><p>作品一覧で「新規作成」を選びます。パレットで色を選び、ペンでマスを塗ります。</p></li>
+        <li><h3>続きから開く</h3><p>編集内容は同じブラウザーに自動保存されます。「保存済み」を確認してから閉じると、次回は作品一覧から続きを開けます。</p></li>
+        <li><h3>PNG・GIFに書き出す</h3><p>画像は「出力」からPNGを選びます。動く絵はフレームを複製してコマごとに描き、GIFで保存します。</p></li>
+      </ol>
+    </section>
   </main>
 </body>
 </html>
