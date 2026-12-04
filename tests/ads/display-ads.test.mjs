@@ -323,13 +323,13 @@ function mobileChooserFixture({ path = '/tools/start/draw/', search = '', width 
   win.top = win.self = win;
   return { doc, win, script, inserted, attributes };
 }
-test('shared SDK enables the mobile Draw anchor once on fresh start routes', () => {
+test('shared SDK loads once without configuring a mobile Draw anchor', () => {
   for (const search of ['', '?workspace=1', '?workspace=1&runtime=direct', '?workspace=1&runtime=direct&mode=draw']) {
     const f = mobileChooserFixture({ search });
     const loader = getAdsenseLoader(f.doc, f.win, config.client);
     assert.equal(f.inserted.length, 1);
-    assert.equal(f.inserted[0].attributes.get('data-overlays'), 'collapsed-bottom');
-    assert.equal(f.inserted[0].attributes.get('data-draw-mobile-anchor'), 'true');
+    assert.equal(f.inserted[0].attributes.has('data-overlays'), false);
+    assert.equal(f.inserted[0].attributes.has('data-draw-mobile-anchor'), false);
     assert.equal(getAdsenseLoader(f.doc, f.win, config.client), loader);
     assert.equal(f.inserted.length, 1);
     assert.equal(f.win.adsbygoogle, undefined, 'the loader never requests another manual unit');

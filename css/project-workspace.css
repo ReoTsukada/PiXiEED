@@ -445,14 +445,13 @@ body[data-creation-mode="draw"] :is(.project-sheet__heading, .project-delete-dia
   display: grid;
   position: relative;
   align-items: center;
-  min-block-size: 84px;
-  margin-block: 24px;
+  min-block-size: 44px;
+  margin-block: 8px;
   text-align: center;
 }
 .project-panel-ad__fallback {
   display: grid;
   justify-items: center;
-  gap: 4px;
 }
 .project-panel-ad__fallback a {
   display: inline-grid;

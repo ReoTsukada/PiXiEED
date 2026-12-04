@@ -4,6 +4,7 @@ import { drawMobileAnchorConfig } from '../data/draw-display-ad-config.mjs';
 // Explicit page ownership prevents accidental ads in editors, private pages or embedded tools.
 const placements = new Map([
   ['home', ['/', '/welcome/']], ['tools', ['/tools/']], ['info', ['/about/', '/guide/', '/events/', '/glossary/']],
+  ['learn', ['/learn/pixel-circle/', '/learn/pixel-art-blurry/', '/learn/mug-thickness/']],
   ['stores', ['/stores/']], ['store-detail', ['/stores/ecowashcafe-nakanoshima.html']],
   ['map-detail', ['/globe/']],
   ['camera-result', ['/pixel-camera.html']], ['draw-result', ['/draw/']],
@@ -12,7 +13,7 @@ const placements = new Map([
 ]);
 const mounted = new WeakSet();
 const loaders = new WeakMap();
-const flowPlacements = new Set(['home', 'tools', 'info', 'stores', 'store-detail']);
+const flowPlacements = new Set(['home', 'tools', 'info', 'learn', 'stores', 'store-detail']);
 
 // The chooser may own the first SDK request before Draw is mounted. Configure
 // its permitted mobile overlay at insertion time; never patch an executed SDK.
@@ -84,6 +85,8 @@ export function mountDisplayAds({ root = document, win = window, config = displa
   const cleanups = [];
   for (const node of root.querySelectorAll('[data-display-ad]')) {
     if (mounted.has(node)) continue;
+    if (node.dataset.displayAd === 'learn'
+        && !['https://pixieed.jp', 'https://www.pixieed.jp'].includes(win.location.origin)) continue;
     const resolved = resolveDisplayAd(config, node.dataset.displayAd, pathname);
     if (!resolved) { node.hidden = true; continue; }
     const inner = node.querySelector('.px-display-ad__inner');
@@ -109,8 +112,10 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     let statusObserver;
     let loader;
     let disposed = false;
+    let requestTimeout;
     function dispose() {
       disposed = true;
+      if (requestTimeout) win.clearTimeout(requestTimeout);
       requestObserver?.disconnect();
       sizeObserver?.disconnect();
       visibilityObserver?.disconnect();
@@ -144,6 +149,7 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     }
     function markEmpty() {
       if (['filled', 'unfill-optimized'].includes(unit.dataset.adStatus)) return;
+      if (requestTimeout) win.clearTimeout(requestTimeout);
       node.dataset.adState = 'unfilled';
       const bounds = node.getBoundingClientRect();
       if (bounds.bottom <= 0 || bounds.top >= win.innerHeight) { collapseEmpty(); return; }
@@ -171,6 +177,7 @@ export function mountDisplayAds({ root = document, win = window, config = displa
         loader = getAdsenseLoader(doc, win, resolved.client);
         if (loader.failed) { markEmpty(); return; }
         loader.errors.add(markEmpty);
+        if (node.dataset.displayAd === 'learn') requestTimeout = win.setTimeout(markEmpty, 15000);
         (win.adsbygoogle = win.adsbygoogle || []).push({});
       }
       catch { markEmpty(); }

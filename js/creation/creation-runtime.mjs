@@ -1,5 +1,4 @@
-import { mountDrawMobileAnchorWhenReady } from '../ads/draw-mobile-anchor.mjs?rev=20261118-draw-display-ad-1';
-import { mountDrawDisplayAdWhenReady } from '../ads/draw-display-ad.mjs?rev=20261118-draw-display-ad-1';
+import { drawMobileAnchorConfig } from '../../data/draw-display-ad-config.mjs';
 import { createModeScope } from './mode-scope.mjs?rev=20261001-independent-editors-1';
 import { readCreationModePointer } from './mode-entry.mjs?rev=20261016-tool-shell-1';
 import { mountDrawMode } from './draw-page.mjs?rev=20261128-gallery-three-rows-1';
@@ -139,15 +138,20 @@ export async function mountCreationRuntime({
       scope.dispose();
     }
   };
-  // The mode must be established before the optional ad reads the Draw layout.
+  // Give the editor a paint before fetching optional advertising modules.
   if (!disposed && mountedModes.mode === 'draw') {
-    scope.add(mountDrawDisplayAdWhenReady({
-      doc: document, win: window, root: document.querySelector('#main'),
-      onLayout: () => draw.refreshModeLayout()
-    }));
-    scope.add(mountDrawMobileAnchorWhenReady({
-      doc: document, win: window, root: document.querySelector('#main')
-    }));
+    const canMountAds = () => hostActive() && mountedModes.mode === 'draw' && !mountedModes.switching;
+    scope.frame(() => scope.timeout(() => {
+      if (!canMountAds()) return;
+      const options = { doc: document, win: window, root: document.querySelector('#main') };
+      void import('../ads/draw-display-ad.mjs?rev=20261118-draw-display-ad-1').then(({ mountDrawDisplayAdWhenReady }) => {
+        if (canMountAds()) scope.add(mountDrawDisplayAdWhenReady({ ...options, onLayout: () => draw.refreshModeLayout() }));
+      }).catch(() => {});
+      if (!drawMobileAnchorConfig.enabled) return;
+      void import('../ads/draw-mobile-anchor.mjs?rev=20261118-draw-display-ad-1').then(({ mountDrawMobileAnchorWhenReady }) => {
+        if (canMountAds()) scope.add(mountDrawMobileAnchorWhenReady(options));
+      }).catch(() => {});
+    }, 0));
   }
 
   return runtime;

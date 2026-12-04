@@ -399,7 +399,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   dialog.addEventListener('keydown', retireBeforeManagerControl, { capture: true, signal: lifecycle.signal });
   search.addEventListener('focus', () => retireManagerAd('search'), { signal: lifecycle.signal });
   function prepareManagerAd() {
-    if (tool !== 'draw' || managerAdPrepared || !dialog.open || libraryPane.hidden) return;
+    if (!projectManagerAdConfig.enabled || tool !== 'draw' || managerAdPrepared || !dialog.open || libraryPane.hidden) return;
     managerAdPrepared = true;
     managerAdFrame = requestAnimationFrame(() => {
       managerAdFrame = 0;

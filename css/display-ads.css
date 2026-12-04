@@ -59,3 +59,8 @@ ins.px-display-ad__unit {
     height: 90px;
   }
 }
+
+/* Put a single band after the article, with stable dimensions until the outcome is known. */
+.px-display-ad--learn { width: 100%; }
+.px-display-ad--learn:not([data-ad-state="filled"]) .px-display-ad__inner { background: transparent; }
+.px-display-ad--learn:not([data-ad-state="filled"]) .px-display-ad__label { visibility: hidden; }

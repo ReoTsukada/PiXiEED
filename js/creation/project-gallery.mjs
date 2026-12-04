@@ -372,17 +372,14 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
 export function createProjectPanelAd(doc = document) {
   const frame = doc.createElement('aside');
   frame.className = 'project-panel-ad';
-  frame.setAttribute('aria-label', '作品パネルの広告枠');
+  frame.setAttribute('aria-label', 'ドット絵の読みもの');
 
   const fallback = doc.createElement('div');
   fallback.className = 'project-panel-ad__fallback';
-  const label = doc.createElement('span');
-  label.className = 'project-manager-ad__label';
-  label.textContent = 'PiXiEEDの案内';
   const link = doc.createElement('a');
   link.href = '/learn/';
   link.textContent = 'ドット絵の読みものを見る';
-  fallback.append(label, link);
+  fallback.append(link);
 
   const host = doc.createElement('div');
   host.className = 'project-manager-ad';
