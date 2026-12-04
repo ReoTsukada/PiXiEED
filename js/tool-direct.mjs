@@ -12,6 +12,11 @@ export function shouldChooseProjectOnEntry(search, historyState, mode) {
   if (['drawCamera', 'audioCamera', 'drawRequest', 'audioRequest', 'standalone', 'to'].some(key => search.has(key))) return false;
   return historyState?.projectWorkspaceSelection === true || (!search.has('pxd') && !search.has('modePxd'));
 }
+export function isExplicitNewDraw({ pathname, search, hash }, state, mode, topLevel) {
+  return mode === 'draw' && pathname === '/tools/start/draw/'
+    && search === '?workspace=1&new=1' && !hash && !state && topLevel === true;
+}
+
 const attributes = node => [...node.attributes].map(a => [a.name, a.value]);
 // This existing global dialog can be mounted by the public header before the
 // editor. It belongs to both views, rather than the hidden introduction DOM.
@@ -39,9 +44,7 @@ export function installDirectToolShell({ section, mode, search }) {
     delete state.projectWorkspaceSelection;
     history.replaceState(state, '', url);
   }
-  const explicitNewDraw = mode === 'draw' && location.pathname === '/tools/start/draw/'
-    && location.search === '?workspace=1&new=1' && !location.hash
-    && !history.state && window.top === window.self;
+  const explicitNewDraw = isExplicitNewDraw(location, history.state, mode, window.top === window.self);
   if (explicitNewDraw) search.delete('new');
   let entryChosen = explicitNewDraw || !shouldChooseProjectOnEntry(search, history.state, mode);
   let chosenPointer = null, picker = null, pickerLoading = null;
