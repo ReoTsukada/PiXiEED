@@ -39,7 +39,12 @@ export function installDirectToolShell({ section, mode, search }) {
     delete state.projectWorkspaceSelection;
     history.replaceState(state, '', url);
   }
-  let entryChosen = !shouldChooseProjectOnEntry(search, history.state, mode), chosenPointer = null, picker = null, pickerLoading = null;
+  const explicitNewDraw = mode === 'draw' && location.pathname === '/tools/start/draw/'
+    && location.search === '?workspace=1&new=1' && !location.hash
+    && !history.state && window.top === window.self;
+  if (explicitNewDraw) search.delete('new');
+  let entryChosen = explicitNewDraw || !shouldChooseProjectOnEntry(search, history.state, mode);
+  let chosenPointer = null, picker = null, pickerLoading = null;
   const owned = new Map(), styles = new Map(), startupHints = new Set();
   const styleStates = new WeakMap();
   const barObserver = window.ResizeObserver ? new ResizeObserver(() => {
