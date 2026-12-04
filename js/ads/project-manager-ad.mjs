@@ -115,7 +115,9 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
         && control.closest('.project-panel-ad') === host.parentElement) continue;
       const c = intersection(rect(control), list.contains(control) ? clip : d); if (!c) continue;
       const gap = c.bottom <= h.top ? h.top - c.bottom : c.top >= h.bottom ? c.top - h.bottom : -1;
-      if (gap < PROJECT_GALLERY_AD_MIN_GAP) return false;
+      // The dedicated panel slot needs separation from controls without a fixed pixel minimum.
+      const fixedPanelSlot = host.parentElement?.classList.contains('project-panel-ad');
+      if (fixedPanelSlot ? gap <= 0 : gap < PROJECT_GALLERY_AD_MIN_GAP) return false;
     }
     return true;
   };
