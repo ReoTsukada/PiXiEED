@@ -82,11 +82,17 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   }
   const resolved = resolveProjectGalleryAdUnit(config);
   const stateEligible = () => galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, config, surface });
-  if (!dialog || !pane || !list || !host || !slot || !resolved || !stateEligible() || hasProjectGalleryAdRequest(doc, placementKey)) {
-    if (host) host.hidden = true; return noop('ineligible');
+  if (!dialog || !pane || !list || !host || !slot) return noop('missing-slot');
+  if (!resolved || !stateEligible() || hasProjectGalleryAdRequest(doc, placementKey)) {
+    const reason = !resolved ? 'unit-config' : !stateEligible() ? 'state-ineligible' : 'already-requested';
+    host.dataset.adState = reason;
+    host.hidden = true;
+    return noop(reason);
   }
-  const layout = getInlineGalleryAdLayout(list.clientWidth);
-  if (!layout) { host.hidden = true; return noop('width'); }
+  const availableWidth = () => host.parentElement?.classList.contains('project-panel-ad')
+    ? host.parentElement.clientWidth : list.clientWidth;
+  const layout = getInlineGalleryAdLayout(availableWidth());
+  if (!layout) { host.dataset.adState = 'insufficient-width'; host.hidden = true; return noop('width'); }
   host.hidden = false; host.style.visibility = 'hidden'; host.dataset.adState = 'pending';
   slot.style.width = `${layout.width}px`; slot.style.height = `${layout.height}px`; slot.dataset.adLayout = `${layout.width}x${layout.height}`;
   const geometrySafe = () => {
@@ -185,9 +191,9 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   function tryRequest() {
     animationFrame = 0; if (retired) return;
     if (!stateEligible()) { retire('state'); return; }
-    if (list.clientWidth < layout.width) { retire('responsive-width'); return; }
+    if (availableWidth() < layout.width) { retire('responsive-width'); return; }
     if (attempted) { checkCreative(); pushUnit(); return; }
-    if (!geometrySafe()) return;
+    if (!geometrySafe()) { host.dataset.adState = 'waiting-for-visible-layout'; return; }
     attempted = true; host.dataset.adState = 'loading-sdk';
     try {
       loader = loadAdsense(doc, win, resolved.client);
@@ -210,7 +216,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   if (typeof win.ResizeObserver === 'function') { resizeObserver = new win.ResizeObserver(schedule); for (const el of [dialog, list, slot]) resizeObserver.observe(el); }
   if (typeof win.IntersectionObserver === 'function') { intersectionObserver = new win.IntersectionObserver(schedule, { root: scroller, threshold: 1 }); intersectionObserver.observe(host); }
   if (manageContext && typeof win.MutationObserver === 'function') {
-    contextObserver = new win.MutationObserver(() => { if (!stateEligible()) retire('state'); });
+    contextObserver = new win.MutationObserver(() => { if (!stateEligible()) retire('state'); else if (!requested) schedule(); });
     for (const el of [dialog, pane, doc.documentElement]) contextObserver.observe(el, { attributes: true, attributeFilter: ['class', 'hidden', 'open', 'data-private-view', 'data-tool-direct', 'data-direct-loading'] });
     contextObserver.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'data-private-view', 'data-tool-direct', 'data-direct-loading'] });
   }
