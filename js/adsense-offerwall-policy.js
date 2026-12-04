@@ -96,7 +96,15 @@
     && !window.location.hash
     && converterReferrerSafe()
     && initialHistoryFresh;
+  // Only the non-editing Draw introduction can opt in. Its Start control
+  // navigates to a different document before any editor code is imported.
+  let isolatedDrawIntro = false;
+  const safeDrawIntro = () => window.location.origin === 'https://pixieed.jp'
+    && window.location.pathname === '/tools/start/draw/'
+    && window.location.search === '?workspace=0' && !window.location.hash
+    && !window.history?.state;
   const isEligible = () => {
+    if (isolatedDrawIntro) return !retired && safeDrawIntro();
     if (!OFFERWALL_ENABLED || retired || !setupReady) return false;
     if (!currentRouteSafe() || (isConverterStart ? !freshInitialSearch(window.location.search)
         : window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
@@ -137,6 +145,15 @@
     ready,
     retire,
     isEligible,
+    allowIsolatedDrawIntro() {
+      if (isolatedDrawIntro || retired || !safeDrawIntro()) return false;
+      isolatedDrawIntro = true;
+      window.addEventListener('pagehide', retire, { once: true });
+      window.addEventListener('popstate', retire, { once: true });
+      window.addEventListener('hashchange', retire, { once: true });
+      notify();
+      return true;
+    },
     subscribe(listener) {
       if (typeof listener !== 'function') return () => {};
       listeners.add(listener);
@@ -165,7 +182,7 @@
   googlefc.controlledMessagingFunction = (message) => {
     const types = window.googlefc?.MessageTypeEnum || {};
     const suppressed = [];
-    if (types.OFFERWALL != null && !(OFFERWALL_ENABLED && isEligible())) suppressed.push(types.OFFERWALL);
+    if (types.OFFERWALL != null && !isEligible()) suppressed.push(types.OFFERWALL);
     // Optional recovery prompts must never delay required consent messages.
     if (types.AD_BLOCKING != null && window.__PIXIEED_AD_RECOVERY_ENTRY__?.allowMessage?.() !== true) suppressed.push(types.AD_BLOCKING);
     if (suppressed.length) message.proceed(false, suppressed);
