@@ -85,7 +85,8 @@ for (const browserType of [chromium, webkit]) {
       });
       await page.goto(origin + '/tools/start/draw/');
       await page.locator('#project-start-picker').waitFor({ state: 'visible' });
-      await page.goto(intro.href);
+      await page.locator('#project-start-new').click();
+      await page.waitForURL(intro.href);
       await page.getByRole('link', { name: '作業を始める' }).click();
       await page.waitForFunction(() => window.__PIXIEED_CREATION_HOST__?.runtime);
       assert.equal(await page.locator('#project-start-picker').isVisible(), false);
