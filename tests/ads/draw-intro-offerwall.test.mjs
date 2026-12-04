@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const policy = readFileSync(new URL('../../js/adsense-offerwall-policy.js', import.meta.url), 'utf8');
+function openEntry(path, historyState = null) {
+  const events = new Map();
+  const window = {
+    location: new URL(path, 'https://pixieed.jp'),
+    history: { state: historyState },
+    googlefc: { MessageTypeEnum: { OFFERWALL: 1, AD_BLOCKING: 2 } },
+    addEventListener: (name, fn) => events.set(name, fn),
+  };
+  window.self = window.top = window;
+  vm.runInNewContext(policy, { window, document: {}, URL, URLSearchParams });
+  return { events, policy: window.__PIXIEED_OFFERWALL_ENTRY__, suppressed() {
+    let result;
+    window.googlefc.controlledMessagingFunction({ proceed: (allow, types) => { result = allow ? [] : Array.from(types); } });
+    return result;
+  } };
+}
+const intro = '/tools/start/draw/?workspace=0';
+for (const event of ['pagehide', 'popstate', 'hashchange']) {
+  test('one introduction, retired on ' + event, () => {
+    const entry = openEntry(intro);
+    assert.deepEqual(entry.suppressed(), [1, 2]);
+    assert.equal(entry.policy.allowIsolatedDrawIntro(), true);
+    assert.deepEqual(entry.suppressed(), [2]);
+    entry.events.get(event)();
+    assert.deepEqual(entry.suppressed(), [1, 2]);
+    assert.equal(entry.policy.allowIsolatedDrawIntro(), false);
+  });
+}
+for (const path of ['/tools/start/draw/', '/tools/start/draw/?workspace=1',
+  '/tools/start/draw/?workspace=0&pxd=secret', intro + '#resume', '/draw/editor.html',
+  '/tools/start/camera/', '/tools/start/audio/', '/output/work/']) {
+  test('protected route ' + path, () => {
+    const entry = openEntry(path);
+    assert.equal(entry.policy.allowIsolatedDrawIntro(), false);
+    assert.equal(entry.policy.ready({fresh: true, output: true}), false);
+    assert.deepEqual(entry.suppressed(), [1, 2]);
+  });
+}
+test('existing history state remains protected', () => {
+  assert.equal(openEntry(intro, {projectWorkspaceSelection: true}).policy.allowIsolatedDrawIntro(), false);
+});
