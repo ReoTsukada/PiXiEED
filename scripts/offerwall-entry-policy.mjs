@@ -1,4 +1,4 @@
-export const OFFERWALL_ENTRY_POLICY_VERSION = '20261118-draw-display-ad-1';
+export const OFFERWALL_ENTRY_POLICY_VERSION = '20261204-isolated-draw-intro';
 export const OFFERWALL_TOOL_PATHS = Object.freeze([
   '/tools/start/draw/', '/tools/start/camera/', '/tools/start/audio/',
   '/tools/start/spot-difference/', '/tools/start/hidden-object/',
