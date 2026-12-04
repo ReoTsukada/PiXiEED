@@ -63,6 +63,22 @@ function queryWithAdapter() {
   return new URL(adapted, location.href).searchParams;
 }
 
+// The existing introductory view has no editor in this document. Use a
+// native navigation so a late provider response cannot overlay the workspace.
+const isolatedDrawIntro = location.pathname === '/tools/start/draw/'
+  && location.search === '?workspace=0' && !location.hash
+  && window.top === window.self && !history.state;
+if (isolatedDrawIntro) {
+  const start = document.querySelector('[data-embed-start]');
+  const link = document.createElement('a');
+  link.className = start.className;
+  link.textContent = start.textContent;
+  link.href = '/tools/start/draw/?workspace=1';
+  start.replaceWith(link);
+  section.hidden = true;
+  section.closest('.tool-shell__workspace')?.setAttribute('hidden', '');
+  window.__PIXIEED_OFFERWALL_ENTRY__?.allowIsolatedDrawIntro?.();
+} else {
 let forwarded;
 try {
   forwarded = queryWithAdapter();
@@ -95,5 +111,6 @@ section.dataset.embedUrl = runtime.href;
 
 // The controller consumes data-embed-url and data-embed-auto on import.
 await import('/js/tool-embed.mjs?rev=20261024-common-tool-start-1');
+}
 }
 }
