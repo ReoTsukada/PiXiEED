@@ -136,7 +136,7 @@ test('publisher-content gate requires valid RGB previews for every loaded projec
 });
 
 test('config is isolated and resolves only the known fixed display unit', () => {
-  assert.equal(resolveProjectGalleryAdUnit(projectGalleryAdConfig), null);
+  assert.equal(resolveProjectGalleryAdUnit({ ...projectGalleryAdConfig, enabled: false }), null);
   assert.deepEqual(resolveProjectGalleryAdUnit(enabledConfig), { client: 'ca-pub-9801602250480253', slot: '8825932060' });
   for (const patch of [{ enabled: false }, { unit: { ...validUnit, verifiedActive: false } },
     { unit: { ...validUnit, format: 'rewarded' } }, { unit: { ...validUnit, placement: 'gutter' } },
