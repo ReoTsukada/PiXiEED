@@ -446,7 +446,7 @@ body[data-creation-mode="draw"] :is(.project-sheet__heading, .project-delete-dia
   position: relative;
   align-items: center;
   min-block-size: 84px;
-  margin-block: 48px;
+  margin-block: 24px;
   text-align: center;
 }
 .project-panel-ad__fallback {
