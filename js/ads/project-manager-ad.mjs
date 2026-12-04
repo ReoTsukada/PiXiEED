@@ -74,7 +74,7 @@ function galleryEnvironmentEligible({ doc, win, dialog, pane, galleryState, conf
 export function mountProjectManagerAd({ doc = document, win = window, dialog, pane, scroller = dialog, list, host, slot,
   galleryState, config, surface = 'manager', placementKey = 'manager:1', manageContext = true, beginRequest = () => () => {}, loadAdsense = getAdsenseLoader } = {}) {
   let retired = false, attempted = false, requested = false, sdkReady = false, loader, ins, statusObserver, contextObserver, resizeObserver, intersectionObserver, creativeObserver;
-  let scriptLoad, scriptError, animationFrame = 0, requestTimer, releaseRequest;
+  let scriptLoad, scriptError, animationFrame = 0, sdkTimer, requestTimer, releaseRequest;
   function settleRequest() {
     win.clearTimeout(requestTimer);
     releaseRequest?.();
@@ -89,22 +89,24 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     host.hidden = true;
     return noop(reason);
   }
-  const availableWidth = () => host.parentElement?.classList.contains('project-panel-ad')
-    ? host.parentElement.clientWidth : list.clientWidth;
+  delete host.dataset.adReason;
+  delete host.dataset.retireReason;
+  const fixedPanel = host.parentElement?.classList.contains('project-panel-ad');
+  const availableWidth = () => fixedPanel ? host.parentElement.clientWidth : list.clientWidth;
   const layout = getInlineGalleryAdLayout(availableWidth());
   if (!layout) { host.dataset.adState = 'insufficient-width'; host.hidden = true; return noop('width'); }
   host.hidden = false; host.style.visibility = 'hidden'; host.dataset.adState = 'pending';
   slot.style.width = `${layout.width}px`; slot.style.height = `${layout.height}px`; slot.dataset.adLayout = `${layout.width}x${layout.height}`;
-  const geometrySafe = () => {
-    if (!stateEligible() || !visible(dialog, win) || !visible(pane, win)) return false;
+  const geometryBlock = () => {
+    if (!stateEligible() || !visible(dialog, win) || !visible(pane, win)) return 'panel-hidden';
     const viewport = { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight };
     const d = rect(dialog), h = rect(host), s = rect(slot);
     const view = intersection(d, rect(scroller));
     if (!view || !inside(d, viewport) || !inside(h, view) || !inside(s, view) || !inside(s, viewport)
-      || s.width < layout.width || s.height < layout.height) return false;
+      || s.width < layout.width || s.height < layout.height) return 'outside-viewport';
     const header = rect(dialog.querySelector('.project-sheet__header'));
     const clip = { left: view.left, right: view.right, top: Math.max(view.top, header?.bottom || view.top), bottom: view.bottom };
-    if (!inside(h, clip)) return false;
+    if (!inside(h, clip)) return 'header-overlap';
     // In an empty library, show the ad only beside its visible explanatory empty state.
     const artworkVisible = [...list.querySelectorAll('.project-gallery__tile canvas')].some(canvas => {
       const shown = visible(canvas, win) && intersection(rect(canvas), clip);
@@ -113,7 +115,7 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     const emptyStateVisible = galleryState?.emptyState === true
       && [...list.querySelectorAll('.project-list__empty')].some(empty =>
         visible(empty, win) && Boolean(intersection(rect(empty), clip)) && Boolean(empty.textContent?.trim()));
-    if (!artworkVisible && !emptyStateVisible) return false;
+    if (!artworkVisible && !emptyStateVisible) return 'content-outside-viewport';
     for (const control of dialog.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')) {
       if (host.contains(control) || control.closest('.project-manager-ad') || !visible(control, win)) continue;
       // The alternative link is hidden as soon as this fixed slot is requested.
@@ -122,12 +124,22 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
       const c = intersection(rect(control), list.contains(control) ? clip : d); if (!c) continue;
       const gap = c.bottom <= h.top ? h.top - c.bottom : c.top >= h.bottom ? c.top - h.bottom : -1;
       // The dedicated panel slot needs separation from controls without a fixed pixel minimum.
-      const fixedPanelSlot = host.parentElement?.classList.contains('project-panel-ad');
-      if (fixedPanelSlot ? gap <= 0 : gap < PROJECT_GALLERY_AD_MIN_GAP) return false;
+      if (fixedPanel ? gap <= 0 : gap < PROJECT_GALLERY_AD_MIN_GAP) return 'near-control';
     }
-    return true;
+    return null;
   };
+  function layoutReady() {
+    const reason = geometryBlock();
+    if (!reason) {
+      delete host.dataset.adReason;
+      return true;
+    }
+    host.dataset.adState = 'waiting-for-visible-layout';
+    if (host.dataset.adReason !== reason) host.dataset.adReason = reason;
+    return false;
+  }
   const cleanup = () => {
+    win.clearTimeout(sdkTimer);
     settleRequest();
     win.cancelAnimationFrame?.(animationFrame); animationFrame = 0;
     resizeObserver?.disconnect(); creativeObserver?.disconnect(); intersectionObserver?.disconnect(); contextObserver?.disconnect(); statusObserver?.disconnect();
@@ -146,9 +158,9 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   }
   function close() { retire('close'); host.hidden = true; }
   function contextChange() { retire('context'); }
-  function onError() {
+  function onError(reason = 'sdk-error') {
     if (retired) return;
-    cleanup(); ins?.remove(); slot.replaceChildren(); host.dataset.adState = 'error'; host.style.visibility = 'hidden'; retired = true;
+    cleanup(); ins?.remove(); slot.replaceChildren(); host.dataset.adState = 'error'; host.dataset.adReason = reason; host.style.visibility = 'hidden'; retired = true;
   }
   function checkCreative() {
     if (retired || !ins?.isConnected) return;
@@ -169,11 +181,11 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     else if (status === 'unfilled' || status === 'unfill-optimized') retire(status);
   }
   function pushUnit() {
-    if (retired || requested || !sdkReady || !geometrySafe()) return;
+    if (retired || requested || !sdkReady || !layoutReady()) return;
     releaseRequest = beginRequest();
     if (!releaseRequest) return;
     if (!claimProjectGalleryAdRequest(doc, host, placementKey)) { retire('placement-limit'); return; }
-    requestTimer = win.setTimeout(onError, 15000);
+    requestTimer = win.setTimeout(() => onError('request-timeout'), 15000);
     // Create the ins immediately before its push. Another unit's push must never
     // accidentally initialize this slot while its artwork is off-screen.
     ins = doc.createElement('ins'); ins.className = 'adsbygoogle project-manager-ad__unit';
@@ -186,21 +198,27 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
       creativeObserver.observe(slot, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'width', 'height'] });
     }
     requested = true; host.dataset.adState = 'requested'; host.style.visibility = '';
-    try { win.adsbygoogle ||= []; win.adsbygoogle.push({}); } catch { onError(); }
+    try { win.adsbygoogle ||= []; win.adsbygoogle.push({}); } catch { onError('request-error'); }
   }
   function tryRequest() {
     animationFrame = 0; if (retired) return;
     if (!stateEligible()) { retire('state'); return; }
     if (availableWidth() < layout.width) { retire('responsive-width'); return; }
     if (attempted) { checkCreative(); pushUnit(); return; }
-    if (!geometrySafe()) { host.dataset.adState = 'waiting-for-visible-layout'; return; }
+    if (!layoutReady()) return;
     attempted = true; host.dataset.adState = 'loading-sdk';
     try {
       loader = loadAdsense(doc, win, resolved.client);
       if (!loader || loader.failed || !loader.script?.addEventListener) { onError(); return; }
       loader.errors?.add(onError);
-      scriptLoad = () => { if (!retired) { sdkReady = true; pushUnit(); } };
-      scriptError = onError;
+      sdkTimer = win.setTimeout(() => onError('sdk-timeout'), 15000);
+      scriptLoad = () => {
+        if (retired || sdkReady) return;
+        win.clearTimeout(sdkTimer);
+        sdkReady = true;
+        pushUnit();
+      };
+      scriptError = () => onError();
       loader.script.addEventListener('load', scriptLoad, { once: true }); loader.script.addEventListener('error', scriptError, { once: true });
       if (['loaded', 'complete'].includes(loader.script.readyState) || win.adsbygoogle && win.adsbygoogle.push !== Array.prototype.push) scriptLoad();
     } catch { onError(); }
