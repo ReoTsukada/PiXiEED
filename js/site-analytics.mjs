@@ -25,7 +25,7 @@ const EVENTS = new Set([
   'pass_sheet_open', 'pass_ad_open', 'pass_granted', 'pass_no_ad',
   'tool_start', 'camera_capture', 'level_start', 'level_end', 'select_content',
   'event_outbound', 'share', 'link_copy',
-  'project_open', 'project_open_pixiee_lens', 'conversion_entry', 'affiliate_outbound'
+  'learn_ad_layout', 'project_open', 'project_open_pixiee_lens', 'conversion_entry', 'affiliate_outbound'
 ]);
 const GAME_TYPES = new Set(['spot_difference', 'hidden_object', 'jigsaw', 'walk']);
 const COMPLETION_KINDS = new Set(['solved', 'candidates_reviewed', 'goal']);
@@ -130,6 +130,10 @@ function parametersFor(name, input = {}) {
       }
       break;
     }
+    case 'learn_ad_layout':
+      put('ad_position', enumValue(input.ad_position, new Set(['section', 'end'])));
+      put('ad_stage', enumValue(input.ad_stage, new Set(['assigned', 'requested', 'filled', 'unfilled'])));
+      break;
     case 'select_content':
       put('content_type', enumValue(input.content_type, CONTENT_TYPES));
       put('content_id', enumValue(input.content_id, new Set([...DRAW_CTA_CONTENT_IDS, ...LEARN_CTA_CONTENT_IDS])));

@@ -80,7 +80,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   fresh.textContent = '＋ 新規作成';
   actions.append(fresh);
   const fixedAd = createProjectPanelAd();
-  dialog.append(header, fixedAd.frame, intro, search, status, count, retry, scroller, actions);
+  dialog.append(header, intro, search, status, count, retry, scroller, actions, fixedAd.frame);
   document.body.append(dialog);
 
   let disposed = false, busy = false, epoch = 0, gallery;
@@ -156,7 +156,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       retry.hidden = !errors?.length;
       adState.settled = true;
       adState.enoughArtwork = hasCompleteProjectArtwork(projects);
-      if (!chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
+      if (projectGalleryAdConfig.enabled && !chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
         chooserAd = mountProjectManagerAd({
           dialog, pane: scroller, list, host: fixedAd.host, slot: fixedAd.slot,
           galleryState: adState, config: projectGalleryAdConfig,

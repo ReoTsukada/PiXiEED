@@ -35,7 +35,8 @@ export function getDrawDisplayAdLayout({ viewportWidth = 0, viewportHeight = 0,
   const usableWidth = visualViewport?.width ?? width;
   const usableHeight = visualViewport?.height ?? height;
   if (left + dock > usableWidth || bottom > usableHeight) return null;
-  const minLayersHeight = 112, inset = 18;
+  // Keep room for the layer controls and additional layer entries on smaller laptops.
+  const minLayersHeight = 300, inset = 18;
   for (const size of sizes) {
     const adWidth = Number(size?.width), adHeight = Number(size?.height);
     // 24px separation + 16px label + 8px gap keeps the creative 48px from controls.

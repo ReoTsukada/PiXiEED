@@ -14,5 +14,5 @@ export const drawDisplayAdConfig = Object.freeze({
 /** The mobile Draw anchor can be enabled independently of the desktop display lane. */
 export const drawMobileAnchorConfig = Object.freeze({
   ...drawDisplayAdConfig,
-  enabled: true,
+  enabled: false,
 });

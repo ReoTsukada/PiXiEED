@@ -4,6 +4,7 @@ import { drawMobileAnchorConfig } from '../data/draw-display-ad-config.mjs';
 // Explicit page ownership prevents accidental ads in editors, private pages or embedded tools.
 const placements = new Map([
   ['home', ['/', '/welcome/']], ['tools', ['/tools/']], ['info', ['/about/', '/guide/', '/events/', '/glossary/']],
+  ['learn', ['/learn/pixel-circle/', '/learn/pixel-art-blurry/', '/learn/mug-thickness/']],
   ['stores', ['/stores/']], ['store-detail', ['/stores/ecowashcafe-nakanoshima.html']],
   ['map-detail', ['/globe/']],
   ['camera-result', ['/pixel-camera.html']], ['draw-result', ['/draw/']],
@@ -12,7 +13,7 @@ const placements = new Map([
 ]);
 const mounted = new WeakSet();
 const loaders = new WeakMap();
-const flowPlacements = new Set(['home', 'tools', 'info', 'stores', 'store-detail']);
+const flowPlacements = new Set(['home', 'tools', 'info', 'learn', 'stores', 'store-detail']);
 
 // The chooser may own the first SDK request before Draw is mounted. Configure
 // its permitted mobile overlay at insertion time; never patch an executed SDK.
@@ -84,12 +85,29 @@ export function mountDisplayAds({ root = document, win = window, config = displa
   const cleanups = [];
   for (const node of root.querySelectorAll('[data-display-ad]')) {
     if (mounted.has(node)) continue;
+    if (node.dataset.displayAd === 'learn'
+        && !['https://pixieed.jp', 'https://www.pixieed.jp'].includes(win.location.origin)) continue;
     const resolved = resolveDisplayAd(config, node.dataset.displayAd, pathname);
     if (!resolved) { node.hidden = true; continue; }
     const inner = node.querySelector('.px-display-ad__inner');
     if (!inner) continue;
     // A full-screen result may omit this unit before any request when it cannot fit safely.
     if (!canMount(node)) continue;
+    let reportArticleStage;
+    if (node.dataset.displayAd === 'learn') {
+      const section = node.closest('main')?.querySelector('[data-learn-ad-break]');
+      const position = section && Math.random() < 0.5 ? 'section' : 'end';
+      if (position === 'section') section.before(node);
+      node.dataset.adPosition = position;
+      const analytics = import('./site-analytics.mjs?rev=20261007-safe-analytics-1').catch(() => null);
+      const reported = new Set();
+      reportArticleStage = stage => {
+        if (reported.has(stage)) return;
+        reported.add(stage);
+        void analytics.then(module => module?.trackSiteEvent('learn_ad_layout', { ad_position: position, ad_stage: stage }));
+      };
+      reportArticleStage('assigned');
+    }
     mounted.add(node);
     const unit = doc.createElement('ins');
     unit.className = 'adsbygoogle px-display-ad__unit';
@@ -109,8 +127,10 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     let statusObserver;
     let loader;
     let disposed = false;
+    let requestTimeout;
     function dispose() {
       disposed = true;
+      if (requestTimeout) win.clearTimeout(requestTimeout);
       requestObserver?.disconnect();
       sizeObserver?.disconnect();
       visibilityObserver?.disconnect();
@@ -144,6 +164,7 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     }
     function markEmpty() {
       if (['filled', 'unfill-optimized'].includes(unit.dataset.adStatus)) return;
+      if (requestTimeout) win.clearTimeout(requestTimeout);
       node.dataset.adState = 'unfilled';
       const bounds = node.getBoundingClientRect();
       if (bounds.bottom <= 0 || bounds.top >= win.innerHeight) { collapseEmpty(); return; }
@@ -166,11 +187,13 @@ export function mountDisplayAds({ root = document, win = window, config = displa
       sizeObserver?.disconnect();
       visibilityObserver?.disconnect();
       node.dataset.adState = 'requested';
+      reportArticleStage?.('requested');
       requestObserver?.disconnect();
       try {
         loader = getAdsenseLoader(doc, win, resolved.client);
         if (loader.failed) { markEmpty(); return; }
         loader.errors.add(markEmpty);
+        if (node.dataset.displayAd === 'learn') requestTimeout = win.setTimeout(markEmpty, 15000);
         (win.adsbygoogle = win.adsbygoogle || []).push({});
       }
       catch { markEmpty(); }
@@ -187,8 +210,9 @@ export function mountDisplayAds({ root = document, win = window, config = displa
       if (bounds.top < win.innerHeight + 240 && bounds.bottom > -240) request();
     }
     statusObserver = new win.MutationObserver(() => {
-      if (unit.dataset.adStatus === 'unfilled') markEmpty();
+      if (unit.dataset.adStatus === 'unfilled') { reportArticleStage?.('unfilled'); markEmpty(); }
       else if (['filled', 'unfill-optimized'].includes(unit.dataset.adStatus)) {
+        if (unit.dataset.adStatus === 'filled') reportArticleStage?.('filled');
         node.hidden = false;
         node.dataset.adState = 'filled'; dispose();
       }
