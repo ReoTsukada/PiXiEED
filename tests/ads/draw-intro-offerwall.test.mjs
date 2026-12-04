@@ -45,3 +45,10 @@ for (const path of ['/tools/start/draw/?workspace=0', intro + '?workspace=0', '/
 test('existing history state remains protected', () => {
   assert.equal(openEntry(intro, {projectWorkspaceSelection: true}).policy.allowIsolatedDrawIntro(), false);
 });
+
+test('Google’s official preview is confined to the independent introduction', () => {
+  const preview = '?fc=alwaysshow&fctype=monetization';
+  assert.equal(openEntry(intro + preview).policy.allowIsolatedDrawIntro(), true);
+  assert.equal(openEntry('/tools/start/draw/' + preview).policy.allowIsolatedDrawIntro(), false);
+  assert.equal(openEntry(intro + preview + '&pxd=private').policy.allowIsolatedDrawIntro(), false);
+});
