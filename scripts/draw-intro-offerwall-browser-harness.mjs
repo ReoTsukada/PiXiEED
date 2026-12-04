@@ -6,8 +6,9 @@ const origin = 'https://pixieed.jp';
 const intro = new URL('/draw/intro/', origin);
 const assets = new Map();
 for (const path of ['draw/intro/index.html', 'js/adsense-offerwall-policy.js',
-  'js/tool-offerwall-entry.mjs', 'data/site-config.js']) {
-  assets.set('/' + path, await readFile(path, 'utf8'));
+  'js/tool-offerwall-entry.mjs', 'data/site-config.js', 'css/site.css', 'css/tool-intro.css',
+  'assets/screenshots/previews/draw-pc-maou-480.webp', 'assets/screenshots/previews/draw-pc-maou-960.webp']) {
+  assets.set('/' + path, await readFile(path));
 }
 for (const browserType of [chromium, webkit]) {
   const browser = await browserType.launch();
@@ -30,12 +31,33 @@ for (const browserType of [chromium, webkit]) {
           }
           const body = assets.get(url.pathname === intro.pathname ? '/draw/intro/index.html' : url.pathname);
           if (!body) return route.abort();
-          return route.fulfill({ contentType:url.pathname.endsWith('/') ? 'text/html' : 'text/javascript', body });
+          const types = { css: 'text/css', webp: 'image/webp', js: 'text/javascript', mjs: 'text/javascript' };
+          const contentType = url.pathname === intro.pathname ? 'text/html' : types[url.pathname.split('.').at(-1)];
+          return route.fulfill({ contentType, body });
         });
         await page.goto(intro.href);
         assert.equal(requests, 1);
         assert.equal(await page.evaluate(() => window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()), true);
-        await page.getByRole('link', {name:'作業を始める'}).click();
+        const start = page.getByRole('link', {name:'作業を始める'});
+        assert(await start.isVisible());
+        const layout = await page.evaluate(() => {
+          const heading = document.querySelector('h1');
+          const startLink = document.querySelector('.tool-intro__start');
+          const example = document.querySelector('.draw-guide__example img');
+          const action = startLink.getBoundingClientRect();
+          return {
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            headingSize: parseFloat(getComputedStyle(heading).fontSize),
+            actionHeight: action.height,
+            actionBottom: action.bottom,
+            exampleLoaded: example.complete && example.naturalWidth > 0,
+          };
+        });
+        assert.equal(layout.overflow, false);
+        assert(layout.headingSize <= (width <= 412 ? 32 : 48));
+        assert(layout.actionHeight >= 44 && layout.actionBottom <= height);
+        assert.equal(layout.exampleLoaded, true);
+        await start.click();
         await page.waitForURL(origin + '/tools/start/draw/');
         await page.waitForTimeout(550);
         assert.equal(await page.locator('[data-mock-offerwall]').count(), 0);
