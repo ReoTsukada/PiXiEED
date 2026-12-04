@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { shouldChooseProjectOnEntry } from '../../js/tool-direct.mjs';
 import { createPxdProject } from '../../js/creation/pxd-codec.mjs';
 import { createMemoryPxdAdapter } from '../../js/creation/pxd-store.mjs';
