@@ -1,5 +1,7 @@
 import { createToolProjectStore } from './tool-project-store.mjs?rev=20261116-normal-release-2';
 import { mountProjectGallery, createProjectPanelAd } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectManagerAd } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
+import { projectGalleryAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
 
 /** Require real display-ready RGB previews so blank placeholder canvases do not count as publisher content. */
 export function hasCompleteProjectArtwork(projects) {
@@ -77,19 +79,23 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   fresh.id = 'project-start-new';
   fresh.textContent = '＋ 新規作成';
   actions.append(fresh);
-  dialog.append(header, createProjectPanelAd().frame, intro, search, status, count, retry, scroller, actions);
+  const fixedAd = createProjectPanelAd();
+  dialog.append(header, fixedAd.frame, intro, search, status, count, retry, scroller, actions);
   document.body.append(dialog);
 
   let disposed = false, busy = false, epoch = 0, gallery;
+  let chooserAd;
+  const adState = { settled: false, enoughArtwork: false, libraryVisible: true };
   const cssHref = '/css/project-workspace.css?rev=20261128-gallery-three-rows-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === cssHref);
   const ownsCss = !css;
   let cssPromise = null, cssFailed = false, cancelCss = null;
   const active = () => !disposed && !signal?.aborted;
-  function hide() { epoch++; if (dialog.open) dialog.close(); }
+  function hide() { epoch++; chooserAd?.dispose(); chooserAd = undefined; if (dialog.open) dialog.close(); }
   function setBusy(value) { busy = value; fresh.disabled = emptyCreate.disabled = search.disabled = value; gallery.refresh(); }
   async function choose(value) {
     if (!active() || !dialog.open || busy) return;
+    chooserAd?.retire('selection');
     setBusy(true);
     status.textContent = '作品を準備しています…';
     try { await onChoose(value); if (active()) hide(); }
@@ -101,7 +107,8 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     isLocked: () => busy,
     onSelection: ({ total, visible }) => { count.textContent = search.value ? `${visible} / ${total}作品` : `${total}作品`; }
   });
-  search.addEventListener('input', () => { gallery.filter(search.value); scroller.scrollTop = 0; });
+  search.addEventListener('focus', () => chooserAd?.retire('search'));
+  search.addEventListener('input', () => { chooserAd?.retire('search'); gallery.filter(search.value); scroller.scrollTop = 0; });
   fresh.addEventListener('click', () => void choose(null));
   emptyCreate.addEventListener('click', () => void choose(null));
   function cancelPicker() { if (!active()) return; hide(); onCancel(); }
@@ -135,6 +142,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   async function refresh() {
     if (!active() || !dialog.open) return;
     const version = ++epoch;
+    chooserAd?.retire('reload');
     retry.hidden = true;
     empty.hidden = true;
     list.setAttribute('aria-busy', 'true');
@@ -146,6 +154,15 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       empty.hidden = projects.length > 0 || Boolean(errors?.length);
       status.textContent = errors?.length ? '一部の作品を確認できませんでした。ほかの作品は開けます。' : projects.length ? '続ける作品を選んでください。' : '保存済みの作品はまだありません。新しい作品を始められます。';
       retry.hidden = !errors?.length;
+      adState.settled = true;
+      adState.enoughArtwork = hasCompleteProjectArtwork(projects);
+      if (!chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
+        chooserAd = mountProjectManagerAd({
+          dialog, pane: scroller, list, host: fixedAd.host, slot: fixedAd.slot,
+          galleryState: adState, config: projectGalleryAdConfig,
+          surface: 'chooser', placementKey: 'chooser:fixed'
+        });
+      }
     } catch (error) {
       if (!active() || !dialog.open || version !== epoch) return;
       status.textContent = '作品一覧を読み込めませんでした。保存内容は変更していません。もう一度お試しください。';
@@ -167,6 +184,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   function dispose() {
     if (disposed) return;
     disposed = true; epoch++;
+    chooserAd?.dispose(); chooserAd = undefined;
     signal?.removeEventListener('abort', dispose);
     cancelCss?.();
     gallery.dispose();
