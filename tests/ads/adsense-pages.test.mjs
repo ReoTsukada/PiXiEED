@@ -15,6 +15,7 @@ export const RESULT_PAGES = [
   'play/spot-difference/index.html', 'play/hidden-object/index.html'
 ];
 export const WORKSPACE_PAGES = ['pixel-camera.html', 'globe-prototype.html', 'pixiee-lens/index.html', 'globe/index.html'];
+const DRAW_INTRO_OFFERWALL_PAGE = 'draw/intro/index.html';
 const OFFERWALL_PAGE = 'output/work/index.html';
 const COMPATIBILITY_PAGES = ['PiXiEEDraw/index.html', 'pixiedraw/index.html', 'pixiedraw2/index.html', 'studio/index.html'];
 // Reference guides never load an ad provider; the conversion landing keeps its existing placement.
@@ -82,13 +83,13 @@ test('source HTML inventory has explicit loader decisions before route-scoped bu
     }
     return found;
   }
-  const established = [...new Set([...MANUAL_PAGES, ...BUILD_AD_PAGES, ...RESULT_PAGES, ...WORKSPACE_PAGES, ...EXCLUDED_PAGES, OFFERWALL_PAGE])];
+  const established = [...new Set([...MANUAL_PAGES, ...BUILD_AD_PAGES, ...RESULT_PAGES, ...WORKSPACE_PAGES, ...EXCLUDED_PAGES, DRAW_INTRO_OFFERWALL_PAGE, OFFERWALL_PAGE])];
   const categorized = [...new Set([...established, ...SOURCE_AUTO_AD_PAGES])];
   const expected = [...new Set([...categorized, ...COMPATIBILITY_PAGES, ...EVENT_NO_AD_PAGES, ...REFERENCE_NO_AD_PAGES, ...ISOLATED_TEST_PAGES])].sort();
   assert.deepEqual((await entries()).sort(), expected, 'new pages must opt into manual/result loading or explicit no-loader coverage');
-  assert.equal(established.length, 53);
-  assert.equal(categorized.length, 54);
-  assert.equal(expected.length, 54 + COMPATIBILITY_PAGES.length + EVENT_NO_AD_PAGES.length + REFERENCE_NO_AD_PAGES.length + ISOLATED_TEST_PAGES.length);
+  assert.equal(established.length, 54);
+  assert.equal(categorized.length, 55);
+  assert.equal(expected.length, 55 + COMPATIBILITY_PAGES.length + EVENT_NO_AD_PAGES.length + REFERENCE_NO_AD_PAGES.length + ISOLATED_TEST_PAGES.length);
   for (const path of SOURCE_AUTO_AD_PAGES) {
     const source = await html(path);
     assert.doesNotMatch(source, /adsbygoogle|adsense-auto|display-ads|data-display-ad/, `${path}: source has no manual provider or slot`);
