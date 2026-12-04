@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { isExplicitNewDraw } from '../../js/tool-direct.mjs';
 
 const policy = readFileSync(new URL('../../js/adsense-offerwall-policy.js', import.meta.url), 'utf8');
 function openEntry(path, historyState = null) {
@@ -51,4 +52,16 @@ test('Google’s official preview is confined to the independent introduction', 
   assert.equal(openEntry(intro + preview).policy.allowIsolatedDrawIntro(), true);
   assert.equal(openEntry('/tools/start/draw/' + preview).policy.allowIsolatedDrawIntro(), false);
   assert.equal(openEntry(intro + preview + '&pxd=private').policy.allowIsolatedDrawIntro(), false);
+});
+
+test('only the dedicated new-work destination skips the saved-work chooser', () => {
+  const fresh = new URL('https://pixieed.jp/tools/start/draw/?workspace=1&new=1');
+  assert.equal(isExplicitNewDraw(fresh, null, 'draw', true), true);
+  assert.deepEqual(openEntry(fresh.pathname + fresh.search).suppressed(), [1, 2]);
+  assert.equal(isExplicitNewDraw(fresh, { projectWorkspaceSelection: true }, 'draw', true), false);
+  assert.equal(isExplicitNewDraw(fresh, null, 'camera', true), false);
+  assert.equal(isExplicitNewDraw(fresh, null, 'draw', false), false);
+  for (const suffix of ['&pxd=saved', '&new=1', '#restore']) {
+    assert.equal(isExplicitNewDraw(new URL(fresh.href + suffix), null, 'draw', true), false);
+  }
 });

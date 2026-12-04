@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
 import { chromium, webkit } from 'playwright';
 
 const origin = 'https://pixieed.jp';
@@ -58,12 +59,38 @@ for (const browserType of [chromium, webkit]) {
         assert(layout.actionHeight >= 44 && layout.actionBottom <= height);
         assert.equal(layout.exampleLoaded, true);
         await start.click();
-        await page.waitForURL(origin + '/tools/start/draw/');
+        await page.waitForURL(origin + '/tools/start/draw/?workspace=1&new=1');
         await page.waitForTimeout(550);
         assert.equal(await page.locator('[data-mock-offerwall]').count(), 0);
         assert.equal(requests, 1);
         await page.close();
       }
+    }
+    const build = process.argv[2];
+    if (build) {
+      const root = resolve(build);
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      const media = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+        '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+      await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        const file = resolve(root, '.' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
+        if (!file.startsWith(root + sep)) return route.abort();
+        try {
+          return await route.fulfill({ contentType: media[extname(file)] || 'application/octet-stream', body: await readFile(file) });
+        } catch {
+          return route.fulfill({ status: 404, body: 'Missing build file' });
+        }
+      });
+      await page.goto(origin + '/tools/start/draw/');
+      await page.locator('#project-start-picker').waitFor({ state: 'visible' });
+      await page.goto(intro.href);
+      await page.getByRole('link', { name: '作業を始める' }).click();
+      await page.waitForFunction(() => window.__PIXIEED_CREATION_HOST__?.runtime);
+      assert.equal(await page.locator('#project-start-picker').isVisible(), false);
+      assert.equal(await page.evaluate(() => window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()), false);
+      await page.close();
     }
     console.log(browserType.name() + ': 27 isolated introduction cases passed');
   } finally { await browser.close(); }
