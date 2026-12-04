@@ -287,10 +287,12 @@ test('reopening a picker document cannot mount or request a second unit', () => 
   assert.equal(second, first); assert.equal(f.loaderCalls, 1); assert.equal(f.pushes, 1);
 });
 
-test('picker reserves the shared first-party slot independently of gallery contents', async () => {
+test('picker reserves one fixed slot and requests ads only after artwork is ready', async () => {
   const source = await readFile(new URL('../../js/creation/project-start-picker.mjs', import.meta.url), 'utf8');
-  assert.ok(source.includes('dialog.append(header, createProjectPanelAd().frame, intro'));
-  assert.doesNotMatch(source, /projectGalleryAdPositions|adsbygoogle|mountProjectManagerAd/);
+  assert.ok(source.includes('dialog.append(header, fixedAd.frame, intro'));
+  assert.doesNotMatch(source, /projectGalleryAdPositions|adsbygoogle/);
+  assert.ok(source.includes('adState.enoughArtwork = hasCompleteProjectArtwork(projects)'));
+  assert.ok(source.includes("surface: 'chooser', placementKey: 'chooser:fixed'"));
 });
 
 test('an ineligible first mount permanently locks this document against later navigation-based remounts', () => {
