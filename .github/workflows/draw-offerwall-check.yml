@@ -22,3 +22,5 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
       - run: npx --no-install playwright install --with-deps chromium webkit
       - run: node scripts/draw-intro-offerwall-browser-harness.mjs
+      - run: npm run build -- --output "$RUNNER_TEMP/offerwall-site"
+      - run: test -s "$RUNNER_TEMP/offerwall-site/draw/intro/index.html"
