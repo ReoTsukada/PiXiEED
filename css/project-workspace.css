@@ -469,3 +469,8 @@ body[data-creation-mode="draw"] :is(.project-sheet__heading, .project-delete-dia
 .project-panel-ad:has(> .project-manager-ad:is([data-ad-state="requested"],[data-ad-state="filled"])) .project-panel-ad__fallback {
   visibility: hidden;
 }
+
+/* Only label the fixed slot as an ad once AdSense returns a creative. */
+.project-panel-ad > .project-manager-ad:not([data-ad-state="filled"]) > .project-manager-ad__label {
+  visibility: hidden;
+}
