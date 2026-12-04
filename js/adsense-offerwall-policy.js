@@ -101,7 +101,8 @@
   let isolatedDrawIntro = false;
   const safeDrawIntro = () => window.location.origin === 'https://pixieed.jp'
     && window.location.pathname === '/draw/intro/'
-    && !window.location.search && !window.location.hash
+    && (!window.location.search || window.location.search === '?fc=alwaysshow&fctype=monetization')
+    && !window.location.hash
     && !window.history?.state;
   const isEligible = () => {
     if (isolatedDrawIntro) return !retired && safeDrawIntro();
