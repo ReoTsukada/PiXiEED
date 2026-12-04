@@ -371,6 +371,11 @@ export function installDirectToolShell({ section, mode, search }) {
           onCancel: () => hide(true),
           onChoose: async selection => {
             if (!open || disposed || entryChosen) return;
+            if (selection === null && mode === 'draw' && window.top === window.self
+                && location.origin === 'https://pixieed.jp') {
+              location.assign('/draw/intro/');
+              return;
+            }
             entryChosen = true;
             const url = new URL(location.href), state = { ...history.state };
             for (const key of PROJECT_ROUTE_KEYS) { search.delete(key); url.searchParams.delete(key); }
