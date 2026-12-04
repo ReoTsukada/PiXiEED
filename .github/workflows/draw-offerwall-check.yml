@@ -5,6 +5,7 @@ on:
       - 'draw/intro/**'
       - 'js/adsense-offerwall-policy.js'
       - 'js/tool-offerwall-entry.mjs'
+      - 'js/tool-direct.mjs'
       - 'scripts/draw-intro-offerwall-browser-harness.mjs'
       - '.github/workflows/draw-offerwall-check.yml'
 permissions:
@@ -21,6 +22,5 @@ jobs:
       - run: node --test tests/ads/draw-intro-offerwall.test.mjs
       - run: npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
       - run: npx --no-install playwright install --with-deps chromium webkit
-      - run: node scripts/draw-intro-offerwall-browser-harness.mjs
       - run: npm run build -- --output "$RUNNER_TEMP/offerwall-site"
-      - run: test -s "$RUNNER_TEMP/offerwall-site/draw/intro/index.html"
+      - run: node scripts/draw-intro-offerwall-browser-harness.mjs "$RUNNER_TEMP/offerwall-site"
