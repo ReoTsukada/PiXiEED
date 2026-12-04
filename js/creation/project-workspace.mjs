@@ -366,7 +366,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   search.addEventListener('input', () => { gallery.filter(search.value); dialog.scrollTop = 0; });
   importSearch.addEventListener('input', () => { importGallery.filter(importSearch.value); dialog.scrollTop = 0; });
   function selectPane(name) {
-    if (dialog.open) retireManagerAd('pane-change');
+    if (dialog.open && name !== 'library') closeManagerAd();
     for (const [key, tab, pane] of panes) {
       const active = key === name; pane.hidden = !active; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
     }
@@ -392,6 +392,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   const retireBeforeManagerControl = event => {
     const control = event.target?.closest?.('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])');
     if (control?.classList.contains('project-gallery__tile') && (event.type === 'pointerdown' || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab'].includes(event.key))) return;
+    if (control?.matches('[role="tab"]')) return;
     if (control && dialog.contains(control) && !control.closest('.project-manager-ad')) retireManagerAd('interaction');
   };
   dialog.addEventListener('pointerdown', retireBeforeManagerControl, { capture: true, signal: lifecycle.signal });
@@ -405,8 +406,9 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       if (!dialog.open || libraryPane.hidden) return;
       try { managerAd = mountProjectManagerAd({ doc: document, win: window, dialog, pane: libraryPane, list,
         host: fixedAd.host, slot: fixedAd.slot, placementKey: 'manager:fixed',
-        galleryState: managerAdState, config: projectManagerAdConfig }); }
-      catch { managerAd?.dispose(); gallery.clearBreaks(); }
+        galleryState: managerAdState, config: projectManagerAdConfig });
+        if (!managerAd.mounted) managerAdPrepared = false;
+      } catch { managerAd?.dispose(); managerAdPrepared = false; }
     });
   }
   dialog.addEventListener('cancel', (event) => { if (locked || gallery.selecting) { event.preventDefault(); if (!locked) gallery.setSelection(false); } });
@@ -451,6 +453,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
     managerAdState.dirty = session.dirty && editedSinceOpen; managerAdState.hasErrors ||= failed || Boolean(operationError);
     managerAdState.libraryVisible = !libraryPane.hidden; managerAdState.importing = !importSection.hidden;
     managerAd?.update();
+    if (managerAdState.settled && managerAdState.enoughArtwork && !managerAdState.busy && !managerAdState.hasErrors) prepareManagerAd();
     dialog.dataset.startup = String(initialSelectionPending);
     title.textContent = initialRestoreError ? '前回の作品を開けませんでした' : initialSelectionPending ? '作品を選ぶ' : '作品を管理';
     recoveryDescription.hidden = !initialRestoreError;
