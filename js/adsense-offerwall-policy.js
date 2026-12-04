@@ -100,8 +100,8 @@
   // navigates to a different document before any editor code is imported.
   let isolatedDrawIntro = false;
   const safeDrawIntro = () => window.location.origin === 'https://pixieed.jp'
-    && window.location.pathname === '/tools/start/draw/'
-    && window.location.search === '?workspace=0' && !window.location.hash
+    && window.location.pathname === '/draw/intro/'
+    && !window.location.search && !window.location.hash
     && !window.history?.state;
   const isEligible = () => {
     if (isolatedDrawIntro) return !retired && safeDrawIntro();
