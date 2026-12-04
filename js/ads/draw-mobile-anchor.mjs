@@ -86,7 +86,7 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
   };
   if (preview === 'off' || !eligible() || doc[ATTEMPT]) return () => {};
   try { Object.defineProperty(doc, ATTEMPT, { value: true }); } catch { return () => {}; }
-  const state = { disposed: false, started: false, terminal: false, waitingForDialog: false, idle: 0, timer: 0,
+  const state = { disposed: false, started: false, terminal: false, idle: 0, timer: 0,
     stub: null, cleanups: [], cleanup: null };
   const outcome = value => { try { onOutcome(value); } catch {} };
   const removeIdle = () => {
@@ -133,29 +133,11 @@ export function mountDrawMobileAnchor({ doc = globalThis.document, win = globalT
     state.idle = typeof win.requestIdleCallback === 'function'
       ? win.requestIdleCallback(load, { timeout: 1800 }) : win.setTimeout(load, 250);
   };
-  const waitForDialogClose = () => {
-    if (state.waitingForDialog || state.disposed || state.terminal) return;
-    state.waitingForDialog = true;
-    let observer;
-    const resume = () => {
-      if (state.disposed || state.terminal || doc.querySelector?.('dialog[open]')) return;
-      state.waitingForDialog = false;
-      observer?.disconnect();
-      scheduleLoad();
-    };
-    if (typeof win.MutationObserver === 'function') {
-      observer = new win.MutationObserver(resume);
-      observer.observe(doc.documentElement || doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
-      state.cleanups.push(() => observer.disconnect());
-    } else {
-      state.cleanups.push(listen(doc, 'close', resume, true));
-    }
-  };
   const load = () => {
     state.idle = 0;
     if (state.disposed || state.started || state.terminal) return;
     if (!eligible()) { finish('context-changed'); return; }
-    if (doc.querySelector?.('dialog[open]')) { waitForDialogClose(); return; }
+    if (doc.querySelector?.('dialog[open]')) { finish('context-changed'); return; }
     state.started = true;
     if (preview) {
       if (['unfilled', 'blocked'].includes(preview)) finish(preview);
