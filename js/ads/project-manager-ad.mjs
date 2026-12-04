@@ -159,8 +159,8 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
   function markStatus() {
     if (retired || !ins) return;
     const status = ins.dataset.adStatus;
-    if (['filled', 'unfill-optimized'].includes(status)) { settleRequest(); host.dataset.adState = 'filled'; host.style.visibility = ''; }
-    else if (status === 'unfilled') { settleRequest(); host.dataset.adState = 'unfilled'; host.style.visibility = 'hidden'; }
+    if (status === 'filled') { settleRequest(); host.dataset.adState = 'filled'; host.style.visibility = ''; }
+    else if (status === 'unfilled' || status === 'unfill-optimized') retire(status);
   }
   function pushUnit() {
     if (retired || requested || !sdkReady || !geometrySafe()) return;
