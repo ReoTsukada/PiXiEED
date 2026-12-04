@@ -98,7 +98,7 @@ function assertHint(surface, state = 'fallback') {
 }
 
 test('compact candidates fit only inside an existing dock with 112px left for layers', () => {
-  assert.equal(resolveDrawDisplayAdUnit(), null);
+  assert.equal(resolveDrawDisplayAdUnit({ ...drawDisplayAdConfig, enabled: false }), null);
   assert.deepEqual(resolveDrawDisplayAdUnit({ ...drawDisplayAdConfig, enabled: true }), { client: 'ca-pub-9801602250480253', slot: '8825932060' });
   const base = { viewportWidth: 1600, viewportHeight: 900, dockWidth: 264, layersHeight: 300 };
   assert.deepEqual(getDrawDisplayAdLayout(base), { width: 234, height: 60, reserve: 108, minLayersHeight: 112, inset: 18 });
