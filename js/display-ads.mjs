@@ -93,6 +93,21 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     if (!inner) continue;
     // A full-screen result may omit this unit before any request when it cannot fit safely.
     if (!canMount(node)) continue;
+    let reportArticleStage;
+    if (node.dataset.displayAd === 'learn') {
+      const section = node.closest('main')?.querySelector('[data-learn-ad-break]');
+      const position = section && Math.random() < 0.5 ? 'section' : 'end';
+      if (position === 'section') section.before(node);
+      node.dataset.adPosition = position;
+      const analytics = import('./site-analytics.mjs?rev=20261007-safe-analytics-1').catch(() => null);
+      const reported = new Set();
+      reportArticleStage = stage => {
+        if (reported.has(stage)) return;
+        reported.add(stage);
+        void analytics.then(module => module?.trackSiteEvent('learn_ad_layout', { ad_position: position, ad_stage: stage }));
+      };
+      reportArticleStage('assigned');
+    }
     mounted.add(node);
     const unit = doc.createElement('ins');
     unit.className = 'adsbygoogle px-display-ad__unit';
@@ -172,6 +187,7 @@ export function mountDisplayAds({ root = document, win = window, config = displa
       sizeObserver?.disconnect();
       visibilityObserver?.disconnect();
       node.dataset.adState = 'requested';
+      reportArticleStage?.('requested');
       requestObserver?.disconnect();
       try {
         loader = getAdsenseLoader(doc, win, resolved.client);
@@ -194,8 +210,9 @@ export function mountDisplayAds({ root = document, win = window, config = displa
       if (bounds.top < win.innerHeight + 240 && bounds.bottom > -240) request();
     }
     statusObserver = new win.MutationObserver(() => {
-      if (unit.dataset.adStatus === 'unfilled') markEmpty();
+      if (unit.dataset.adStatus === 'unfilled') { reportArticleStage?.('unfilled'); markEmpty(); }
       else if (['filled', 'unfill-optimized'].includes(unit.dataset.adStatus)) {
+        if (unit.dataset.adStatus === 'filled') reportArticleStage?.('filled');
         node.hidden = false;
         node.dataset.adState = 'filled'; dispose();
       }
