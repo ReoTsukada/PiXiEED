@@ -58,7 +58,7 @@ for (const browserType of [chromium, webkit]) {
         assert(layout.actionHeight >= 44 && layout.actionBottom <= height);
         assert.equal(layout.exampleLoaded, true);
         await start.click();
-        await page.waitForURL(origin + '/tools/start/draw/');
+        await page.waitForURL(origin + '/tools/start/draw/?workspace=1&new=1');
         await page.waitForTimeout(550);
         assert.equal(await page.locator('[data-mock-offerwall]').count(), 0);
         assert.equal(requests, 1);
