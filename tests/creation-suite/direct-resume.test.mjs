@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { shouldChooseProjectOnEntry } from '../../js/tool-direct.mjs';
 import { createPxdProject } from '../../js/creation/pxd-codec.mjs';
 import { createMemoryPxdAdapter } from '../../js/creation/pxd-store.mjs';
 import { createToolProjectStore } from '../../js/creation/tool-project-store.mjs';
@@ -12,13 +13,8 @@ const directKey = 'pixieed:pxd:last:direct-workspace:v1';
 const creationKey = 'pixieed:pxd:last:creation';
 const drawKey = 'pixieed:pxd:last:draw';
 const source = readFileSync(new URL('../../js/tool-direct.mjs', import.meta.url), 'utf8');
-const policyStart = source.indexOf('export function shouldChooseProjectOnEntry(');
-const policyEnd = source.indexOf('\nconst attributes', policyStart);
-assert.ok(policyStart >= 0 && policyEnd > policyStart);
 function choose(search = '', historyState = null, mode) {
-  return runInNewContext(`${source.slice(policyStart, policyEnd).replace('export ', '')}\nshouldChooseProjectOnEntry(search, historyState, mode);`, {
-    search: new URLSearchParams(search), historyState, mode
-  });
+  return shouldChooseProjectOnEntry(new URLSearchParams(search), historyState, mode);
 }
 
 test('ordinary entry always chooses a project and never reads remembered pointers', () => {
