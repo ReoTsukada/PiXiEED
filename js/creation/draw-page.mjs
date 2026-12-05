@@ -2763,7 +2763,7 @@ const drawProjectOptions = {
     for (const hook of projectHooks) if (hook.prepareOpen) project = await hook.prepareOpen(project);
     // Legacy song-only PXD requires its explicit pixel reconstruction before opening.
     if (project.entries.some(entry => entry.path === 'audio/state.json') && (!pxdImageRoles(project).length || readPxdAudioLink(project)?.legacyEditorRole)) {
-      const { prepareSharedMusicProject } = await import('./draw-music.mjs?rev=20261118-draw-button-label-1');
+      const { prepareSharedMusicProject } = await import('./draw-music.mjs?rev=20261205-smart-camera-audio-ui-1');
       project = await prepareSharedMusicProject(project);
     }
     const opened = async () => {
