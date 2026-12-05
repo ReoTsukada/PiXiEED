@@ -64,7 +64,7 @@ const targets = new Map([
   ['social/app.mjs', 'rev=20261108-sns-loading-1'],
   ['ordinary-ad-entry.mjs', 'rev=20261128-growing-catalog-1'],
   ['information-auto-ads.mjs', 'rev=20261024-side-ad-layout-1'],
-  ['display-ads.mjs', 'rev=20261118-draw-display-ad-1'],
+  ['display-ads.mjs', 'rev=20261205-display-ad-boundary-1'],
   ['tool-header-controls.mjs', 'rev=20261018-direct-runtime-1&nav=20261016-tool-operations-1'],
   ['draw-core.mjs', 'rev=20261011-tool-size-1'],
   ['drawing-tool-icons.mjs', 'rev=20261004-canvas-settings-1'],
@@ -268,7 +268,7 @@ function normalize(source, file) {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!sharedAdLoaderTargets.has(target)) return whole;
-    const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=20261118-draw-display-ad-1') : query + (query ? '&' : '?') + 'rev=20261118-draw-display-ad-1';
+    const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=20261205-display-ad-boundary-1') : query + (query ? '&' : '?') + 'rev=20261205-display-ad-boundary-1';
     return `${quote}${path}${next}${quote}`;
   });
   // Keep the Draw caption helper and its bounded importer/style closure on
@@ -279,6 +279,14 @@ function normalize(source, file) {
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!drawButtonLabelTargets.has(target)) return whole;
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=20261118-draw-button-label-1') : query + (query ? '&' : '?') + 'rev=20261118-draw-button-label-1';
+    return `${quote}${path}${next}${quote}`;
+  });
+  // The result view now owns its own revision while retaining lazy shared ads.
+  changed = changed.replace(/(["'`])([^"'`\s<>]+?\.mjs)(\?[^"'`\s<>]*)?\1/g, (whole, quote, path, query = '') => {
+    if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
+    const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
+    if (target !== 'js/tool-result-view.mjs') return whole;
+    const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=20261205-result-screen-ads-1') : query + (query ? '&' : '?') + 'rev=20261205-result-screen-ads-1';
     return `${quote}${path}${next}${quote}`;
   });
   // Keep this tool-panel release's existing versioned references coherent.

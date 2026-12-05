@@ -45,6 +45,7 @@ jobs:
       - name: Verify creation controls and saved-work entry
         env:
           PIXIEED_PLAYWRIGHT_MODULE: /tmp/pixieed-browser/node_modules/playwright/index.mjs
+          PIXIEED_CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           PIXIEED_BROWSER_BASE_URL: http://127.0.0.1:4189
           PIXIEED_CONTROLS_OUTPUT: /tmp/pixieed-creation-browser/controls
           PIXIEED_DRAW_ENTRY_OUTPUT: /tmp/pixieed-creation-browser/entry
@@ -58,6 +59,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           node --input-type=module -e "for (let i = 0; i < 30; i++) { try { if ((await fetch('http://127.0.0.1:4189/draw/')).ok) process.exit(0); } catch {} await new Promise(r => setTimeout(r, 200)); } process.exit(1);"
           status=0
+          node scripts/tool-results-browser-harness.mjs || status=1
           node scripts/creation-controls-browser-harness.mjs || status=1
           node scripts/draw-touch-browser-harness.mjs || status=1
           node scripts/draw-touch-lifecycle-browser-harness.mjs || status=1

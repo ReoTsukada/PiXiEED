@@ -29,17 +29,18 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // Desktop ads add two modules/three edges; mobile anchor adds one controller/two edges.
   // The shared SDK loader reuses the same Draw config across the external boundary.
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
+  // Result screens load the shared AdSense mount only after a safe result opens.
   assert.equal(plan.runtimeGraph.modules.size, 127);
   assert.equal(plan.runtimeGraph.edges.length, 257);
-  assert.equal(plan.dynamicRoots.length, 25);
+  assert.equal(plan.dynamicRoots.length, 26);
   assert.equal(plan.dynamicGraph.modules.size, 125);
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261118-draw-button-label-1'), 'Live-session UI is loaded only on demand.');
   assert.equal(plan.externalUrls.size, 72);
   assert.equal(plan.internalizedUrls.length, 55);
-  const resultView = '/js/tool-result-view.mjs?rev=20261118-draw-display-ad-1';
+  const resultView = '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';
   assert(plan.runtimeGraph.modules.has(resultView));
-  assert(!plan.runtimeGraph.edges.some(edge => edge.from === resultView && /site-config|display-ad/.test(edge.to)));
-  assert(!plan.dynamicRoots.some(edge => edge.from === resultView && /display-ad/.test(edge.url)));
+  assert(!plan.runtimeGraph.edges.some(edge => edge.from === resultView && /display-ads\.mjs/.test(edge.to)));
+  assert(plan.dynamicRoots.some(edge => edge.from === resultView && /display-ads\.mjs/.test(edge.url)));
   const files = [...plan.runtimeGraph.modules.values()].map(module => module.file);
   const buttonContentUrl = '/js/creation/draw-button-content.mjs?rev=20261118-draw-button-label-1';
   assert.deepEqual([...plan.runtimeGraph.modules.values()].filter(module => module.file === 'js/creation/draw-button-content.mjs').map(module => module.url), [buttonContentUrl]);

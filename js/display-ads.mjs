@@ -96,7 +96,8 @@ export function mountDisplayAds({ root = document, win = window, config = displa
     unit.style.display = 'block';
     unit.dataset.adClient = resolved.client;
     unit.dataset.adSlot = resolved.slot;
-    unit.dataset.fullWidthResponsive = 'false';
+    unit.dataset.adFormat = node.dataset.adFormat || 'auto';
+    unit.dataset.fullWidthResponsive = 'true';
     inner.append(unit);
     node.dataset.adState = 'ready';
     node.hidden = false;
@@ -218,4 +219,7 @@ export function mountDisplayAds({ root = document, win = window, config = displa
   return () => { for (const dispose of cleanups) dispose(); };
 }
 
-if (typeof document !== 'undefined' && typeof window !== 'undefined') mountDisplayAds();
+// Static content pages opt in through their HTML entry script. Importing this
+// module for a guarded, late result placement must never mount every page slot.
+if (typeof document !== 'undefined' && typeof window !== 'undefined'
+    && document.querySelector('script[data-display-ads-autostart]')) mountDisplayAds();

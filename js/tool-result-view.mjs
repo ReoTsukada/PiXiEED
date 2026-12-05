@@ -1,11 +1,26 @@
 const views = new WeakMap();
 const keys = new Set(['camera-result', 'draw-result', 'audio-result', 'jigsaw-result', 'spot-result', 'find-result']);
+const safeResultSearch = new Map([
+  ['camera-result', [{ from: 'globe' }, { social: '1' }]],
+  ['draw-result', [{ workspace: '1', runtime: 'direct', mode: 'draw' }]],
+  ['audio-result', [{ workspace: '1', runtime: 'direct', mode: 'audio' }]],
+]);
+export function resultAdUrlIsSafe(key, location) {
+  if (location.hash) return false;
+  const search = new URLSearchParams(location.search);
+  if (!search.size) return true;
+  return (safeResultSearch.get(key) || []).some((expected) => {
+    const entries = Object.entries(expected);
+    return search.size === entries.length && entries.every(([name, value]) =>
+      search.getAll(name).length === 1 && search.get(name) === value);
+  });
+}
 /** A normal results page inside the tool, never an advertising overlay or a save gate. */
 export function createToolResultView({ key, main, returnLabel = '戻る', returnHref, beforeShow, onClose, onReturn } = {}) {
   if (!keys.has(key) || !main?.ownerDocument) return { show: () => false, close() {}, dispose() {} };
   if (views.has(main)) return views.get(main);
   const doc = main.ownerDocument; const win = doc.defaultView;
-  let section, inner, contentNode, headingNode, actionGroupNode, titleNode, detailNode, previewBox, canvas, media, actionsNode, returnButton;
+  let section, inner, contentNode, headingNode, actionGroupNode, titleNode, detailNode, previewBox, canvas, media, actionsNode, returnButton, adHost;
   let opened = false, disposed = false, previousFocus, previousScroll = 0, controlsPlacement, suspended = [];
   let navButton, navState;
 
@@ -33,6 +48,11 @@ export function createToolResultView({ key, main, returnLabel = '戻る', return
     media = element('img', 'px-tool-result__preview'); media.hidden = true;
     media.alt = '撮影したGIFの確認画像'; previewBox.append(media);
     actionsNode = element('div', 'px-tool-result__actions');
+    adHost = element('aside', 'px-display-ad px-display-ad--interactive-clearance px-tool-result__ad');
+    adHost.setAttribute('aria-label', '広告');
+    adHost.dataset.displayAd = key;
+    adHost.hidden = true;
+    adHost.innerHTML = '<div class="px-display-ad__inner"><span class="px-display-ad__label">広告</span></div>';
     returnButton = element(returnHref ? 'a' : 'button', 'px-tool-result__return', returnLabel);
     if (returnHref) returnButton.href = returnHref; else returnButton.type = 'button';
     returnButton.addEventListener('click', event => {
@@ -41,7 +61,7 @@ export function createToolResultView({ key, main, returnLabel = '戻る', return
     });
     headingNode.append(titleNode, detailNode);
     actionGroupNode.append(actionsNode, returnButton);
-    contentNode.append(headingNode, previewBox, actionGroupNode);
+    contentNode.append(headingNode, previewBox, actionGroupNode, adHost);
     inner.append(contentNode); section.append(inner); main.append(section);
   }
   function restoreControls() {
@@ -143,6 +163,24 @@ export function createToolResultView({ key, main, returnLabel = '戻る', return
     section.hidden = false;
     win.scrollTo({ top: 0, behavior: 'instant' }); titleNode.focus({ preventScroll: true });
     updateNavClearance();
+    // Request a standard display unit only on a completed result screen, with
+    // enough room for a clear separation from the result controls. This shared
+    // view is never opened during camera capture, editing, recording, or play.
+    const canShowResultAd = () => opened
+      && doc.body.dataset.toolResultOpen === key
+      && doc.visibilityState === 'visible'
+      && !doc.fullscreenElement
+      && resultAdUrlIsSafe(key, win.location)
+      && Number(win.innerWidth) >= 360
+      && Number(win.innerHeight) >= 700;
+    if (canShowResultAd()) {
+      // Keep the shared ad code out of the editing/camera/audio startup path.
+      // It is imported only after a safe result has actually opened.
+      import('./display-ads.mjs?rev=20261205-display-ad-boundary-1').then(({ mountDisplayAds }) => {
+        if (canShowResultAd() && adHost?.isConnected)
+          mountDisplayAds({ root: section, win, canMount: canShowResultAd });
+      }).catch(() => {});
+    }
     return true;
   }
   function close({ focus = true, notify = true } = {}) {

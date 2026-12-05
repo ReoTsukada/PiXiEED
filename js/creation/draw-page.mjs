@@ -26,7 +26,7 @@ import { evaluateSharedCanvasPolicy } from './shared-canvas-policy.mjs?rev=20261
 import { countSharedImageColors, prepareSharedCanvasImage } from './shared-image.mjs?rev=20261116-normal-release-2';
 import { enlargedPng, saveFile } from '../pixel-export.mjs?rev=20261111-output-offerwall-1';
 import { createDrawTimelapse, selectDrawTimelapseFrames } from './draw-timelapse.mjs?rev=20261116-normal-release-2';
-import { createToolResultView } from '../tool-result-view.mjs?rev=20261118-draw-display-ad-1';
+import { createToolResultView } from '../tool-result-view.mjs?rev=20261205-result-screen-ads-1';
 import { mountCreationEditorUi } from './editor-ui.mjs?rev=20261018-direct-runtime-2';
 import { wheelZoomFactor } from './viewport-wheel.mjs';
 import { applyDrawingToolIcons, createDrawingToolIcon } from './drawing-tool-icons.mjs?rev=20261004-canvas-settings-1';
