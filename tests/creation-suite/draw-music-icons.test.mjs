@@ -66,6 +66,21 @@ test('sample picker explains the selected sound and gives audition and apply vis
   assert.match(modeCss, /\.draw-music-sample-info \{[^}]*line-height:1\.45/);
 });
 
+test('sample panel opener matches the editor toolbar button box and centers its icon', () => {
+  const opener = modeCss.match(/body\.creation-suite\[data-creation-mode="audio"\] #creation-music-samples-open\s*\{([^}]+)\}/)?.[1];
+  assert.ok(opener, 'scope the sample opener to the active Audio toolbar');
+  assert.match(opener, /box-sizing:border-box/);
+  assert.match(opener, /display:grid; place-items:center/);
+  assert.match(opener, /flex:0 0 44px/);
+  assert.match(opener, /width:44px !important; min-width:44px !important/);
+  assert.match(opener, /height:44px !important; min-height:44px !important/);
+  assert.match(opener, /background:#151e25 !important/);
+  const icon = modeCss.match(/body\.creation-suite\[data-creation-mode="audio"\] #creation-music-samples-open img\s*\{([^}]+)\}/)?.[1];
+  assert.ok(icon);
+  assert.match(icon, /width:22px; height:22px/);
+  assert.match(icon, /filter:brightness\(0\) invert\(1\)/);
+});
+
 test('music control fixes invalidate the retained editor stylesheet URL', () => {
   const revision = '20261118-draw-text-contrast-1';
   assert.equal(JSON.parse(read('tests/runtime-cache-revisions.json'))['css/draw-tool-picker.css'], revision);

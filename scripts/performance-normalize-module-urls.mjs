@@ -298,15 +298,6 @@ function normalize(source, file) {
     const revision = target === 'css/draw-tool-picker.css' ? '20261118-draw-text-contrast-1' : '20261118-draw-tool-panel-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
-  // Camera result actions and the music sample chooser share this focused UI
-  // release. Keep its lazy module and stylesheet callers coherent.
-  const cameraAudioUiTargets = new Set(["css/creation-modes.css", "css/tool-result-view.css", "js/creation/creation-camera.mjs", "js/creation/draw-music.mjs", "js/pixel-lens/app.mjs"]);
-  changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|js|css|html))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
-    if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
-    const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
-    if (!cameraAudioUiTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
-    return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261205-smart-camera-audio-ui-1')}${quote}`;
-  });
   const workShelfTargets = new Set([
     'css/home-portal.css', 'css/profile-workspace.css',
     'js/home-portal.mjs', 'js/home-recent-projects.mjs', 'js/profile-work-shelf.mjs',
@@ -339,6 +330,16 @@ function normalize(source, file) {
     if (target === 'js/social/api.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (!sourceFirstTargets.has(target) && !workShelfTargets.has(target) && !outputPostDraftTargets.has(target)) return whole;
     const revision = outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
+    return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
+  });
+  // Camera result actions and the music sample opener use this focused UI
+  // release. Apply it after the shared revision families above.
+  const cameraAudioUiTargets = new Set(["css/creation-modes.css", "css/tool-result-view.css", "js/creation/creation-camera.mjs", "js/creation/draw-music.mjs", "js/pixel-lens/app.mjs"]);
+  changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|js|css|html))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
+    if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
+    const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
+    if (!cameraAudioUiTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
+    const revision = target === 'css/creation-modes.css' ? '20261205-smart-camera-audio-ui-2' : '20261205-smart-camera-audio-ui-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   return changed;
