@@ -65,3 +65,17 @@ test('only the dedicated new-work destination skips the saved-work chooser', () 
     assert.equal(isExplicitNewDraw(new URL(fresh.href + suffix), null, 'draw', true), false);
   }
 });
+
+test('Offerwall can open on the library document but stays off on editor and saved-work destinations', () => {
+  const library = '/tools/start/draw/';
+  const entry = openEntry(library);
+  assert.equal(entry.policy.allowIsolatedDrawChooser(), true);
+  assert.deepEqual(entry.suppressed(), [2]);
+  entry.events.get('pagehide')();
+  assert.deepEqual(entry.suppressed(), [1, 2]);
+  for (const search of ['?workspace=1&new=1', '?workspace=1&pxd=saved&pxdRevision=r1', '?runtime=direct', '#restore']) {
+    const destination = openEntry(library + search);
+    assert.equal(destination.policy.allowIsolatedDrawChooser(), false);
+    assert.deepEqual(destination.suppressed(), [1, 2]);
+  }
+});
