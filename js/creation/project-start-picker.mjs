@@ -16,7 +16,7 @@ export function hasCompleteProjectArtwork(projects) {
   });
 }
 
-export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => {}, signal } = {}) {
+export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => {}, signal, standalone = false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.id = 'project-start-picker';
   dialog.className = 'project-start-picker project-sheet';
@@ -156,7 +156,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       retry.hidden = !errors?.length;
       adState.settled = true;
       adState.enoughArtwork = hasCompleteProjectArtwork(projects);
-      if (!chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
+      if (!standalone && !chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
         chooserAd = mountProjectManagerAd({
           dialog, pane: scroller, list, host: fixedAd.host, slot: fixedAd.slot,
           galleryState: adState, config: projectGalleryAdConfig,
@@ -176,7 +176,14 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     await loadCss();
     if (!active() || version !== epoch) return;
     search.value = ''; gallery.filter('');
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      if (standalone) {
+        // Keep the chooser out of the browser top layer so the provider can
+        // display its own dialog above it.
+        Object.assign(dialog.style, { position: 'fixed', inset: '0', margin: 'auto', zIndex: '20' });
+        dialog.show();
+      } else dialog.showModal();
+    }
     // Do not open the phone keyboard before the user chooses to search.
     fresh.focus({ preventScroll: true });
     void refresh();

@@ -30,6 +30,11 @@ function restoreAttributes(node, saved) {
 export function installDirectToolShell({ section, mode, search }) {
   const startRoute = getToolStartRoute(location.pathname);
   const initialEntryRequestFresh = isFreshToolStartRequest(location.href, history.state);
+  const standaloneChooser = mode === 'draw' && window.top === window.self
+    && location.origin === 'https://pixieed.jp' && location.pathname === '/tools/start/draw/'
+    && (!location.search || location.search === '?fc=alwaysshow&fctype=monetization')
+    && !location.hash && !history.state;
+  const offerwall = window.__PIXIEED_OFFERWALL_ENTRY__;
   const body = document.body, html = document.documentElement;
   let runtime = null, mounting = null, open = false, generation = 0, disposed = false, activated = false;
   let description = null, shellAttributes = null, workAttributes = null, bodyObserver = null, headObserver = null;
@@ -367,13 +372,19 @@ export function installDirectToolShell({ section, mode, search }) {
     if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261128-gallery-three-rows-1')
       .then(({ mountProjectStartPicker }) => {
         checkAlive();
-        picker = mountProjectStartPicker({ signal: lifecycle.signal,
-          onCancel: () => hide(true),
+        picker = mountProjectStartPicker({ signal: lifecycle.signal, standalone: standaloneChooser,
+          onCancel: () => { if (standaloneChooser) offerwall?.retire(); return hide(true); },
           onChoose: async selection => {
             if (!open || disposed || entryChosen) return;
-            if (selection === null && mode === 'draw' && window.top === window.self
-                && location.origin === 'https://pixieed.jp') {
-              location.assign('/draw/intro/');
+            if (standaloneChooser) {
+              const target = new URL('/tools/start/draw/', location.origin);
+              target.searchParams.set('workspace', '1');
+              if (selection) {
+                target.searchParams.set('pxd', selection.projectId);
+                target.searchParams.set('pxdRevision', selection.revisionId);
+              } else target.searchParams.set('new', '1');
+              offerwall?.retire();
+              location.assign(target);
               return;
             }
             entryChosen = true;
@@ -491,6 +502,7 @@ export function installDirectToolShell({ section, mode, search }) {
         clearTimeout(loadingCardTimer); loadingCardTimer = 0;
         bar.hidden = true; bootCue.hidden = true;
         html.dataset.toolDirect = 'chooser';
+        if (standaloneChooser) offerwall?.allowIsolatedDrawChooser?.();
         delete html.dataset.directLoading; delete html.dataset.directBootstrap;
         if (bootstrapBack) bootstrapBack.hidden = true;
         start.setAttribute('aria-busy', 'false'); start.setAttribute('aria-disabled', 'false'); start.setAttribute('aria-expanded', 'true');

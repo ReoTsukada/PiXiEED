@@ -85,9 +85,10 @@ for (const browserType of [chromium, webkit]) {
       });
       await page.goto(origin + '/tools/start/draw/');
       await page.locator('#project-start-picker').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => window.__PIXIEED_OFFERWALL_ENTRY__.isEligible());
+      assert.equal(await page.locator('#project-start-picker').evaluate(node => node.matches(':modal')), false);
       await page.locator('#project-start-new').click();
-      await page.waitForURL(intro.href);
-      await page.getByRole('link', { name: '作業を始める' }).click();
+      await page.waitForURL(url => url.pathname === '/tools/start/draw/' && url.searchParams.has('workspace'));
       await page.waitForFunction(() => window.__PIXIEED_CREATION_HOST__?.runtime);
       assert.equal(await page.locator('#project-start-picker').isVisible(), false);
       assert.equal(await page.evaluate(() => window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()), false);

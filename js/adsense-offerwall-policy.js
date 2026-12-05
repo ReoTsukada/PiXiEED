@@ -96,16 +96,15 @@
     && !window.location.hash
     && converterReferrerSafe()
     && initialHistoryFresh;
-  // Only the non-editing Draw introduction can opt in. Its Start control
-  // navigates to a different document before any editor code is imported.
-  let isolatedDrawIntro = false;
-  const safeDrawIntro = () => window.location.origin === 'https://pixieed.jp'
-    && window.location.pathname === '/draw/intro/'
+  // Eligible Draw entry documents always navigate before editing or restoring.
+  let isolatedDrawPath = null;
+  const safeDrawEntry = path => window.location.origin === 'https://pixieed.jp'
+    && window.location.pathname === path
     && (!window.location.search || window.location.search === '?fc=alwaysshow&fctype=monetization')
     && !window.location.hash
     && !window.history?.state;
   const isEligible = () => {
-    if (isolatedDrawIntro) return !retired && safeDrawIntro();
+    if (isolatedDrawPath) return !retired && safeDrawEntry(isolatedDrawPath);
     if (!OFFERWALL_ENABLED || retired || !setupReady) return false;
     if (!currentRouteSafe() || (isConverterStart ? !freshInitialSearch(window.location.search)
         : window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
@@ -142,19 +141,22 @@
     return isEligible();
   };
 
+  function allowIsolatedDrawEntry(path) {
+    if (isolatedDrawPath || retired || !safeDrawEntry(path)) return false;
+    isolatedDrawPath = path;
+    window.addEventListener('pagehide', retire, { once: true });
+    window.addEventListener('popstate', retire, { once: true });
+    window.addEventListener('hashchange', retire, { once: true });
+    notify();
+    return true;
+  }
+
   window.__PIXIEED_OFFERWALL_ENTRY__ = Object.freeze({
     ready,
     retire,
     isEligible,
-    allowIsolatedDrawIntro() {
-      if (isolatedDrawIntro || retired || !safeDrawIntro()) return false;
-      isolatedDrawIntro = true;
-      window.addEventListener('pagehide', retire, { once: true });
-      window.addEventListener('popstate', retire, { once: true });
-      window.addEventListener('hashchange', retire, { once: true });
-      notify();
-      return true;
-    },
+    allowIsolatedDrawIntro: () => allowIsolatedDrawEntry('/draw/intro/'),
+    allowIsolatedDrawChooser: () => allowIsolatedDrawEntry('/tools/start/draw/'),
     subscribe(listener) {
       if (typeof listener !== 'function') return () => {};
       listeners.add(listener);
