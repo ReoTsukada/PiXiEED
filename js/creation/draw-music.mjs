@@ -75,12 +75,17 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
     <output id="draw-music-sync-time"></output>
     <p id="draw-music-export-summary" aria-live="polite"></p>
     <button type="button" id="draw-music-wav" aria-label="音を保存（WAV）" title="音を保存（WAV）">${musicActionIcon('<path d="M9 18V5l12-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zm12-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zM12 21v-5"/>')}<span>音を保存（WAV）</span></button><button type="button" id="draw-music-video" aria-label="動画を保存" title="動画を保存">${musicActionIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>')}<span>動画を保存</span></button>
-    <fieldset><legend>サンプル</legend><select id="draw-music-sample" aria-label="サンプルを選ぶ">
+    <fieldset class="draw-music-samples"><legend>サンプルを試す</legend>
+    <label class="draw-music-sample-choice">曲・効果音<select id="draw-music-sample" aria-label="曲または効果音を選ぶ">
       <optgroup label="BGM"><option>ほのぼの森</option><option>お昼寝の部屋</option><option>星空の湖</option><option>小さな町のお祭り</option><option>風の街道・アップテンポ</option><option>ネオン街・EDM</option><option>夜のカフェ・チル</option><option>霧の古城・ケルト風</option><option>丘の踊り・ケルト風</option><option>古代神殿・荘厳</option><option>決戦の広場・戦闘</option></optgroup>
       <optgroup label="効果音"><option>ジャンプ</option><option>コイン</option><option>攻撃・打撃</option><option>攻撃・斬撃</option><option>水滴</option><option>着地</option></optgroup>
-    </select><button id="draw-music-sample-hear" type="button" aria-label="試聴" title="試聴">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}</button>
-    <button id="draw-music-sample-add" type="button" aria-label="サンプルを追加" title="サンプルを追加">${musicActionIcon('<path d="M12 5v14M5 12h14"/>')}</button>
-    <p id="draw-music-sample-status" role="status">BGMは新しい音楽ページに追加し、作品のBPMで再生します。</p></fieldset>
+    </select></label>
+    <p id="draw-music-sample-info" class="draw-music-sample-info" aria-live="polite"></p>
+    <div class="draw-music-sample-actions">
+      <button id="draw-music-sample-hear" type="button" aria-label="選択したサンプルを試聴" aria-pressed="false" title="選択したサンプルを試聴">${musicActionIcon('<path d="m8 5 11 7-11 7z"/>')}<span>試聴</span></button>
+      <button id="draw-music-sample-add" type="button" aria-label="選択したサンプルを追加" title="選択したサンプルを追加">${musicActionIcon('<path d="M12 5v14M5 12h14"/>')}<span>追加</span></button>
+    </div>
+    <p id="draw-music-sample-status" role="status" aria-live="polite">BGMは新しい音楽ページに追加します。効果音は音楽キャンバスで置く位置を選べます。</p></fieldset>
     <p id="draw-music-timing">音楽レイヤーのページを順に演奏します。絵のコマとBPMは独立しています。透明は無音。</p>
     <p id="draw-music-color" aria-live="polite"></p><p id="draw-music-status" role="status" aria-live="polite"></p></div>`;
   createDrawButtonContent(settings.querySelector('#draw-music-page-before'), { icon: 'back', label: '前へ', doc: document });
@@ -354,14 +359,36 @@ export async function mountDrawMusic({ draw, scope, nav, isActive, musicModel })
   function isEffect(index) { return index >= sampleStyles.length; }
   const samples = settings.querySelector('#draw-music-sample');
   const sampleStatus = settings.querySelector('#draw-music-sample-status');
-  const samplePlayer = createAudioPlayer();
+  const sampleInfo = settings.querySelector('#draw-music-sample-info');
+  const sampleHear = settings.querySelector('#draw-music-sample-hear');
+  const sampleAdd = settings.querySelector('#draw-music-sample-add');
+  function updateSampleInfo() {
+    const index = samples.selectedIndex;
+    const effect = isEffect(index);
+    const style = sampleStyles[index];
+    setText(sampleInfo, effect
+      ? `${effects[index - sampleStyles.length].length}音の効果音。追加後、キャンバス上で置く位置を選びます。`
+      : `${style.name} · ${style.bpm} BPM · 新しい音楽ページに追加`);
+    sampleAdd.querySelector('span').textContent = effect ? '置く' : '曲を追加';
+    sampleAdd.setAttribute('aria-label', effect ? '選択した効果音を置く' : '選択した曲を新しいページに追加');
+    sampleAdd.title = effect ? '選択した効果音を置く' : '選択した曲を新しいページに追加';
+  }
+  const samplePlayer = createAudioPlayer({ onStateChange(playing, starting) {
+    const active = playing || starting;
+    sampleHear.setAttribute('aria-pressed', String(active));
+    sampleHear.querySelector('span').textContent = active ? (starting ? '再生中…' : '停止') : '試聴';
+    sampleHear.setAttribute('aria-label', active ? 'サンプル試聴を停止' : '選択したサンプルを試聴');
+    sampleHear.title = active ? 'サンプル試聴を停止' : '選択したサンプルを試聴';
+  } });
   let stamp = null;
   let sampleBusy = false;
   scope.add(() => { void samplePlayer.dispose(); });
   scope.listen(samples, 'change', () => {
     stamp = null; samplePlayer.stop();
-    setText(sampleStatus, isEffect(samples.selectedIndex) ? '＋を押して、音楽キャンバスで位置を選びます。' : 'BGMは新しい音楽ページに追加します。');
+    updateSampleInfo();
+    setText(sampleStatus, '試聴してから追加できます。');
   });
+  updateSampleInfo();
   scope.listen(settings.querySelector('#draw-music-sample-hear'), 'click', async () => {
     if (!isActive() || exporting) return;
     if (samplePlayer.isPlaying || samplePlayer.isStarting) { samplePlayer.stop(); return; }

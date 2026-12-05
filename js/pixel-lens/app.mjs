@@ -2935,7 +2935,9 @@ if (hasOutputReturn && !audioCameraInvalid) {
 }
 $('#useCameraImage').hidden = Boolean(audioCameraRequest);
 $('#useCameraImage').dataset.toolResultTransfer = '';
-$('#useCameraImage').textContent = '他のツールへ';
+$('#useCameraImage').textContent = '作品に使う';
+$('#useCameraImage').setAttribute('aria-label', '撮影画像を作品に使う');
+$('#useCameraImage').title = '撮影画像を作品に反映し、編集を続ける';
 $('#useCameraImage').addEventListener('click', async () => {
   if (state.mode !== 'captured' || !state.result || gif.pending) return;
   if (isOriginalColorMode() && typeof onUseImage !== 'function') {

@@ -31,6 +31,18 @@ body[data-tool-result-open] :is(.audio-header-actions,.lc-zoom-stops,#cameraCont
 .px-tool-result__actions :is(button,a):hover:not(:disabled), .px-tool-result .px-tool-result__return:hover { border-color: #7c8b86; background-color: #f4f6f5; }
 .px-tool-result__actions .lc-save:hover:not(:disabled) { border-color: #c49a2d; background-color: #f4c94f; }
 .app-tabs .px-tool-result__nav-icon { display: block; place-self: center; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+[data-tool-result-view="camera-result"] .px-tool-result__action-group { flex-direction: column; gap: 10px; }
+[data-tool-result-view="camera-result"] #resultControls.lc-result { box-sizing: border-box; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 8px; width: min(100%,480px); margin: 0 auto; }
+[data-tool-result-view="camera-result"] #resultControls #useCameraImage { grid-column: 1 / -1; min-height: 52px; border-color: #d6aa31; background: #ffd35a; color: #1b2025; box-shadow: 0 3px 0 #c69b27; }
+[data-tool-result-view="camera-result"] #resultControls #useCameraImage:hover:not(:disabled) { border-color: #c49a2d; background: #f4c94f; }
+[data-tool-result-view="camera-result"] #resultControls #postCamera { min-width: 0; padding-inline: 10px; border-color: #52616c; background: #24313a; color: #f4f0e4; }
+[data-tool-result-view="camera-result"] #resultControls #savePng { min-width: 0; justify-content: center; padding-inline: 10px; white-space: normal; }
+[data-tool-result-view="camera-result"] #resultControls :is(#creation-camera-target,#creation-camera-project-status) { grid-column: 1 / -1; max-width: 42ch; margin: 0 auto; color: #59636c; font-size: .78rem; line-height: 1.45; text-align: center; overflow-wrap: anywhere; }
+[data-tool-result-view="camera-result"] .px-tool-result__return { min-width: 120px; align-self: center; }
+@media (max-width:359px) {
+  [data-tool-result-view="camera-result"] #resultControls.lc-result { grid-template-columns:minmax(0,1fr); }
+  [data-tool-result-view="camera-result"] #resultControls #useCameraImage { grid-column:auto; }
+}
 body[data-tool-result-open] footer { display: none; }
 body[data-tool-result-open] > .site-header { display: block !important; }
 

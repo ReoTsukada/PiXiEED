@@ -61,7 +61,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   };
   const markupLoad = settle(readAsset('/pixel-camera.html', '撮影の操作を読み込めません。'));
   const stylesheetLoad = settle(readAsset('/css/pixel-lens-camera.css?rev=20261006-camera-upload-1', '撮影の表示を読み込めません。'));
-  const appLoad = settle(import('../pixel-lens/app.mjs?rev=20261118-draw-button-label-1'));
+  const appLoad = settle(import('../pixel-lens/app.mjs?rev=20261205-smart-camera-audio-ui-1'));
   const markup = await prepared(markupLoad);
   const template = new DOMParser().parseFromString(markup, 'text/html');
   const surface = template.querySelector('#pixelStudio'), controls = surface?.querySelector('.lc-bottom'), shutter = template.querySelector('#capture');
@@ -103,7 +103,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   // Scope their visibility to camera so retained Draw/Audio tools stay intact.
   style.textContent = `${scoped}\n${cameraActionIcons}\nbody.creation-suite[data-creation-mode="camera"] :is(.draw-feature-actions, #main > .draw-size) { display:none !important; }`;
   style.media = 'all';
-  document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261118-draw-tool-panel-1"]'));
+  document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261205-smart-camera-audio-ui-1"]'));
   board.closest('#main').append(surface, template.querySelector('#cameraImageStatus'), template.querySelector('#cameraSaveDialog'));
   // Portal the original camera controls into the actual shared operation dock.
   // Retain .lc and mirror state attributes for its existing contextual selectors.
@@ -258,8 +258,28 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   };
   let destination = 'draw';
   const applyButton = controls.querySelector('#useCameraImage');
+  const postButton = controls.querySelector('#postCamera');
+  const saveButton = controls.querySelector('#savePng');
+  const resultActions = controls.querySelector('#resultControls');
+  resultActions?.classList.add('creation-camera-result-actions');
+  if (applyButton) {
+    applyButton.textContent = '作品に使う';
+    applyButton.setAttribute('aria-label', '撮影画像を作品に使う');
+    applyButton.title = '撮影画像を作品に反映し、編集を続ける';
+    applyButton.dataset.resultPriority = 'primary';
+  }
+  if (postButton) {
+    postButton.setAttribute('aria-label', '撮影画像を地図に投稿');
+    postButton.title = '撮影画像を地図に投稿する';
+    postButton.dataset.resultPriority = 'secondary';
+  }
+  if (saveButton) {
+    saveButton.dataset.resultPriority = 'secondary';
+    saveButton.setAttribute('aria-label', '撮影画像をPNGで保存');
+  }
   const targetSummary = document.createElement('p'); targetSummary.id = 'creation-camera-target';
-  targetSummary.setAttribute('role', 'status'); targetSummary.style.cssText = 'margin:0;font-size:12px;line-height:1.5;text-align:center;max-width:100%;';
+  targetSummary.className = 'creation-camera-target';
+  targetSummary.setAttribute('role', 'status');
   controls.querySelector('#resultControls').append(targetSummary);
   const projectStatus = document.createElement('p'); projectStatus.id = 'creation-camera-project-status';
   projectStatus.className = 'creation-camera-project-status'; projectStatus.setAttribute('role', 'status'); projectStatus.setAttribute('aria-live', 'polite');

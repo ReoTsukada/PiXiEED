@@ -61,3 +61,16 @@ test('results are flow content, not a modal, and keep public puzzles display-onl
   assert.match(css, /overflow: hidden !important/);
   assert.match(css, /grid-template-columns: minmax\(0,1fr\) 64px minmax\(0,1fr\)/);
 });
+
+test('camera result prioritizes using the image and keeps secondary actions distinct on mobile', async () => {
+  const camera = await readFile(new URL('../../js/creation/creation-camera.mjs', import.meta.url), 'utf8');
+  const lens = await readFile(new URL('../../js/pixel-lens/app.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../css/tool-result-view.css', import.meta.url), 'utf8');
+  assert.match(camera, /applyButton\.textContent = '作品に使う'/);
+  assert.match(camera, /applyButton\.dataset\.resultPriority = 'primary'/);
+  assert.match(camera, /postButton\.dataset\.resultPriority = 'secondary'/);
+  assert.match(lens, /\$\('#useCameraImage'\)\.textContent = '作品に使う'/);
+  assert.match(css, /#resultControls #useCameraImage \{[^}]*grid-column: 1 \/ -1/);
+  assert.match(css, /grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media \(max-width:359px\) \{\s*\[data-tool-result-view="camera-result"\] #resultControls\.lc-result \{ grid-template-columns:minmax\(0,1fr\);/);
+});

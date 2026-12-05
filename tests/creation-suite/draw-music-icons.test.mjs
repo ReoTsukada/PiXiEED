@@ -54,6 +54,18 @@ test('music value fields retain readable dark controls against global light inpu
   assert.match(rule, /color-scheme:dark/);
 });
 
+test('sample picker explains the selected sound and gives audition and apply visible state', () => {
+  assert.match(music, /<legend>サンプルを試す<\/legend>/);
+  assert.match(music, /<label class="draw-music-sample-choice">曲・効果音/);
+  assert.match(music, /id="draw-music-sample-info"[^>]*aria-live="polite"/);
+  assert.match(music, /<span>試聴<\/span>/);
+  assert.match(music, /<span>追加<\/span>/);
+  assert.match(music, /sampleHear\.setAttribute\('aria-pressed', String\(active\)\)/);
+  assert.match(music, /effect \? '置く' : '曲を追加'/);
+  assert.match(modeCss, /\.draw-music-sample-actions button \{[^}]*min-height:46px/);
+  assert.match(modeCss, /\.draw-music-sample-info \{[^}]*line-height:1\.45/);
+});
+
 test('music control fixes invalidate the retained editor stylesheet URL', () => {
   const revision = '20261118-draw-text-contrast-1';
   assert.equal(JSON.parse(read('tests/runtime-cache-revisions.json'))['css/draw-tool-picker.css'], revision);
