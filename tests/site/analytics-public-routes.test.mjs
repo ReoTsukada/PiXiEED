@@ -33,9 +33,6 @@ function pageView(pathname, search = '', hash = '') {
 const routes = [
   ['/feed/', 'feed'],
   ['/explore/', 'explore'],
-  ['/learn/', 'learn'],
-  ['/learn/pixel-circle/', 'learn-pixel-circle'],
-  ['/learn/pixel-art-blurry/', 'learn-pixel-art-blurry'],
   ['/tools/start/draw/', 'tools-start-draw'],
   ['/tools/start/convert/', 'tools-start-convert'],
   ['/output/work/', 'output-work']

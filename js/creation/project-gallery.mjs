@@ -380,8 +380,8 @@ export function createProjectPanelAd(doc = document) {
   label.className = 'project-manager-ad__label';
   label.textContent = 'PiXiEEDの案内';
   const link = doc.createElement('a');
-  link.href = '/learn/';
-  link.textContent = 'ドット絵の読みものを見る';
+  link.href = '/help/';
+  link.textContent = 'PiXiEEDの使い方を見る';
   fallback.append(label, link);
 
   const host = doc.createElement('div');
