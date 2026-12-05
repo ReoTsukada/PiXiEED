@@ -22,7 +22,7 @@ import { createPxdPuzzleFromMain, hasPxdPuzzle, readPxdPuzzle, materializePxdPuz
 import { normalizeJigsawFile } from './jigsaw-file.mjs?rev=20260929-claude-integration-1';
 import { createPuzzleHintController, jigsawPuzzleHintKey } from './puzzle-hint.mjs?rev=20261016-color-capability-1';
 import { hasSiteReward, requireSiteReward, isSiteRewardPolicyEnabled, subscribeSiteReward } from '../ads/site-reward.mjs?rev=20261024-free-tools-1';
-import { createToolResultView } from '../tool-result-view.mjs?rev=20261118-draw-display-ad-1';
+import { createToolResultView } from '../tool-result-view.mjs?rev=20261205-result-screen-ads-1';
 import { wheelZoomFactor } from './viewport-wheel.mjs';
 import { createJigsawPreviewWindow } from './jigsaw-preview.mjs?rev=20261006-jigsaw-preview-1';
 import { createLevelTracker } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';

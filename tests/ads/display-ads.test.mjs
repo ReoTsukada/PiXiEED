@@ -135,6 +135,9 @@ test('unit CSS reserves size without cropping, floating or animating a creative'
   const source = await read('js/display-ads.mjs');
   assert.match(source, /getAdsenseLoader\(doc, win, resolved\.client\)/);
   assert.match(source, /node\.hasAttribute\('data-ad-reserve'\)/);
+  assert.match(source, /unit\.dataset\.adFormat = node\.dataset\.adFormat \|\| 'auto'/);
+  assert.match(source, /unit\.dataset\.fullWidthResponsive = 'true'/);
+  assert.match(source, /&& document\.querySelector\('script\[data-display-ads-autostart\]'\)\) mountDisplayAds\(\);/);
 });
 test('multiple placements mount once each and later calls still mount a newly eligible unit', () => {
   const units = []; let disconnected = 0;

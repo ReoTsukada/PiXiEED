@@ -10,7 +10,9 @@ const engine = process.env.PIXIEED_UI_ENGINE || 'chromium';
 assert.ok(['chromium', 'webkit'].includes(engine));
 const modulePath = process.env.PIXIEED_PLAYWRIGHT_MODULE || '/Users/tsukadareine/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
 const playwright = await import(pathToFileURL(modulePath).href);
-const browser = await playwright[engine].launch({ headless: true, ...(engine === 'webkit' ? { executablePath: '/Users/tsukadareine/Library/Caches/ms-playwright/webkit-2272/pw_run.sh' } : {}) });
+const browser = await playwright[engine].launch({ headless: true,
+  ...(engine === 'webkit' ? { executablePath: process.env.PIXIEED_WEBKIT_EXECUTABLE || '/Users/tsukadareine/Library/Caches/ms-playwright/webkit-2272/pw_run.sh' }
+    : process.env.PIXIEED_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PIXIEED_CHROMIUM_EXECUTABLE } : {}) });
 const config = await readFile(new URL('../data/site-config.js', import.meta.url), 'utf8');
 const tools = [['camera','/pixel-camera.html','camera-result'], ['draw','/draw/','draw-result'], ['audio','/audio/','audio-result'], ['jigsaw','/jigsaw/','jigsaw-result'], ['spot','/play/spot-difference/','spot-result'], ['find','/play/hidden-object/','find-result']];
 const frames = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -40,7 +42,7 @@ async function contextFor(viewport, configured = false) {
     // WebKit cannot supply the canvas camera used by Chromium. Its camera
     // matrix covers the shared result layout only, without permission retries.
     // Real capture, GIF and audio handoff handlers are checked in Chromium.
-    if (engine === 'webkit' && url.pathname === '/js/pixel-lens/app.mjs') return route.fulfill({ contentType:'application/javascript',body:`import {createToolResultView} from '/js/tool-result-view.mjs?rev=20260929-compact-results-2';const main=document.querySelector('#pixelStudio');main.dataset.mode='idle';createToolResultView({key:'camera-result',main,returnLabel:'撮り直す'});` });
+    if (engine === 'webkit' && url.pathname === '/js/pixel-lens/app.mjs') return route.fulfill({ contentType:'application/javascript',body:`import {createToolResultView} from '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';const main=document.querySelector('#pixelStudio');main.dataset.mode='idle';createToolResultView({key:'camera-result',main,returnLabel:'撮り直す'});` });
     if (url.pathname === '/data/site-config.js') return route.fulfill({ contentType:'application/javascript',body:config+`\nfor(const key of Object.keys(displayAdConfig.slots)) displayAdConfig.slots[key]=${configured ? '"1234567890"' : '""'};` });
     return route.continue();
   });
@@ -49,7 +51,7 @@ async function contextFor(viewport, configured = false) {
 async function syntheticResult(page, key) {
   if (key === 'camera-result') await page.waitForFunction(()=>document.querySelector('#pixelStudio').dataset.mode !== 'loading');
   await page.evaluate(async (key) => {
-    const {createToolResultView}=await import('/js/tool-result-view.mjs?rev=20260929-compact-results-2');
+    const {createToolResultView}=await import('/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1');
     const main=document.querySelector('main');
     const canvas=document.createElement('canvas');canvas.width=canvas.height=24;const c=canvas.getContext('2d');
     c.fillStyle='#91c6d6';c.fillRect(0,0,24,24);c.fillStyle='#ffde95';c.fillRect(17,3,4,4);c.fillStyle='#507968';c.fillRect(0,16,24,8);c.fillStyle='#374a58';c.fillRect(4,9,13,2);c.fillStyle='#df7053';c.fillRect(5,11,11,8);c.fillStyle='#ffe7b2';c.fillRect(7,12,3,3);c.fillStyle='#394651';c.fillRect(12,14,2,5);
@@ -60,14 +62,43 @@ async function syntheticResult(page, key) {
 }
 async function verifyResult(page, configured) {
   assert.equal(await page.locator('.px-tool-result').isVisible(), true);
-  const documentHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
-  assert.ok(documentHeight<=await page.evaluate(()=>innerHeight)+1,`result page must fit viewport: ${documentHeight}px`);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth + 1), false, 'result page has no horizontal overflow');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1), 'the result screen keeps the outer page fixed');
   const picture = page.locator('.px-tool-result__preview:not([hidden])'); assert.equal(await picture.isVisible(),true);
   const source = await page.evaluate(()=>window.__sourceCanvas?.toDataURL());
   const before = await page.locator('.px-tool-result__preview').first().evaluate((c)=>c.toDataURL());
   if(source) { await page.evaluate(()=>window.__sourceCanvas.getContext('2d').clearRect(0,0,24,24));assert.equal(await page.locator('.px-tool-result__preview').first().evaluate((c)=>c.toDataURL()),before); }
-  assert.equal(await page.locator('.px-tool-result__ad-row,.px-tool-result ins.adsbygoogle').count(),0);
-  assert.equal(await page.evaluate(()=>__resultAdRequests),0);
+  const eligible = configured && await page.evaluate(()=>{
+    const key=document.body.dataset.toolResultOpen, params=new URLSearchParams(location.search);
+    if(location.hash)return false;
+    let safe=params.size===0;
+    const allowed={
+      'camera-result':[{from:'globe'},{social:'1'}],
+      'draw-result':[{workspace:'1',runtime:'direct',mode:'draw'}],
+      'audio-result':[{workspace:'1',runtime:'direct',mode:'audio'}],
+    };
+    safe ||= (allowed[key]||[]).some(entry=>params.size===Object.keys(entry).length&&Object.entries(entry).every(([name,value])=>params.getAll(name).length===1&&params.get(name)===value));
+    return safe && innerWidth>=360 && innerHeight>=700;
+  });
+  if (eligible) {
+    await page.waitForFunction(()=>__resultAdRequests===1, { timeout: 5000 });
+    const ad = page.locator('.px-tool-result [data-display-ad]');
+    assert.equal(await ad.count(),1,'one result ad host is inserted');
+    assert.equal(await ad.locator('ins.px-display-ad__unit').count(),1,'one configured display unit is mounted');
+    assert.equal(await ad.locator('ins').getAttribute('data-ad-slot'),'1234567890');
+    const distance = await page.evaluate(()=>{
+      const actions=document.querySelector('.px-tool-result__action-group').getBoundingClientRect();
+      const host=document.querySelector('.px-tool-result__ad').getBoundingClientRect();
+      return host.top-actions.bottom;
+    });
+    assert.ok(distance >= 149, `ad remains separated from result actions (${distance}px)`);
+    await ad.scrollIntoViewIfNeeded();
+    assert.ok(await ad.isVisible(),'result ad is reachable by scrolling the result panel');
+  } else {
+    assert.equal(await page.locator('.px-tool-result [data-display-ad]:visible').count(),0,'short/narrow or unconfigured results stay ad-free');
+    assert.equal(await page.locator('.px-tool-result ins.adsbygoogle').count(),0);
+    assert.equal(await page.evaluate(()=>__resultAdRequests),0);
+  }
   checks++;
 }
 async function seedPuzzle(page, mode) {

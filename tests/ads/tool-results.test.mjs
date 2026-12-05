@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolveDisplayAd } from '../../js/display-ads.mjs';
 import { displayAdConfig } from '../../data/site-config.js';
+import { resultAdUrlIsSafe } from '../../js/tool-result-view.mjs';
 const results = [
   ['camera-result', '/pixel-camera.html'], ['draw-result', '/draw/'], ['audio-result', '/audio/'],
   ['jigsaw-result', '/jigsaw/'], ['spot-result', '/play/spot-difference/'], ['find-result', '/play/hidden-object/']
@@ -23,9 +24,27 @@ test('section-root ad mounting uses its document for DOM creation and visibility
   assert.match(source, /doc.createElement\('ins'\)/);
   assert.match(source, /doc.visibilityState === 'hidden'/);
 });
+test('result ads avoid private or opaque URL parameters', () => {
+  const url = (search = '', hash = '') => ({ search, hash });
+  assert.equal(resultAdUrlIsSafe('camera-result', url()), true);
+  assert.equal(resultAdUrlIsSafe('camera-result', url('?from=globe')), true);
+  assert.equal(resultAdUrlIsSafe('camera-result', url('?pxdImage=private-image-id')), false);
+  assert.equal(resultAdUrlIsSafe('camera-result', url('?from=globe&from=globe')), false);
+  assert.equal(resultAdUrlIsSafe('draw-result', url('?workspace=1&runtime=direct&mode=draw')), true);
+  assert.equal(resultAdUrlIsSafe('audio-result', url('?workspace=1&runtime=direct&mode=audio')), true);
+  assert.equal(resultAdUrlIsSafe('draw-result', url('?draft=private-draft-id')), false);
+  assert.equal(resultAdUrlIsSafe('spot-result', url('?localSpot=private-game-id')), false);
+  assert.equal(resultAdUrlIsSafe('find-result', url('', '#private=1')), false);
+});
 test('results are flow content, not a modal, and keep public puzzles display-only', async () => {
   const source = await readFile(new URL('../../js/tool-result-view.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /display-ads|resultAdPlacement|resultAdBudget|__ad-row/);
+  assert.match(source, /mountDisplayAds\(\{ root: section, win, canMount:/);
+  assert.match(source, /doc\.body\.dataset\.toolResultOpen === key/);
+  assert.match(source, /resultAdUrlIsSafe\(key, win\.location\)/);
+  assert.match(source, /new URLSearchParams\(location\.search\)/);
+  assert.match(source, /Number\(win\.innerWidth\) >= 360/);
+  assert.match(source, /Number\(win\.innerHeight\) >= 700/);
+  assert.doesNotMatch(source, /resultAdPlacement|resultAdBudget|__ad-row/);
   assert.match(source, /win.addEventListener\('resize', updateNavClearance\)/);
   const showStart = source.indexOf('function show(');
   assert.ok(source.indexOf('if (disposed) return false;', showStart) < source.indexOf('beforeShow?.();', showStart));
@@ -35,8 +54,8 @@ test('results are flow content, not a modal, and keep public puzzles display-onl
   assert.match(source, /removeEventListener\('click', interceptNav, true\)/);
   assert.match(source, /removeProperty\('--px-tool-result-nav-clearance'\)/);
   const css = await readFile(new URL('../../css/tool-result-view.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /__ad-row|--px-tool-result-ad-reserved-height|px-display-ad/);
-  assert.doesNotMatch(css, /margin-block:\s*160px/);
+  assert.match(css, /\.px-tool-result__ad \{[^}]*margin: 150px auto 12px/s);
+  assert.match(css, /overflow-y: auto/);
   assert.match(css, /min-height: 48px/);
   assert.match(css, /min-height: 64px/);
   assert.match(css, /overflow: hidden !important/);

@@ -20,7 +20,7 @@ for (const engine of ['chromium', 'webkit']) {
       const url = new URL(route.request().url());
       if (url.origin !== new URL(base).origin) return route.abort();
       if (url.pathname === '/__result-navigation-fixture__') return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/tool-result-view.css"><body><main><section id="source"><button id="original">元の操作</button></section></main><nav class="app-tabs" style="position:fixed;bottom:0;left:0;right:0;height:64px"><button id="nav" aria-label="元の中央操作">中央操作</button></nav><script type="module">
-        import {createToolResultView} from '/js/tool-result-view.mjs?rev=20261006-result-list-1';
+        import {createToolResultView} from '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';
         window.returns=0;window.navCalls=0;window.shareCalls=0;
         document.querySelector('#nav').addEventListener('click',()=>window.navCalls++);
         const main=document.querySelector('main'),canvas=document.createElement('canvas');canvas.width=canvas.height=16;
