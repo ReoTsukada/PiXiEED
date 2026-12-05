@@ -6,7 +6,7 @@ import {
   getProjectGalleryAdLayout, isProjectGalleryAdEligible, mountProjectGalleryAd,
   PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit,
 } from '../../js/ads/project-gallery-ad.mjs';
-import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261128-gallery-three-rows-1';
+import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261205-mobile-project-chooser-1';
 
 const enabledConfig = { ...projectGalleryAdConfig, enabled: true };
 const base = { config: enabledConfig, origin: 'https://pixieed.jp', protocol: 'https:',

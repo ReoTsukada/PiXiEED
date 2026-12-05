@@ -180,7 +180,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       if (standalone) {
         // Keep the chooser out of the browser top layer so the provider can
         // display its own dialog above it.
-        Object.assign(dialog.style, { position: 'fixed', inset: '0', margin: 'auto', zIndex: '20' });
+        Object.assign(dialog.style, { position: 'fixed', inset: '0', margin: 'auto', zIndex: '90' });
         dialog.show();
       } else dialog.showModal();
     }

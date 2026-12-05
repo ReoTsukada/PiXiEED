@@ -6,6 +6,10 @@ on:
       - 'js/adsense-offerwall-policy.js'
       - 'js/tool-offerwall-entry.mjs'
       - 'js/tool-direct.mjs'
+      - 'js/creation/project-start-picker.mjs'
+      - 'css/project-workspace.css'
+      - 'scripts/performance-normalize-module-urls.mjs'
+      - 'tests/runtime-cache-revisions.json'
       - 'scripts/draw-intro-offerwall-browser-harness.mjs'
       - '.github/workflows/draw-offerwall-check.yml'
 permissions:

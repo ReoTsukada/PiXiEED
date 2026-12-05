@@ -310,7 +310,11 @@ function normalize(source, file) {
     if (['css/books.css', 'js/ads/shop-ad.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (['js/creation/jigsaw-page.mjs', 'js/creation/jigsaw-arcade.mjs', 'css/creation-jigsaw.css', 'css/creation-puzzle-player.css', 'js/ads/shop-ad.mjs', 'js/books-catalog.mjs', 'css/books.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-puzzle-catalog-1')}${quote}`;
     if (['js/page-navigation.mjs', 'js/public-navigation.mjs', 'js/site-header.mjs', 'css/site-header.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-explore-shop-1')}${quote}`;
-    if (['js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/creation/draw-page.mjs', 'js/creation/project-start-picker.mjs', 'js/creation/project-workspace.mjs', 'js/ads/project-manager-ad.mjs', 'css/project-workspace.css', 'js/creation/project-gallery.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-gallery-three-rows-1')}${quote}`;
+    if (['js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/creation/draw-page.mjs', 'js/creation/project-start-picker.mjs', 'js/creation/project-workspace.mjs', 'js/ads/project-manager-ad.mjs', 'css/project-workspace.css', 'js/creation/project-gallery.mjs'].includes(target)) {
+      const revision = ['js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/project-start-picker.mjs'].includes(target)
+        ? '20261205-mobile-project-chooser-1' : '20261128-gallery-three-rows-1';
+      return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
+    }
     if (['css/globe-navigation.css', 'js/explore-modes.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-2')}${quote}`;
     if (['js/social/app.mjs', 'js/ads/ordinary-ad-entry.mjs', 'js/ads/ordinary-ad-provider.mjs', 'css/social-explore.css'].includes(target))
       return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-fixed-feed-banner-1')}${quote}`;
