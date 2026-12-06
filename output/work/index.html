@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<script src="/js/adsense-offerwall-policy.js?rev=20261118-draw-display-ad-1"></script>
+<script src="/js/adsense-offerwall-policy.js?rev=20261206-offerwall-start-output-2"></script>
 <script type="module" src="/js/tool-offerwall-entry.mjs?rev=20261111-output-offerwall-1"></script>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/css/site-header.css?rev=20261128-explore-shop-1">
   <link rel="stylesheet" href="/css/task-ui.css?rev=20261024-intelligence-ui-2">
   <link rel="stylesheet" href="/css/conversion-startup.css?rev=20261105-video-size-1">
-  <link rel="stylesheet" href="/css/conversion-smart-ui.css?rev=20261105-video-size-1" data-smart-style="conversion">
+  <link rel="stylesheet" href="/css/conversion-smart-ui.css?rev=20261206-output-nav-save-1" data-smart-style="conversion">
   <link rel="stylesheet" href="/css/conversion-simple.css?rev=20261028-motion-1" data-conversion-style>
   <link rel="stylesheet" href="/css/text-tools.css?rev=20261028-text-1" data-text-style>
   <link rel="stylesheet" href="/css/conversion-unified-input.css?rev=20261128-output-post-draft-1" data-unified-input-style>
@@ -43,7 +43,7 @@
       <a id="output-retry-import" href="/output/work/" hidden>別のファイルを選ぶ</a>
     </div>
     <section id="output-start" class="output-start" aria-labelledby="output-start-title" hidden>
-        <div class="output-start__copy"><p class="output-eyebrow">端末内で変換</p><h2 id="output-start-title">画像・動画・音声</h2><p>ファイルはサーバーに送信しません。</p><details class="task-disclosure"><summary>対応するファイル</summary><p>PNG、JPEG、GIF、APNG、WebP画像、MP4/WebM動画と、ブラウザーがデコードできる音声を読み込めます。アニメーション画像は全コマ読み込み機能がある場合に対応します。</p></details><p id="output-start-reward-note" class="output-help" hidden></p></div>
+        <div class="output-start__copy"><p class="output-eyebrow">端末内で変換</p><h2 id="output-start-title">ファイルを選ぶ</h2><p>選ぶとプレビューとダウンロードが使えるようになります。追加の確認操作は不要です。ファイルはサーバーに送信しません。</p><details class="task-disclosure"><summary>対応するファイル</summary><p>PNG、JPEG、GIF、APNG、WebP画像、MP4/WebM動画と、ブラウザーがデコードできる音声を読み込めます。アニメーション画像は全コマ読み込み機能がある場合に対応します。</p></details><p id="output-start-reward-note" class="output-help" hidden></p></div>
       <div id="output-drop" class="output-drop" aria-label="画像・動画または音声ファイルをここにドロップ">
         <button id="output-start-choose" class="output-drop-trigger" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 9h14l5 6h9v25H10Z"/><path d="M24 21v12m-5-5 5 5 5-5"/></svg><strong>ファイルを選ぶ</strong><span>画像・動画・音声</span><small>複数選択・ドロップ対応</small></button>
       </div>
@@ -127,7 +127,7 @@
         </details>
 
         <details id="output-scale-settings" class="output-media-settings output-setting-group" hidden>
-          <summary><span>画像サイズ</span><span id="output-scale-summary" class="output-setting-summary">設定を確認</span></summary>
+          <summary><span>画像サイズ</span><span id="output-scale-summary" class="output-setting-summary">サイズ変更（任意）</span></summary>
           <div id="output-scale-presets" class="output-presets" role="group" aria-label="画像サイズの倍率"></div>
           <p id="output-size-summary" class="output-size-summary"></p>
           <p id="output-origin-hint" class="output-origin-hint" hidden></p>
@@ -144,7 +144,7 @@
               <label class="output-aspect"><input id="output-aspect-lock" type="checkbox" checked><span>縦横比を保つ</span></label>
             </fieldset>
             <p id="output-scale-note" class="output-help"></p>
-            <button id="output-apply-settings" class="output-button output-button--secondary" type="button">このサイズを使う</button>
+            <button id="output-apply-settings" class="output-button output-button--secondary" type="button">サイズを変更して出力</button>
             <button id="output-cancel-settings" class="output-button" type="button" hidden>生成を中止</button>
           </details>
         </details>
@@ -196,7 +196,7 @@
     <input id="output-audio-replacement-input" type="file" accept="audio/*" hidden>
     <input id="output-scale" type="hidden" value="1">
   </template>
-  <script type="module" src="/js/creation/conversion-entry.mjs?rev=20261128-output-post-draft-1" onerror="document.getElementById('conversion-startup').setAttribute('aria-busy','false');document.getElementById('conversion-startup-status').setAttribute('role','alert');document.getElementById('conversion-startup-status').textContent='出力画面を読み込めませんでした。通信を確認して再読み込みしてください。'"></script>
+  <script type="module" src="/js/creation/conversion-entry.mjs?rev=20261206-output-auto-preview-1" onerror="document.getElementById('conversion-startup').setAttribute('aria-busy','false');document.getElementById('conversion-startup-status').setAttribute('role','alert');document.getElementById('conversion-startup-status').textContent='出力画面を読み込めませんでした。通信を確認して再読み込みしてください。'"></script>
   <script type="module" src="/js/ads/output-side-ad.mjs?rev=20261020-side-ad-vertical-1"></script>
   <script type="module" src="/js/site-header.mjs?rev=20261128-explore-shop-1"></script>
 </body>

@@ -69,7 +69,7 @@ function renderFile(record, doc, win) {
 export async function mountSharedOutput(request, doc = document, win = window) {
   const record = request.key === 'id' ? await readToolOutput(request.id) : await readOutputFile(request.id);
   if (request.key === 'id' && (request.advanced || needsDetailedOutput(record))) {
-    const { outputPageReady } = await import('./output-page.mjs?rev=20261117-normal-apply-1');
+    const { outputPageReady } = await import('./output-page.mjs?rev=20261206-output-auto-preview-1');
     await outputPageReady;
     return 'detailed';
   }

@@ -50,13 +50,13 @@ const targets = new Map([
   ['site-header.mjs', 'rev=20261024-common-tool-start-1'],
   ['page-navigation.mjs', 'rev=20261024-common-tool-start-1'],
   ['adsense-offerwall-policy.js', 'rev=20261110-output-result-1'],
-  ['conversion-entry.mjs', 'rev=20261110-output-layout-7'],
+  ['conversion-entry.mjs', 'rev=20261206-output-auto-preview-1'],
   ['conversion-display-ad.mjs', 'rev=20261110-output-result-1'],
   ['tool-help.mjs', 'rev=20261107-brush-camera-1'],
   ['tool-help-data.mjs', 'rev=20261107-brush-camera-1'],
   ['tool-help-bootstrap.mjs', 'rev=20261107-brush-camera-1'],
   ['profile-likes-page.mjs', 'rev=20261024-intelligence-ui-1'],
-  ['output-page.mjs', 'rev=20261110-output-result-1'],
+  ['output-page.mjs', 'rev=20261206-output-auto-preview-1'],
   ['output-receive.mjs', 'rev=20261105-download-name-1'],
   ['tool-output.css', 'rev=20261024-intelligence-ui-1'],
   ['tool-help.css', 'rev=20261024-intelligence-ui-1'],
@@ -138,7 +138,7 @@ function normalize(source, file) {
     const resumeTargets = new Set(['js/tool-direct.mjs', 'js/tool-shell.mjs']);
     const galleryAdTargets = new Set(['js/tool-direct.mjs', 'js/tool-shell.mjs']);
     const galleryTargets = new Set(["js/creation/audio-entry.mjs", "js/creation/audio-page.mjs", "js/creation/creation-camera.mjs", "js/creation/creation-modes.mjs", "js/creation/draw-entry.mjs", "js/creation/draw-page.mjs", "js/creation/hidden-object-page.mjs", "js/creation/jigsaw-page.mjs", "js/creation/project-workspace.mjs", "js/creation/pxd-ui.mjs", "js/creation/spot-difference-page.mjs", "js/creation/tool-project-import.mjs", "js/pixel-lens/app.mjs", "js/pixel-lens/entry.mjs", "js/tool-shell.mjs", "js/creation/creation-runtime.mjs", "js/tool-direct.mjs", "js/creation/tool-project-store.mjs", "js/creation/project-gallery.mjs", "js/creation/pxd-store.mjs", "css/project-workspace.css"]);
-    const revision = lazyGalleryTargets.has(target) ? '20261109-lazy-gallery-1' : importPreviewTargets.has(target) ? '20261109-import-preview-gallery-1' : ellipseTargets.has(target) ? '20261109-ellipse-geometry-1' : managerTargets.has(target) ? '20261108-gallery-canvas-viewport-1' : galleryAdTargets.has(target) ? '20261108-gallery-first-ad-1' : galleryTargets.has(target) ? '20261107-gallery-1' : resumeTargets.has(target) ? '20261107-resume-same-project-1' : brushCameraTargets.has(target) ? '20261107-brush-camera-1' : continuityTargets.has(target) ? '20261107-mode-continuity-1' : iconAuditTargets.has(target) ? '20261106-button-icon-audit-1' : target === 'js/creation/conversion-entry.mjs' ? '20261110-output-layout-7' : ['js/adsense-offerwall-policy.js', 'js/ads/conversion-display-ad.mjs', 'js/creation/output-page.mjs', 'js/tool-offerwall-entry.mjs', 'js/tool-start-routes.mjs'].includes(target) ? '20261110-output-result-1' : '20261024-common-tool-start-1';
+    const revision = lazyGalleryTargets.has(target) ? '20261109-lazy-gallery-1' : importPreviewTargets.has(target) ? '20261109-import-preview-gallery-1' : ellipseTargets.has(target) ? '20261109-ellipse-geometry-1' : target === 'data/project-gallery-ad-config.mjs' ? '20261206-chooser-empty-ad-1' : managerTargets.has(target) ? '20261108-gallery-canvas-viewport-1' : galleryAdTargets.has(target) ? '20261108-gallery-first-ad-1' : galleryTargets.has(target) ? '20261107-gallery-1' : resumeTargets.has(target) ? '20261107-resume-same-project-1' : brushCameraTargets.has(target) ? '20261107-brush-camera-1' : continuityTargets.has(target) ? '20261107-mode-continuity-1' : iconAuditTargets.has(target) ? '20261106-button-icon-audit-1' : target === 'js/creation/conversion-entry.mjs' ? '20261110-output-layout-7' : ['js/adsense-offerwall-policy.js', 'js/ads/conversion-display-ad.mjs', 'js/creation/output-page.mjs', 'js/tool-offerwall-entry.mjs', 'js/tool-start-routes.mjs'].includes(target) ? '20261110-output-result-1' : '20261024-common-tool-start-1';
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=' + revision) : query + (query ? '&' : '?') + 'rev=' + revision;
     return `${quote}${path}${next}${quote}`;
   });
@@ -222,7 +222,7 @@ function normalize(source, file) {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!normalApplyCacheTargets.has(target)) return whole;
-    const revision = liveDrawCacheTargets.has(target) ? '20261117-chat-connect-1' : '20261117-normal-apply-1';
+    const revision = ['js/creation/output-page.mjs', 'js/creation/output-receive.mjs'].includes(target) ? '20261206-output-auto-preview-1' : liveDrawCacheTargets.has(target) ? '20261117-chat-connect-1' : '20261117-normal-apply-1';
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, `$1rev=${revision}`) : query + (query ? '&' : '?') + `rev=${revision}`;
     return `${quote}${path}${next}${quote}`;
   });
@@ -258,7 +258,7 @@ function normalize(source, file) {
     if (!drawDisplayAdReferenceOwners.has(relative(root, file).replaceAll('\\', '/'))) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!drawDisplayAdTargets.has(target)) return whole;
-    const revision = '20261118-draw-display-ad-1';
+    const revision = '20261206-offerwall-start-output-2';
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, `$1rev=${revision}`) : query + (query ? '&' : '?') + `rev=${revision}`;
     return `${quote}${path}${next}${quote}`;
   });
@@ -320,7 +320,7 @@ function normalize(source, file) {
     if (['js/page-navigation.mjs', 'js/public-navigation.mjs', 'js/site-header.mjs', 'css/site-header.css'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-explore-shop-1')}${quote}`;
     if (['js/tool-entry-compat.js', 'js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/creation/draw-page.mjs', 'js/creation/project-start-picker.mjs', 'js/creation/project-workspace.mjs', 'js/ads/project-manager-ad.mjs', 'css/project-workspace.css', 'js/creation/project-gallery.mjs'].includes(target)) {
       const revision = ['js/tool-direct.mjs', 'js/tool-shell.mjs', 'js/creation/project-start-picker.mjs'].includes(target)
-        ? '20261205-mobile-project-chooser-1' : '20261128-gallery-three-rows-1';
+        ? '20261206-chooser-empty-ad-1' : '20261128-gallery-three-rows-1';
       return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
     }
     if (['css/globe-navigation.css', 'js/explore-modes.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-2')}${quote}`;
@@ -329,7 +329,7 @@ function normalize(source, file) {
     if (['js/globe/prototype.mjs', 'js/globe/post-ui.mjs', 'js/globe/map-event-enhancements.mjs', 'js/globe/map-events.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-1')}${quote}`;
     if (target === 'js/social/api.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (!sourceFirstTargets.has(target) && !workShelfTargets.has(target) && !outputPostDraftTargets.has(target)) return whole;
-    const revision = outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
+    const revision = ['js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs'].includes(target) ? '20261206-output-nav-save-1' : outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   // Camera result actions and the music sample opener use this focused UI

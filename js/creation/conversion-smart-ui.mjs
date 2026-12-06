@@ -34,7 +34,7 @@ export function textRenderSaveLabel({format,loaded,working}) {
 }
 export function conversionOutputSaveLabel({mode,action='text',renderFormat='png',format='',filename='',loaded,working,outputPreview=null}={}) {
   if (working) return '作成中…';
-  if (!loaded) return mode === 'input' ? '文章を入力' : '素材を選ぶ';
+  if (!loaded) return mode === 'input' ? '文章を入力' : 'ファイルを選ぶ';
   let selected = '';
   if (mode === 'input' && action === 'text') selected = renderFormat;
   else if (mode === 'output') selected = 'txt';
@@ -71,7 +71,7 @@ export function mountSmartConversion(doc = document, win = window) {
     if (doc.querySelector(`link[data-smart-style="${key}"]`)) return;
     const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = href; link.dataset.smartStyle = key; doc.head.append(link);
   };
-  style('/css/conversion-smart-ui.css?rev=20261105-video-size-1', 'conversion');
+  style('/css/conversion-smart-ui.css?rev=20261206-output-nav-save-1', 'conversion');
 
   const toolbar = doc.createElement('section'); toolbar.className = 'sc-toolbar'; toolbar.setAttribute('aria-label', '変換の設定');
   toolbar.innerHTML = `<header class="sc-heading"><div><p>PIXIEED / CONVERT</p><h1>変換・出力</h1></div><span>端末内で処理</span></header>
@@ -130,7 +130,6 @@ export function mountSmartConversion(doc = document, win = window) {
   const buttonLabel = button.querySelector('span');
   const dock = doc.createElement('div'); dock.className = 'sc-export-status sc-save-bar';
   dock.innerHTML = '<progress data-sc-progress aria-label="出力作成の進行状況" hidden></progress><div class="sc-save-copy"><span class="sc-export-message" role="status" aria-live="polite" tabindex="0" aria-label="出力の状態" aria-description="長い状態メッセージはここでスクロールできます。"></span></div><div class="sc-save-actions"><button type="button" data-sc-post hidden>投稿の下書きへ</button><button type="button" data-sc-copy hidden>コピー</button><button type="button" data-sc-batch hidden></button><button type="button" data-sc-cancel hidden>中止</button></div>';
-  dock.querySelector('.sc-save-actions').prepend(button);
   const message = dock.querySelector('.sc-export-message'), cancel = dock.querySelector('[data-sc-cancel]'), batch = dock.querySelector('[data-sc-batch]');
   const postDraft = dock.querySelector('[data-sc-post]');
   let preparingDraft = false;
@@ -183,6 +182,11 @@ export function mountSmartConversion(doc = document, win = window) {
       navObserver?.disconnect(); nav = next;
       navObserver = new win.MutationObserver(ensureNav); navObserver.observe(nav, { childList: true });
     }
+    button.dataset.navAction = 'save';
+    button.setAttribute('aria-label', buttonLabel.textContent || 'ファイルを選ぶ');
+    const createDestination = nav.querySelector('[data-public-nav="create"]');
+    if (createDestination && createDestination !== button) createDestination.replaceWith(button);
+    else if (!button.isConnected) nav.append(button);
     if (!dock.isConnected) doc.body.append(dock);
     doc.body.classList.add('has-public-destination-nav', 'has-smart-conversion');
   }
@@ -245,6 +249,7 @@ export function mountSmartConversion(doc = document, win = window) {
     });
     setText(buttonLabel, label);
     setAttr(button, 'aria-label', label);
+    button.title = label;
     writeUnifiedProperty(cancel, 'hidden', !working || !cancelAction());
     if (unified) {
       writeUnifiedProperty(dock, 'hidden', (!loaded() && !working) || (currentMode !== 'media' && !ready && !saveIntent.pending));

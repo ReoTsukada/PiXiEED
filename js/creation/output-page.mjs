@@ -160,6 +160,7 @@ let sourceUrl = null;
 let fileUrl = null;
 let previewUrl = null;
 let previewEpoch = 0;
+let previewMediaEpoch = 0;
 let currentBlob = null;
 let pngBaseSize = null;
 let maxScale = 1;
@@ -383,7 +384,10 @@ async function showRasterPreview(blob, { width, height, animated = false, pixelA
   releaseRasterPreview();
   const epoch = previewEpoch;
   image.hidden = true;
-  fileCard.hidden = true;
+  fileCard.hidden = false;
+  fileExtension.textContent = (activeItem?.extension || record?.extension || 'file').toUpperCase();
+  fileTitle.textContent = 'プレビューを準備しています';
+  fileDescription.textContent = '少しお待ちください。';
   image.style.width = 'auto';
   image.style.height = 'auto';
   image.dataset.pixelArt = String(pixelArt);
@@ -401,6 +405,7 @@ async function showRasterPreview(blob, { width, height, animated = false, pixelA
   if (animated || !needsDownsample) {
     image.src = fileUrl;
     image.hidden = false;
+    fileCard.hidden = true;
     return;
   }
   try {
@@ -411,13 +416,15 @@ async function showRasterPreview(blob, { width, height, animated = false, pixelA
     previewUrl = URL.createObjectURL(previewBlob);
     image.src = previewUrl;
     image.hidden = false;
-  } catch (error) {
+    fileCard.hidden = true;
+  } catch {
     if (pageDisposed || epoch !== previewEpoch) return;
-    fileExtension.textContent = (activeItem?.extension || record?.extension || 'file').toUpperCase();
-    fileTitle.textContent = 'プレビューを準備できませんでした';
-    fileDescription.textContent = error?.message || '画像の展開に失敗しました。元のファイルは保存できます。';
-    fileCard.hidden = false;
-    updatePreviewControls();
+    // If making a small preview fails, let the browser display the source image
+    // directly. The image error handler below will show a clear fallback card.
+    image.src = fileUrl;
+    image.hidden = false;
+    fileCard.hidden = true;
+    status.textContent = '縮小表示を作れなかったため、元画像を表示しています。';
   }
   image.dataset.pixelArt = String(pixelArt);
 }
@@ -523,7 +530,7 @@ function setActiveItem(item) {
   if (previousFileUrl && previousFileUrl !== previousSourceUrl) URL.revokeObjectURL(previousFileUrl);
   if (previousSourceUrl) URL.revokeObjectURL(previousSourceUrl);
   sourceUrl = URL.createObjectURL(record.sourceBlob);
-  pageTitle.textContent = record.title || '出力を確認';
+  pageTitle.textContent = record.title || '出力ファイル';
   format.textContent = displayFormat(record);
   fileExtension.textContent = record.extension.toUpperCase();
   extension.textContent = `.${item.extension}`;
@@ -1724,6 +1731,7 @@ function displayFormat(entry) {
 }
 
 function setMedia(entry) {
+  const mediaEpoch = ++previewMediaEpoch;
   materialPreviewController?.abort(); materialPreviewController = null;
   if (materialPreviewUrl) { URL.revokeObjectURL(materialPreviewUrl); materialPreviewUrl = null; }
   materialPreviewActive = false;
@@ -1737,11 +1745,27 @@ function setMedia(entry) {
   animationToggle.textContent = 'アニメーションを停止';
   animationToggle.setAttribute('aria-pressed', 'false');
   image.hidden = audio.hidden = video.hidden = fileCard.hidden = true;
+  image.onload = null;
+  image.onerror = null;
   timelineCanvas.hidden = true; timelinePlay.hidden = true; stopTimelinePreview();
   scaleSettings.hidden = animationSettings.hidden = audioSettings.hidden = true;
   originHint.hidden = originRestore.hidden = true;
   rasterSettingsController?.abort();
   if (type.startsWith('image/')) {
+    image.onerror = () => {
+      if (pageDisposed || mediaEpoch !== previewMediaEpoch) return;
+      image.hidden = true;
+      fileExtension.textContent = (activeItem?.extension || record?.extension || 'file').toUpperCase();
+      fileTitle.textContent = 'プレビューを表示できませんでした';
+      fileDescription.textContent = 'ブラウザーが画像を表示できませんでした。画像の形式やサイズを確認し、必要なら小さくして再度お試しください。元ファイルはダウンロードできます。';
+      fileCard.hidden = false;
+      status.textContent = 'プレビューに失敗しました。元ファイルはダウンロードできます。';
+      updatePreviewControls();
+    };
+    fileExtension.textContent = (activeItem?.extension || record?.extension || 'file').toUpperCase();
+    fileTitle.textContent = 'プレビューを準備しています';
+    fileDescription.textContent = '少しお待ちください。';
+    fileCard.hidden = false;
     const frames = sourceFrames(activeSource);
     const useTimeline = activeSource?.id.startsWith('local-images') && frames.length > 1 && !['image/gif', 'image/apng'].includes(type) && !Number.isInteger(activeItem?.metadata?.staticFrameIndex);
     const dimensions = rasterOutputDimensions(entry);
@@ -1755,6 +1779,7 @@ function setMedia(entry) {
     if (type === 'image/svg+xml') {
       image.src = fileUrl;
       image.hidden = false;
+      fileCard.hidden = true;
     } else if (!useTimeline) {
       void showRasterPreview(entry.blob, {
         ...dimensions,
@@ -1762,7 +1787,7 @@ function setMedia(entry) {
         pixelArt: hasPixelArtEvidence()
       });
     }
-    if (useTimeline) { timelineCanvas.hidden = false; timelinePlay.hidden = false; paintTimelineFrame(0); }
+    if (useTimeline) { fileCard.hidden = true; timelineCanvas.hidden = false; timelinePlay.hidden = false; paintTimelineFrame(0); }
     image.alt = `${entry.title || '作品'}の${['image/gif', 'image/apng'].includes(type) ? 'アニメーション' : '画像'}プレビュー`;
     if (frames.length) {
       animationSettings.hidden = !animated;
@@ -1836,8 +1861,10 @@ async function hydrateOutputRecord(nextRecord, { isCurrent = () => !pageDisposed
   try { editorHandoff = /^\/(?:draw|audio|camera)\//.test(new URL(record.returnUrl, location.origin).pathname); } catch {}
   outputLayout.dataset.editorHandoff = String(editorHandoff);
   outputStart.hidden = true; outputLayout.hidden = false;
-  pageTitle.textContent = record.title || '出力を確認';
-  intro.textContent = record.source ? `${record.source}からのファイルです。プレビューを確認して端末へ保存できます。` : 'プレビューを確認して、ファイル名を決めて端末へ保存できます。';
+  pageTitle.textContent = record.title || '出力ファイル';
+  intro.textContent = record.source
+    ? `${record.source}からのファイルです。プレビューを表示しました。すぐに「ダウンロード」できます。`
+    : 'プレビューを表示しました。すぐに「ダウンロード」できます。';
   returnLink.href = record.returnUrl;
   returnLink.textContent = new URL(record.returnUrl, location.origin).pathname === '/output/' ? '素材選択へ戻る' : '編集画面へ戻る';
   setActiveItem(activeItem); fillSourceAndFormatControls({ preferredFormat: activeItem.extension }); renderOutputItems();
