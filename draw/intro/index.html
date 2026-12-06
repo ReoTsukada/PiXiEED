@@ -2,8 +2,10 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ドット絵の描き方・保存方法｜PiXiEEDraw</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ドット絵の形、輪郭、色、陰影、ドットの並べ方をマス目の図で学べる入門ガイド。小さなキャンバスから完成までの手順を紹介します。">
+  <meta name="theme-color" content="#f7f8f6">
+  <title>ドット絵の描き方｜形・色・ドットの並べ方を図で解説｜PiXiEEDraw</title>
   <script src="/js/adsense-offerwall-policy.js?rev=20261118-draw-display-ad-1"></script>
   <script type="module">
     import '/js/tool-offerwall-entry.mjs?rev=20261111-output-offerwall-1';
@@ -12,21 +14,72 @@
   <link rel="stylesheet" href="/css/site.css?rev=20261019-site-gothic-1">
   <link rel="stylesheet" href="/css/tool-intro.css?rev=20261015-dedicated-start-2">
   <style>
-    .draw-guide .container { width: min(calc(100% - 2rem), 72rem); }
-    .draw-guide .header-inner { justify-content: space-between; min-height: 3.5rem; }
-    .draw-guide .tool-intro__hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
-    .draw-guide .tool-intro__copy h1 { font-size: clamp(1.65rem, 4vw, 3rem); line-height: 1.22; letter-spacing: -.025em; }
-    .draw-guide__example { min-width: 0; margin: 0; padding: .65rem; background: #fff; border: 1px solid #dce1dc; border-radius: .9rem; }
-    .draw-guide__example img { display: block; width: 100%; height: auto; border-radius: .45rem; }
-    .draw-guide__example figcaption { padding: .55rem .15rem .1rem; color: var(--intro-muted); font-size: .8rem; }
-    .draw-guide .tool-intro__steps li { display: block; }
-    @media (max-width: 720px) {
-      .draw-guide .tool-intro__hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-      .draw-guide .tool-intro__start { width: 100%; min-width: 0; }
+    .pixel-guide { --guide-ink:#20262b; --guide-muted:#59636c; --guide-line:#dce2df; --guide-paper:#fff; --guide-accent:#b64236; color:var(--guide-ink); }
+    .pixel-guide .container { width:min(calc(100% - 2rem), 72rem); margin-inline:auto; }
+    .pixel-guide .header-inner { justify-content:space-between; min-height:3.5rem; }
+    .pixel-guide main { overflow-x:clip; }
+    .pixel-guide__hero { padding:clamp(2rem,5vw,4.5rem) 0; background:linear-gradient(120deg,#eef2ef 0%,#f7f8f6 62%,#f7eee5 100%); }
+    .pixel-guide__hero-inner { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(15rem,.9fr); align-items:center; gap:clamp(1.5rem,5vw,4rem); }
+    .pixel-guide__eyebrow { margin:0 0 .6rem; color:var(--guide-accent); font:700 .72rem/1.4 ui-monospace,monospace; letter-spacing:.12em; }
+    .pixel-guide h1 { max-width:18ch; margin:0; font-size:clamp(2rem,5vw,3.5rem); line-height:1.16; letter-spacing:-.035em; }
+    .pixel-guide__lead { max-width:48rem; margin:1rem 0 0; color:#46515a; font-size:clamp(1rem,1.8vw,1.2rem); line-height:1.85; }
+    .pixel-guide__actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-top:1.35rem; }
+    .pixel-guide .button { min-height:2.8rem; }
+    .pixel-guide__hero-art { display:grid; place-items:center; min-height:17rem; padding:1.25rem; background:rgba(255,255,255,.75); border:1px solid #dce2df; border-radius:1.2rem; }
+    .pixel-guide__hero-art .pixel-grid { --cell:1.45rem; }
+    .pixel-guide__hero-art figcaption { margin-top:.9rem; color:var(--guide-muted); font-size:.84rem; text-align:center; }
+    .pixel-guide__nav { display:flex; flex-wrap:wrap; gap:.55rem; padding:1rem 0 0; }
+    .pixel-guide__nav a { padding:.45rem .7rem; color:#343d43; background:#fff; border:1px solid var(--guide-line); border-radius:99px; font-size:.85rem; }
+    .pixel-guide__section { padding:clamp(2.6rem,5vw,4.4rem) 0; border-bottom:1px solid var(--guide-line); }
+    .pixel-guide__section--soft { background:#f0f3f0; }
+    .pixel-guide__section-head { max-width:48rem; margin-bottom:1.6rem; }
+    .pixel-guide__kicker { margin:0 0 .45rem; color:var(--guide-accent); font:700 .7rem/1.4 ui-monospace,monospace; letter-spacing:.1em; }
+    .pixel-guide h2 { margin:0; font-size:clamp(1.5rem,3vw,2.1rem); line-height:1.3; }
+    .pixel-guide h3 { margin:0 0 .5rem; font-size:1.05rem; line-height:1.45; }
+    .pixel-guide p { line-height:1.8; }
+    .pixel-guide__section-head > p { margin:.65rem 0 0; color:var(--guide-muted); }
+    .pixel-guide__cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+    .pixel-guide__card { min-width:0; padding:1.1rem; background:var(--guide-paper); border:1px solid var(--guide-line); border-radius:1rem; }
+    .pixel-guide__card > p:last-child { margin-bottom:0; }
+    .pixel-guide__example { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:1rem; padding:1rem; background:#fff; border:1px solid var(--guide-line); border-radius:.9rem; }
+    .pixel-guide__example + .pixel-guide__example { margin-top:.85rem; }
+    .pixel-guide__example h3 { margin-bottom:.25rem; }
+    .pixel-guide__example p { margin:.25rem 0; color:var(--guide-muted); font-size:.92rem; }
+    .pixel-grid { --cell:1.1rem; display:grid; grid-template-columns:repeat(8,var(--cell)); grid-auto-rows:var(--cell); gap:2px; padding:5px; width:max-content; max-width:100%; background:#e7ebe8; border:1px solid #d8ddda; border-radius:.45rem; image-rendering:pixelated; }
+    .pixel-grid span { display:block; width:var(--cell); height:var(--cell); background:#fff; }
+    .pixel-grid .px-k { background:#35252b; }
+    .pixel-grid .px-r { background:#d94a41; }
+    .pixel-grid .px-l { background:#ffb56e; }
+    .pixel-grid .px-s { background:#8c2e36; }
+    .pixel-grid .px-g { background:#6ba45a; }
+    .pixel-grid .px-a { background:#e87556; }
+    .pixel-grid .px-b { background:#a63839; }
+    .pixel-guide__array { overflow:auto; margin:.7rem 0 0; padding:.7rem .8rem; color:#35414a; background:#f4f6f4; border-radius:.6rem; font: .78rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre; }
+    .pixel-guide__legend { display:flex; flex-wrap:wrap; gap:.5rem .9rem; margin:.7rem 0 0; color:var(--guide-muted); font-size:.83rem; }
+    .pixel-guide__legend span { display:inline-flex; align-items:center; gap:.35rem; }
+    .pixel-guide__swatch { width:.8rem; height:.8rem; border:1px solid rgba(0,0,0,.12); border-radius:2px; }
+    .pixel-guide__callout { margin-top:1rem; padding:1rem 1.1rem; background:#fff6df; border-left:4px solid #d99a32; border-radius:.3rem .7rem .7rem .3rem; }
+    .pixel-guide__callout p { margin:.25rem 0; }
+    .pixel-guide__steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; padding:0; list-style:none; counter-reset:guide-step; }
+    .pixel-guide__steps li { position:relative; padding:1.1rem 1rem 1rem 3.2rem; background:#fff; border:1px solid var(--guide-line); border-radius:.9rem; counter-increment:guide-step; }
+    .pixel-guide__steps li::before { content:counter(guide-step); position:absolute; top:1rem; left:1rem; display:grid; place-items:center; width:1.55rem; height:1.55rem; color:#fff; background:var(--guide-accent); border-radius:50%; font-weight:700; }
+    .pixel-guide__steps p { margin:.3rem 0 0; color:var(--guide-muted); font-size:.92rem; }
+    .pixel-guide__checklist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem 1.2rem; padding:0; list-style:none; }
+    .pixel-guide__checklist li { padding-left:1.6rem; position:relative; line-height:1.65; }
+    .pixel-guide__checklist li::before { content:"✓"; position:absolute; left:0; color:#31815b; font-weight:800; }
+    .pixel-guide__footer { padding:2rem 0 3rem; color:var(--guide-muted); font-size:.88rem; text-align:center; }
+    @media (max-width:720px) {
+      .pixel-guide__hero-inner { grid-template-columns:minmax(0,1fr); }
+      .pixel-guide__hero-art { min-height:auto; padding:1rem; }
+      .pixel-guide__hero-art .pixel-grid { --cell:1.2rem; }
+      .pixel-guide__cards,.pixel-guide__steps,.pixel-guide__checklist { grid-template-columns:minmax(0,1fr); }
+      .pixel-guide__example { grid-template-columns:minmax(0,1fr); justify-items:start; }
+      .pixel-guide__example .pixel-grid { --cell:1rem; }
+      .pixel-guide .button { width:100%; }
     }
   </style>
 </head>
-<body class="tool-intro draw-guide">
+<body class="tool-intro pixel-guide">
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="PiXiEED ホーム"><span class="brand-mark" aria-hidden="true">P</span><span>PiXiEED</span></a>
@@ -34,30 +87,223 @@
     </div>
   </header>
   <main>
-    <section class="tool-intro__hero" aria-labelledby="draw-guide-title">
-      <div class="container tool-intro__hero-grid">
-        <div class="tool-intro__copy">
-          <p class="tool-intro__eyebrow">PiXiEEDraw</p>
-          <h1 id="draw-guide-title">ドット絵の描き方と保存</h1>
-          <p class="tool-intro__lead">ブラウザーでドット絵を描き、画像やGIFアニメーションに書き出せます。</p>
-          <div class="tool-intro__actions">
-            <a class="button button--primary tool-intro__start" href="/tools/start/draw/?workspace=1&amp;new=1">作業を始める</a>
+    <section class="pixel-guide__hero" aria-labelledby="guide-title">
+      <div class="container pixel-guide__hero-inner">
+        <div>
+          <p class="pixel-guide__eyebrow">PIXEL ART STARTER GUIDE</p>
+          <h1 id="guide-title">ドット絵の描き方</h1>
+          <p class="pixel-guide__lead">ドット絵は、小さなマスを選んで並べ、形や光を伝える絵です。まずはマスの配置を見て、次に色を置き、最後に小さな表情を足します。このページでは、実際の配列を見ながら一枚を仕上げる流れを学べます。</p>
+          <div class="pixel-guide__actions">
+            <a class="button button--primary" href="/tools/start/draw/?workspace=1&amp;new=1">描き始める</a>
+            <a class="button button--quiet" href="#steps">制作手順を見る</a>
           </div>
+          <nav class="pixel-guide__nav" aria-label="ページ内目次">
+            <a href="#canvas">キャンバス</a><a href="#shape">形と輪郭</a><a href="#clusters">ドットのまとまり</a><a href="#color">色と立体感</a><a href="#finish">仕上げ</a><a href="#animation">アニメーション</a>
+          </nav>
         </div>
-        <figure class="draw-guide__example">
-          <img src="/assets/screenshots/previews/draw-pc-maou-480.webp" srcset="/assets/screenshots/previews/draw-pc-maou-480.webp 480w, /assets/screenshots/previews/draw-pc-maou-960.webp 960w" sizes="(max-width: 720px) calc(100vw - 3.5rem), 540px" width="480" height="320" alt="魔王のドット絵を開いたPiXiEEDraw。キャンバスの周りにペン、色、レイヤーの操作が並ぶ。">
-          <figcaption>ドット絵の作例と編集画面</figcaption>
+        <figure class="pixel-guide__hero-art">
+          <div>
+            <div class="pixel-grid" role="img" aria-label="8列8行のマスで描いた、赤いリンゴのドット絵">
+              <span></span><span></span><span></span><span class="px-k"></span><span class="px-g"></span><span class="px-g"></span><span></span><span></span>
+              <span></span><span></span><span></span><span class="px-k"></span><span class="px-k"></span><span class="px-g"></span><span></span><span></span>
+              <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+              <span></span><span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span><span></span>
+              <span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span>
+              <span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span>
+              <span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span><span></span>
+              <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+            </div>
+            <figcaption>8×8の配列例。色だけでなく、マスの位置で形を伝えます。</figcaption>
+          </div>
         </figure>
       </div>
     </section>
-    <section class="tool-intro__how-to container" aria-labelledby="draw-guide-steps">
-      <div class="tool-intro__section-head"><h2 id="draw-guide-steps">描く・保存する・書き出す</h2></div>
-      <ol class="tool-intro__steps">
-        <li><h3>作品を作る</h3><p>作品一覧で「新規作成」を選びます。パレットで色を選び、ペンでマスを塗ります。</p></li>
-        <li><h3>続きから開く</h3><p>編集内容は同じブラウザーに自動保存されます。「保存済み」を確認してから閉じると、次回は作品一覧から続きを開けます。</p></li>
-        <li><h3>PNG・GIFに書き出す</h3><p>画像は「出力」からPNGを選びます。動く絵はフレームを複製してコマごとに描き、GIFで保存します。</p></li>
-      </ol>
+
+    <section class="pixel-guide__section container" id="canvas" aria-labelledby="canvas-title">
+      <div class="pixel-guide__section-head">
+        <p class="pixel-guide__kicker">01 / CANVAS</p>
+        <h2 id="canvas-title">最初にキャンバスの大きさを決める</h2>
+        <p>キャンバスは絵を置くマス目の数です。小さいほど一つひとつの配置が目立ち、大きいほど細部を描けます。最初は小さめにして、形が読めるかを確かめましょう。</p>
+      </div>
+      <div class="pixel-guide__cards">
+        <article class="pixel-guide__card">
+          <h3>小さな絵は、形を先に決める</h3>
+          <p>8×8や16×16は、輪郭と大きな色面が主役です。目や模様を描き込む前に、黒一色のシルエットだけで「何を描いたか」が伝わるかを見ます。</p>
+        </article>
+        <article class="pixel-guide__card">
+          <h3>拡大表示でも、1マスは1ピクセル</h3>
+          <p>画面上で大きく見せるのは確認のためです。画像に書き出すときは、キャンバス本来の解像度でくっきり見えるようにします。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section pixel-guide__section--soft" id="shape" aria-labelledby="shape-title">
+      <div class="container">
+        <div class="pixel-guide__section-head">
+          <p class="pixel-guide__kicker">02 / SHAPE</p>
+          <h2 id="shape-title">まず外側のマスを並べて、形を作る</h2>
+          <p>下の図は8列×8行です。左上から右へ読み、次の行へ進みます。<code>.</code>は空白、<code>K</code>は輪郭、<code>R</code>は中の色です。</p>
+        </div>
+        <div class="pixel-guide__example">
+          <div>
+            <div class="pixel-grid" role="img" aria-label="輪郭だけで形を確認するリンゴの8列8行の配列">
+              <span></span><span></span><span></span><span class="px-k"></span><span class="px-g"></span><span class="px-g"></span><span></span><span></span>
+              <span></span><span></span><span></span><span class="px-k"></span><span class="px-k"></span><span class="px-g"></span><span></span><span></span>
+              <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+              <span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span>
+              <span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span>
+              <span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span>
+              <span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span>
+              <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+            </div>
+          </div>
+          <div>
+            <h3>配列を読む</h3>
+            <p>各行の文字が、そのままマスの並びです。左右の幅や、ふくらみが一段ずつどう変わるかを見てください。</p>
+            <pre class="pixel-guide__array" aria-label="リンゴのマス配列">...KGG..
+...KKG..
+..KRRK..
+.KRRRRK.
+KRRRRRRK
+KRRRRRRK
+.KRRRRK.
+..KRRK..</pre>
+            <div class="pixel-guide__legend"><span><i class="pixel-guide__swatch px-k"></i>K 輪郭</span><span><i class="pixel-guide__swatch px-r"></i>R りんご</span><span><i class="pixel-guide__swatch px-g"></i>G 葉</span><span>「.」空白</span></div>
+          </div>
+        </div>
+        <div class="pixel-guide__callout"><p><strong>形の確認方法：</strong>いったん塗りつぶして縮小表示にし、何を描いたかすぐ分かるかを見ます。分かりにくければ、細部を増やす前に外側のマスを直します。</p></div>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section container" id="clusters" aria-labelledby="clusters-title">
+      <div class="pixel-guide__section-head">
+        <p class="pixel-guide__kicker">03 / PIXEL PLACEMENT</p>
+        <h2 id="clusters-title">点を散らさず、意味のあるかたまりにする</h2>
+        <p>同じ色がつながる一まとまりを「かたまり」と考えます。まとまりの大きさと向きをそろえると、表面の向きや光が読み取りやすくなります。</p>
+      </div>
+      <div class="pixel-guide__example">
+        <div class="pixel-grid" role="img" aria-label="光、基本色、影をかたまりで配置した8列8行のリンゴ">
+          <span></span><span></span><span></span><span class="px-k"></span><span class="px-g"></span><span class="px-g"></span><span></span><span></span>
+          <span></span><span></span><span></span><span class="px-k"></span><span class="px-k"></span><span class="px-g"></span><span></span><span></span>
+          <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+          <span></span><span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span><span></span>
+          <span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span>
+          <span class="px-k"></span><span class="px-l"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span>
+          <span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-r"></span><span class="px-s"></span><span class="px-k"></span><span></span>
+          <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
+        </div>
+        <div>
+          <h3>同じ配列に色を足した例</h3>
+          <p>左上に光、右下に影を置きました。色を点々と散らさず、面として続けると、丸みが読み取りやすくなります。</p>
+          <pre class="pixel-guide__array">...KGG..
+...KKG..
+..KRRK..
+.KLRRSK.
+KLRRRRSK
+KLRRRRSK
+.KRRRSK.
+..KRRK..</pre>
+          <div class="pixel-guide__legend"><span><i class="pixel-guide__swatch px-k"></i>K 輪郭</span><span><i class="pixel-guide__swatch px-l"></i>L 光</span><span><i class="pixel-guide__swatch px-r"></i>R 基本色</span><span><i class="pixel-guide__swatch px-s"></i>S 影</span></div>
+        </div>
+      </div>
+      <div class="pixel-guide__cards" style="margin-top:1rem">
+        <article class="pixel-guide__card">
+          <h3>まとまりの良い配置</h3>
+          <pre class="pixel-guide__array">AAABBB..
+AAABBB..
+AAAABBB.
+..AABBBB</pre>
+          <p>隣り合う色が面を作り、明暗の境目に流れがあります。</p>
+        </article>
+        <article class="pixel-guide__card">
+          <h3>散らしすぎた配置</h3>
+          <pre class="pixel-guide__array">ABABAB..
+BABABA..
+ABABAB..
+..BABABA</pre>
+          <p>交互の点はざらつきや模様に使えますが、広い範囲に増やすと面の形が読みにくくなります。</p>
+        </article>
+      </div>
+      <div class="pixel-guide__callout"><p><strong>斜めの線：</strong>斜めの輪郭は階段のようにマスを並べます。段の長さを「1マス、1マス、1マス」とそろえるか、「2マス、2マス」とそろえると滑らかに見えます。意図的に尖らせたい場所では段を崩して表情をつけます。</p></div>
+    </section>
+
+    <section class="pixel-guide__section pixel-guide__section--soft" id="color" aria-labelledby="color-title">
+      <div class="container">
+        <div class="pixel-guide__section-head">
+          <p class="pixel-guide__kicker">04 / COLOR & LIGHT</p>
+          <h2 id="color-title">色数を整えて、光の向きを決める</h2>
+          <p>色数を少なくすると、各色の役割がはっきりします。色数を増やす場合も、明るさの差と光の向きをそろえると絵がまとまります。</p>
+        </div>
+        <div class="pixel-guide__cards">
+          <article class="pixel-guide__card"><h3>まずは4つの役割から</h3><p>基本色、明るい色、影色、輪郭色を用意します。葉や金属など別の素材を足すときに、必要な色を追加します。</p></article>
+          <article class="pixel-guide__card"><h3>影は暗くするだけではない</h3><p>影色を少し青や紫へ、光を少し黄や橙へ寄せると、単調さを抑えられます。対象の素材や周囲の光に合わせて調整します。</p></article>
+          <article class="pixel-guide__card"><h3>全体の明暗を先に見る</h3><p>グレースケール表示や縮小表示で、明るい面と暗い面が分かれるか確認します。色相の違いだけに頼らないのがコツです。</p></article>
+          <article class="pixel-guide__card"><h3>輪郭色を真っ黒に固定しない</h3><p>濃い赤や茶色など、絵の基本色になじむ暗色を選ぶと柔らかな印象になります。輪郭を強く見せたい場面では、暗さを上げます。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section container" id="finish" aria-labelledby="finish-title">
+      <div class="pixel-guide__section-head">
+        <p class="pixel-guide__kicker">05 / FINISH</p>
+        <h2 id="finish-title">小さな情報を足して、最後に引いて見る</h2>
+        <p>模様や反射、ハイライトは、形を助ける分だけ追加します。1マス置くたびに縮小表示へ戻り、その点が絵を読みやすくしたかを確かめます。</p>
+      </div>
+      <div class="pixel-guide__cards">
+        <article class="pixel-guide__card"><h3>素材の表面を描く</h3><p>金属は強い明暗差、布は大きな明暗の面、石は少し不規則な色面など、素材に合うまとまりを選びます。模様を均等に散らすだけで質感を表そうとしないのがポイントです。</p></article>
+        <article class="pixel-guide__card"><h3>背景との明るさを比べる</h3><p>背景と同じ明るさが続く輪郭は埋もれやすくなります。接する部分だけ明暗をずらすと、外形が見やすくなります。</p></article>
+        <article class="pixel-guide__card"><h3>拡大と原寸を往復する</h3><p>拡大してマスの置き方を確認し、原寸では絵全体が伝わるかを確認します。片方だけで完成を判断しないようにします。</p></article>
+        <article class="pixel-guide__card"><h3>描き込みすぎたら消して比べる</h3><p>細部を消した版と見比べ、形が伝わるのに必要な情報だけを残します。余白も絵の一部です。</p></article>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section pixel-guide__section--soft" id="steps" aria-labelledby="steps-title">
+      <div class="container">
+        <div class="pixel-guide__section-head">
+          <p class="pixel-guide__kicker">06 / WORKFLOW</p>
+          <h2 id="steps-title">一枚を完成させる順番</h2>
+          <p>細部から始めず、大きな判断から小さな調整へ進みます。</p>
+        </div>
+        <ol class="pixel-guide__steps">
+          <li><h3>題材とサイズを決める</h3><p>何を描くか、何マスで見せるかを決めます。小さなサイズなら特徴を一つに絞ります。</p></li>
+          <li><h3>シルエットを作る</h3><p>単色で外側の形を並べ、縮小しても題材が分かるか確かめます。</p></li>
+          <li><h3>基本色を塗る</h3><p>大きな面を先に塗り、隣り合う色の境目を整えます。</p></li>
+          <li><h3>光と影を置く</h3><p>光の方向を一つ決め、明るい面と暗い面を塊で分けます。</p></li>
+          <li><h3>特徴を一つ足す</h3><p>葉、目、模様など、題材らしさを出す点を少数追加します。</p></li>
+          <li><h3>原寸で確認して保存する</h3><p>全体の読みやすさを確かめ、続きは編集データ、共有用は画像形式で保存します。</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section container" id="animation" aria-labelledby="animation-title">
+      <div class="pixel-guide__section-head">
+        <p class="pixel-guide__kicker">07 / ANIMATION</p>
+        <h2 id="animation-title">動かすときは、変化を一つずつ決める</h2>
+        <p>アニメーションは、コマの並びで動きを見せます。最初から細かく描くより、動きの始まり・途中・終わりを決めてから間をつなぎます。</p>
+      </div>
+      <div class="pixel-guide__cards">
+        <article class="pixel-guide__card"><h3>動きの要所を先に置く</h3><p>歩くなら接地、体重移動、足の入れ替え。跳ぶならしゃがみ、空中、着地など、見せたい姿勢を先に作ります。</p></article>
+        <article class="pixel-guide__card"><h3>軌道に合わせて形を変える</h3><p>速い動きでは一時的に伸ばす、落下では縦に縮めるなど、形を変えると速度が伝わります。元の姿に戻るコマも用意します。</p></article>
+        <article class="pixel-guide__card"><h3>止まる時間も設計する</h3><p>動きの前後に短い停止を置くと、動作が読み取りやすくなります。コマ数を増やすだけでなく、表示時間も調整します。</p></article>
+        <article class="pixel-guide__card"><h3>小さく再生して確かめる</h3><p>拡大画面で滑らかでも、原寸でちらつくことがあります。実際に使う大きさで繰り返し再生します。</p></article>
+      </div>
+    </section>
+
+    <section class="pixel-guide__section pixel-guide__section--soft" aria-labelledby="practice-title">
+      <div class="container">
+        <div class="pixel-guide__section-head">
+          <p class="pixel-guide__kicker">08 / PRACTICE</p>
+          <h2 id="practice-title">練習メニューと完成前チェック</h2>
+          <p>一度に全部を練習せず、課題を一つ決めて完成させると、次に直す場所が分かります。</p>
+        </div>
+        <div class="pixel-guide__cards">
+          <article class="pixel-guide__card"><h3>短い練習</h3><p>①単色で果物や道具を描く → ②4色だけで光と影をつける → ③同じ形を別の向きから照らす → ④2〜4コマの簡単な動きにする。毎回テーマを一つに絞ります。</p></article>
+          <article class="pixel-guide__card"><h3>完成前のチェック</h3><ul class="pixel-guide__checklist"><li>原寸で何を描いたか分かる</li><li>外形の段差に意図がある</li><li>同じ色の点が散らかっていない</li><li>光の方向が絵の中でそろっている</li><li>背景と輪郭が見分けられる</li><li>必要な細部だけが残っている</li></ul></article>
+        </div>
+        <div class="pixel-guide__actions"><a class="button button--primary" href="/tools/start/draw/?workspace=1&amp;new=1">この手順で描いてみる</a></div>
+      </div>
     </section>
   </main>
+  <footer class="pixel-guide__footer"><div class="container"><a href="/">PiXiEED</a> ・ ドット絵の描き方ガイド</div></footer>
 </body>
 </html>
