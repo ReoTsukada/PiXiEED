@@ -48,6 +48,11 @@
     .pixel-grid { --cell:1.1rem; display:grid; grid-template-columns:repeat(8,var(--cell)); grid-auto-rows:var(--cell); gap:2px; padding:5px; width:max-content; max-width:100%; background:#e7ebe8; border:1px solid #d8ddda; border-radius:.45rem; image-rendering:pixelated; }
     .pixel-grid span { display:block; width:var(--cell); height:var(--cell); background:#fff; }
     .pixel-grid .px-k { background:#35252b; }
+    .pixel-guide__swatch.px-k { background:#35252b; }
+    .pixel-guide__swatch.px-r { background:#d94a41; }
+    .pixel-guide__swatch.px-l { background:#ffb56e; }
+    .pixel-guide__swatch.px-s { background:#8c2e36; }
+    .pixel-guide__swatch.px-g { background:#6ba45a; }
     .pixel-grid .px-r { background:#d94a41; }
     .pixel-grid .px-l { background:#ffb56e; }
     .pixel-grid .px-s { background:#8c2e36; }
@@ -146,7 +151,7 @@
         </div>
         <div class="pixel-guide__example">
           <div>
-            <div class="pixel-grid" role="img" aria-label="輪郭だけで形を確認するリンゴの8列8行の配列">
+            <div class="pixel-grid" role="img" aria-label="輪郭と中の色を配置したリンゴの8列8行の配列">
               <span></span><span></span><span></span><span class="px-k"></span><span class="px-g"></span><span class="px-g"></span><span></span><span></span>
               <span></span><span></span><span></span><span class="px-k"></span><span class="px-k"></span><span class="px-g"></span><span></span><span></span>
               <span></span><span></span><span class="px-k"></span><span class="px-r"></span><span class="px-r"></span><span class="px-k"></span><span></span><span></span>
