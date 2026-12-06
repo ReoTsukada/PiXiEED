@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>アウトラインとアンチエイリアスを併用する方法｜PiXiEED</title><meta name="description" content="輪郭線を残しながら手描きアンチエイリアスを加える配置と判断基準。中間色、バンディング、透明背景の注意点を配列例で説明します。"><meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://pixieed.jp/learn/outline-and-antialiasing/">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="PiXiEED"><meta property="og:locale" content="ja_JP"><meta property="og:title" content="アウトラインとアンチエイリアスを併用する方法"><meta property="og:description" content="輪郭線を残しながら手描きアンチエイリアスを加える配置と判断基準。中間色、バンディング、透明背景の注意点を配列例で説明します。"><meta property="og:url" content="https://pixieed.jp/learn/outline-and-antialiasing/"><meta property="og:image" content="https://pixieed.jp/assets/og/site.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="PiXiEEDのドット絵制作ガイド">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="アウトラインとアンチエイリアスを併用する方法"><meta name="twitter:description" content="輪郭線を残しながら手描きアンチエイリアスを加える配置と判断基準。中間色、バンディング、透明背景の注意点を配列例で説明します。"><meta name="twitter:image" content="https://pixieed.jp/assets/og/site.png"><meta name="twitter:image:alt" content="PiXiEEDのドット絵制作ガイド">
+  <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"><link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/site.css?rev=20261019-site-gothic-1"><link rel="stylesheet" href="/css/site-header.css?rev=20261128-explore-shop-1"><link rel="stylesheet" href="/css/pixel-learning.css?rev=20261206-focused-guides-1">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"アウトラインとアンチエイリアスを併用する方法","description":"輪郭線を残しながら手描きアンチエイリアスを加える配置と判断基準。中間色、バンディング、透明背景の注意点を配列例で説明します。","inLanguage":"ja","datePublished":"2026-12-06","dateModified":"2026-12-06","mainEntityOfPage":"https://pixieed.jp/learn/outline-and-antialiasing/","author":{"@type":"Organization","name":"PiXiEED","url":"https://pixieed.jp/"}}</script>
+</head>
+<body class="pixel-guide"><a class="skip-link" href="#main">本文へ移動</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="PiXiEED ホーム">PiXiEED</a></div></header>
+<main id="main" class="pl-main pl-container">
+<nav class="pl-crumbs" aria-label="パンくずリスト"><a href="/">ホーム</a><span aria-hidden="true">/</span><a href="/learn/">ドット絵の描き方を調べる</a><span aria-hidden="true">/</span><span aria-current="page">アウトラインとアンチエイリアスを併用する方法</span></nav>
+<article><header class="pixel-guide__hero"><p class="pixel-guide__eyebrow">PIXEL ART / FIELD GUIDE</p><h1>アウトラインとアンチエイリアスを併用する方法</h1><p class="pl-deck">アウトラインは形を区切り、手描きアンチエイリアスは強く見える段差を和らげます。両方を使うときも、一マスは一ピクセルのままです。</p><div class="pl-actions"><a class="pl-button pl-button--secondary" href="/learn/">記事一覧へ</a><a class="pl-button" href="/tools/start/draw/?workspace=1&amp;new=1">PiXiEEDrawで描く</a></div></header>
+<section class="pl-answer"><h2>先に答え</h2><p>先に輪郭を整え、そのあと<strong>必要な段差だけ</strong>に輪郭色と内側色の中間色を置きます。最初は輪郭の内側で試すと外形を保ちやすくなります。</p></section>
+<section class="pixel-guide__section"><p class="pixel-guide__section-index">01 / TWO ROLES</p><div class="pixel-guide__section-content"><h2>線を残し、隣の色を少し近づける</h2><p>アウトラインはシルエットと背景の境界を保ちます。AAは段差が強く見える場所に中間色のピクセルを置く手描き技法です。中間色も通常の一ピクセルで、半透明やぼかしとは異なります。</p><p>Kは暗い輪郭、aは中間色、.は透明です。斜線上の全ての場所に足すのではなく、必要な曲がりに限って試します。</p></div></section>
+<div class="pl-compare"><div><h3>輪郭だけ</h3><pre class="pl-array"><code>..K.
+.KK.
+KK..
+K...</code></pre></div><div><h3>内側に中間色を置く例</h3><pre class="pl-array"><code>.aK.
+.aK.
+aK..
+K...</code></pre></div></div>
+<section class="pixel-guide__section"><p class="pixel-guide__section-index">02 / PLACE SELECTIVELY</p><div class="pixel-guide__section-content"><h2>段差が気になる箇所を選ぶ</h2><ol><li>輪郭の段差が不自然に目立つ場所を見つける。</li><li>輪郭色と隣接する内側色の中間色を作る。</li><li>短いまとまりで置き、長い平行帯にしない。</li><li>原寸で輪郭と形がまだ読めるか確認する。</li></ol><p>AAが輪郭線と平行に続くと、境界が帯状（バンディング）に見えることがあります。長い帯になったら数マスを引いて比較します。</p></div></section>
+<section class="pixel-guide__section"><p class="pixel-guide__section-index">03 / TRANSPARENT BACKGROUND</p><div class="pixel-guide__section-content"><h2>透明背景では外側の色に注意</h2><p>透明部分へ背景色と混ぜたAAを置くと、背景を変えたときに色の縁が出ることがあります。まず輪郭の内側で調整します。外側AAが必要なら背景を固定して、実際に使う背景で表示を確かめます。</p><p>自動ぼかしや半透明ブラシは意図しない色を作りやすいため、色を決めて一ピクセルずつ配置します。</p></div></section>
+<nav class="pl-related" aria-label="関連記事"><h2>次に調べる</h2><ul><li><a href="/learn/outline/">線幅・輪郭色・角を整える</a></li><li><a href="/learn/color-lighting/">中間色と光の色を決める</a></li><li><a href="/learn/pixel-clusters/">AAが帯状に見える原因</a></li></ul></nav>
+<section class="pl-sources"><h2>参考資料</h2><ol><li><a href="https://www.derekyu.com/makegames/pixelart.html">基本・輪郭・AAの解説</a></li><li><a href="https://pixeljoint.com/forum/forum_posts.asp?TID=11299">クラスター・バンディング・AAの解説</a></li></ol><p>作者の投稿は、確認できた技法と適用範囲を示す参考資料として掲載しています。個別の制作条件は作品の寸法と用途に合わせて判断してください。</p></section></article>
+</main><footer class="pixel-guide__footer"><div class="container"><a href="/">PiXiEED</a>　/　<a href="/learn/">ドット絵の描き方を調べる</a>　/　<a href="/tools/start/draw/">制作ツール</a></div></footer>
+<script type="module" src="/js/site-header.mjs?rev=20261128-explore-shop-1"></script></body></html>
