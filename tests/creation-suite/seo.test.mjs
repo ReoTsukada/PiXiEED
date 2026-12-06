@@ -28,6 +28,17 @@ sitemapPages.splice(sitemapPages.findIndex(([, path]) => path === '/jigsaw/') + 
 sitemapPages.splice(sitemapPages.findIndex(([, path]) => path === '/privacy/') + 1, 0, ['terms/index.html', '/terms/']);
 sitemapPages.push(
   ['help/index.html', '/help/'], ['glossary/index.html', '/glossary/'],
+  ['learn/index.html', '/learn/'],
+  ['learn/pixel-grid/index.html', '/learn/pixel-grid/'],
+  ['learn/silhouette/index.html', '/learn/silhouette/'],
+  ['learn/outline/index.html', '/learn/outline/'],
+  ['learn/outline-and-antialiasing/index.html', '/learn/outline-and-antialiasing/'],
+  ['learn/color-lighting/index.html', '/learn/color-lighting/'],
+  ['learn/pixel-clusters/index.html', '/learn/pixel-clusters/'],
+  ['learn/dithering/index.html', '/learn/dithering/'],
+  ['learn/pixel-art-blurry/index.html', '/learn/pixel-art-blurry/'],
+  ['learn/pixel-circle/index.html', '/learn/pixel-circle/'],
+  ['learn/animation-effects/index.html', '/learn/animation-effects/'],
   ['projects/pixfind/index.html', '/projects/pixfind/']
 );
 sitemapPages.push(['events/index.html', '/events/'], ...eventIds.map(id => [`events/${id}/index.html`, `/events/${id}/`]));
