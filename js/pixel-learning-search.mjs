@@ -6,7 +6,7 @@ const summary=document.querySelector("#learning-result-summary");
 const quickButtons=[...document.querySelectorAll("[data-learning-quick]")];
 const reset=document.querySelector("[data-learning-reset]");
 if(input&&cards.length){
-  const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("ja").replace(/[\\s　]+/g,"");
+  const normalize=value=>String(value||"").normalize("NFKC").toLocaleLowerCase("ja").replace(/[\s　]+/g,"");
   let quick="";
   const update=()=>{
     const query=normalize(input.value);
