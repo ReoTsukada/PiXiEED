@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 14686)
-Total output lines: 791
-
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountSharedProjectSettings } from './shared-project-settings.mjs?rev=20261118-draw-button-label-1';
 import { mountCameraCanvasSettings } from './camera-canvas-settings.mjs?rev=20261116-normal-release-2';
@@ -267,7 +264,146 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     const trigger = focusReturnTarget?.panel === settings.panel ? focusReturnTarget.trigger
       : settings.launcher?.getClientRects().length ? settings.launcher : settingsButton;
     focusReturnTarget = null;
-    if (trigger?.isConnected && !trigger.disab…2686 tokens truncated…svg`;
+    if (trigger?.isConnected && !trigger.disabled) trigger.focus({ preventScroll:true });
+  });
+  sharedSettingsFocusObserver.observe(settings.panel, { attributes:true, attributeFilter:['hidden'] });
+  scope.add(() => sharedSettingsFocusObserver.disconnect());
+  draw.setProjectSettingsRequest(value => { settings.open(value); });
+  const originalCanvasPicker = document.querySelector('.draw-import');
+  const originalSlot = originalCanvasPicker.closest('.px-tool-header-slot');
+  if (originalSlot && !originalSlot.classList.contains('creation-old-canvas-launcher')) {
+    originalSlot.classList.add('creation-old-canvas-launcher');
+    scope.add(() => originalSlot.classList.remove('creation-old-canvas-launcher'));
+  }
+  portalHeaderControl(originalCanvasPicker, 'editor');
+  portalHeaderControl(document.querySelector('#draw-settings-picker'), 'editor');
+  portalHeaderControl(document.querySelector('#draw-output'), 'editor');
+  scope.listen(originalCanvasPicker.querySelector('summary'), 'click', event => { event.preventDefault(); originalCanvasPicker.open = false; settings.open(); });
+  const historyDescription = document.createElement('span'); historyDescription.id = 'creation-history-description'; historyDescription.className = 'visually-hidden';
+  historyDescription.textContent = '作品の編集履歴を戻す・やり直す操作です。描画、音楽、適用した撮影画像、共通設定が対象です。カメラの色味・ズームは対象外です。';
+  document.body.append(historyDescription); scope.add(() => historyDescription.remove());
+  const undo = document.createElement('button'), redo = document.createElement('button');
+  undo.id = 'creation-project-undo'; redo.id = 'creation-project-redo'; undo.textContent = '戻す'; redo.textContent = 'やり直す'; undo.type = redo.type = 'button';
+  const labelHistoryControls = () => {
+    for (const button of document.querySelectorAll('#draw-undo,#draw-redo,#creation-project-undo,#creation-project-redo')) {
+      const undoing = button.id.endsWith('undo');
+      button.setAttribute('aria-label', undoing ? '作品の編集履歴を戻す' : '作品の編集履歴をやり直す');
+      button.title = undoing ? '作品の編集履歴を戻す' : '作品の編集履歴をやり直す';
+      const describedBy = new Set((button.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+      describedBy.add(historyDescription.id); button.setAttribute('aria-describedby', [...describedBy].join(' '));
+    }
+  };
+  labelHistoryControls();
+  settings.root.append(undo, redo); undo.className = redo.className = 'creation-control-button';
+  scope.listen(undo, 'click', () => draw.undo()); scope.listen(redo, 'click', () => draw.redo());
+  const beforeSharedHeader = new Set(document.querySelectorAll('.px-tool-header-slot'));
+  mountToolHeaderControls(document, { scope, selectors: ['#creation-project-settings-open', '#creation-project-undo', '#creation-project-redo'] });
+  const previousSettingsLauncher = { hidden:settings.launcher.hidden, tabIndex:settings.launcher.getAttribute('tabindex'), ariaHidden:settings.launcher.getAttribute('aria-hidden') };
+  settings.launcher.hidden = true; settings.launcher.tabIndex = -1; settings.launcher.setAttribute('aria-hidden', 'true');
+  scope.add(() => {
+    settings.launcher.hidden = previousSettingsLauncher.hidden;
+    if (previousSettingsLauncher.tabIndex == null) settings.launcher.removeAttribute('tabindex'); else settings.launcher.setAttribute('tabindex', previousSettingsLauncher.tabIndex);
+    if (previousSettingsLauncher.ariaHidden == null) settings.launcher.removeAttribute('aria-hidden'); else settings.launcher.setAttribute('aria-hidden', previousSettingsLauncher.ariaHidden);
+  });
+  for (const node of document.querySelectorAll('.px-tool-header-slot')) if (!beforeSharedHeader.has(node)) own(node, 'shared');
+  const sharedSettingsSlot = settings.launcher.closest('.px-tool-header-slot');
+  if (originalSlot && sharedSettingsSlot) originalSlot.before(sharedSettingsSlot);
+  const cameraProjectCopy = {
+    none: '',
+    pending: '作品の保存対象は現在の絵・音楽・設定です。未反映の撮影画像は含まれません。カメラ出力は撮影画像単体です。',
+    applied: '撮影画像を作品へ反映済みです。保存対象は現在の作品（絵・音楽・設定）です。カメラ出力は撮影画像単体です。',
+    undone: '撮影画像の反映は作品のUndoで取り消されています。保存対象は現在の絵・音楽・設定で、カメラ出力は撮影画像単体です。',
+    unknown: '現在の作品では撮影画像の反映状態が変わっています。保存対象は現在の作品（絵・音楽・設定）です。カメラ出力は撮影画像単体です。'
+  };
+  function updateProjectCameraStatus() {
+    if (appliedCameraTimeline) {
+      let position = 'missing';
+      try { position = draw.getTimelineHistoryPosition?.(appliedCameraTimeline) || 'missing'; } catch {}
+      cameraProjectState = position === 'current' || position === 'past' ? 'applied' : position === 'future' ? 'undone' : 'unknown';
+    }
+    const message = (cameraProjectCopy[cameraProjectState] || cameraProjectCopy.unknown)
+      .replace('撮影画像を作品へ反映済みです。', document.querySelector('#pixelStudio')?.dataset.mode === 'captured' ? '撮影画像を作品へ反映済みです。' : '前の撮影画像は作品へ反映済みです。');
+    if (cameraProjectNote.textContent !== message) cameraProjectNote.textContent = message;
+    cameraProjectNote.hidden = cameraProjectState === 'none';
+  }
+  function receiveCameraProjectStatus(event) {
+    if (event?.type === 'captured') { cameraProjectState = 'pending'; appliedCameraTimeline = null; }
+    else if (event?.type === 'idle' && !appliedCameraTimeline) cameraProjectState = 'none';
+    else if (event?.type === 'unknown' && !event.timeline) { cameraProjectState = 'unknown'; appliedCameraTimeline = null; }
+    else if (event?.type === 'apply-failed') {
+      if (cameraProjectState !== 'applied' && cameraProjectState !== 'undone' && cameraProjectState !== 'unknown') cameraProjectState = 'pending';
+    } else if (event?.type === 'applied' && event.timeline) {
+      appliedCameraTimeline = event.timeline; cameraProjectState = 'applied';
+    }
+    updateProjectCameraStatus();
+  }
+  updateProjectCameraStatus();
+  let musicModel;
+  let returningToDrawForLargeCanvas = false;
+  const syncHistory = () => { const timeline = draw.getTimeline();
+    if (mode === 'audio' && (timeline.width > 256 || timeline.height > 256) && !returningToDrawForLargeCanvas) {
+      audio?.suspend(); camera?.suspend(); returningToDrawForLargeCanvas = true;
+      queueMicrotask(() => { void switchMode('draw').then(() => say(new Error('大きい作品はDrawで編集します。音楽の編集は256px以下に対応しています。既存の曲は保持しています。'))).catch(say).finally(() => { returningToDrawForLargeCanvas = false; }); });
+    }
+ settings.launcher.textContent = String(Math.max(timeline.width, timeline.height)); settings.launcher.setAttribute('aria-label', `キャンバス設定 ${timeline.width}×${timeline.height}px ${timeline.palette.length}色`); undo.disabled = !draw.canUndo; redo.disabled = !draw.canRedo; labelHistoryControls(); updateProjectCameraStatus(); };
+  scope.add(draw.subscribe(syncHistory)); syncHistory();
+  draw.workspace.setModeTransitionActive(true);
+  try {
+    musicModel = await mountDrawMusicModel({draw,scope});
+  }
+  finally { draw.workspace.setModeTransitionActive(false); }
+  const motion = mountCreationModeMotion({ board, main, scope });
+  const interrupted = () => new DOMException('制作モードの切替が更新されました。', 'AbortError');
+  const currentRequest = version => !scope.disposed && isActive() && requestVersion === version;
+  const stopCurrent = () => {
+    cameraCanvasSettings.close({ restoreFocus:false });
+    try {
+      if (mode !== 'camera') draw.suspend();
+    } finally {
+      // An unfinished Draw transform can reject suspension. Media must still
+      // stop before the retained editor is hidden behind its explanation.
+      if (mode === 'audio') audio?.suspend();
+      if (mode === 'camera') camera?.suspend();
+    }
+  };
+  const resumeCurrent = () => {
+    if (scope.disposed || !isActive() || document.hidden) return;
+    if (mode !== 'camera') draw.resume();
+    if (mode === 'audio') audio?.resume();
+    if (mode === 'camera') camera?.resume();
+    if (mode !== 'camera') document.querySelector('#draw-canvas').focus({ preventScroll:true });
+  };
+  // Mode buttons stay usable so a rapid new request can replace an old one.
+  const guardInput = event => {
+    if (!switching || menu.contains(event.target) || modePanel.contains(event.target)) return;
+    if (event.target.closest?.('#main,.px-tool-header-slot,.app-tabs button') || event.type === 'keydown') {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  };
+  for (const type of ['pointerdown','click','keydown']) scope.listen(document, type, guardInput, { capture:true });
+  function show(owner) {
+    if (owner !== 'audio') draw.selectArtLayer?.();
+    if (body.dataset.creationMode !== owner) body.dataset.creationMode = owner;
+    if (body.dataset.page !== 'draw') body.dataset.page = 'draw';
+    body.classList.remove('audio-tool-body');
+    for (const [name, nodes] of owned) for (const node of nodes) {
+      const inert = name === 'shared' ? false : name === 'editor' ? owner === 'camera' : name !== owner;
+      if (node.inert !== inert) node.inert = inert;
+    }
+    for (const button of modeButtons) {
+      const pressed = String(button.dataset.creationMode === owner);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    }
+    const label = { draw:'描画', camera:'カメラ', audio:'音楽' }[owner];
+    const modeSettingsName = `${label}の設定`;
+    if (modeSettingsLabel.textContent !== modeSettingsName) modeSettingsLabel.textContent = modeSettingsName;
+    if (modeSettingsChoice.title !== modeSettingsName) modeSettingsChoice.title = modeSettingsName;
+    const currentModeLabel = `${label}モード。制作モードを切り替え`;
+    const summary = menu.querySelector('summary'), summaryLabel = summary.querySelector('.app-tab-label');
+    if (summary.getAttribute('aria-label') !== currentModeLabel) summary.setAttribute('aria-label', currentModeLabel);
+    if (summaryLabel.textContent !== label) summaryLabel.textContent = label;
+    if (summary.title !== currentModeLabel) summary.title = currentModeLabel;
+    const iconSrc = `/assets/icons/pixieed/${({ draw:'draw', camera:'camera', audio:'music' })[owner]}.svg`;
     if (summary.querySelector('img').getAttribute('src') !== iconSrc) summary.querySelector('img').setAttribute('src', iconSrc);
     placeSettings(owner);
     updateCameraActionState();

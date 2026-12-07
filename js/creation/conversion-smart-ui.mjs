@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 12197)
-Total output lines: 642
-
 import { hasConversionRecoveryHistory } from '../tool-start-routes.mjs?rev=20261110-output-result-1';
 import { mountResultSurface } from './conversion-result-surface.mjs?rev=20261128-output-compact-rails-1';
 import { textRenderOutputSelector } from './conversion-text-output-choice.mjs?rev=20261105-video-size-1';
@@ -297,7 +294,19 @@ export function mountSmartConversion(doc = document, win = window) {
     setText(message, 'ダウンロードを開始しました。');
     schedule();
     const ticket = saveFocusTicket;
-    if (ticket && ticket.mode === mode() && tick…197 tokens truncated… true;
+    if (ticket && ticket.mode === mode() && ticket.revision === revision) saveFocusGuard.schedule(ticket.guard, () => {
+      if (ticket.mode === mode() && ticket.revision === revision) workspace.focusSave(button);
+    });
+    return true;
+  }
+  function validInputs(scope) {
+    for (const input of scope.querySelectorAll('input,textarea,select')) {
+      if (input.disabled || input.type === 'file' || input.type === 'hidden' || input.closest('[hidden]') || !input.willValidate || input.checkValidity()) continue;
+      for (let parent = input.parentElement; parent && parent !== main; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true;
+      if (!unified || mode() === 'media') workspace.reveal();
+      input.focus({ preventScroll: true }); input.reportValidity(); return false;
+    }
+    return true;
   }
   function choose() {
     // Input type follows the chosen files, never the currently displayed engine.
