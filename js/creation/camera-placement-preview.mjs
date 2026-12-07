@@ -295,20 +295,27 @@ export function createCameraPlacementRenderer(snapshot, mapping) {
   });
 }
 
-/** Paint a subtle boundary for the irregular selection without touching the preview canvas. */
+/** Show the placement area with small neutral corner marks instead of a bright full outline. */
 export function drawCameraPlacementBoundary(context, mapping) {
-  const scale = context.canvas.width / mapping.width || 4;
-  const scaleY = context.canvas.height / mapping.height || scale;
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-  context.save(); context.scale(scale, scaleY);
-  context.strokeStyle = 'rgba(255, 226, 115, 0.95)'; context.lineWidth = 1 / scale;
-  context.beginPath();
-  for (const encoded of mapping.edges) {
-    const index = Math.floor(encoded / 4), direction = encoded % 4, x = index % mapping.width, y = Math.floor(index / mapping.width);
-    if (direction === 0) { context.moveTo(x, y); context.lineTo(x + 1, y); }
-    else if (direction === 1) { context.moveTo(x + 1, y); context.lineTo(x + 1, y + 1); }
-    else if (direction === 2) { context.moveTo(x, y + 1); context.lineTo(x + 1, y + 1); }
-    else { context.moveTo(x, y); context.lineTo(x, y + 1); }
+  if (!mapping.targetIndices.length) return;
+  const scaleX = context.canvas.width / mapping.width || 4;
+  const scaleY = context.canvas.height / mapping.height || scaleX;
+  let minX = mapping.width, minY = mapping.height, maxX = -1, maxY = -1;
+  for (const index of mapping.targetIndices) {
+    const x = index % mapping.width, y = Math.floor(index / mapping.width);
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
-  context.stroke(); context.restore();
+  const left = minX, top = minY, right = maxX + 1, bottom = maxY + 1;
+  const tick = Math.min(.45, (right - left) * .35, (bottom - top) * .35);
+  context.save(); context.scale(scaleX, scaleY);
+  context.lineCap = 'square'; context.beginPath();
+  context.moveTo(left, top + tick); context.lineTo(left, top); context.lineTo(left + tick, top);
+  context.moveTo(right - tick, top); context.lineTo(right, top); context.lineTo(right, top + tick);
+  context.moveTo(right, bottom - tick); context.lineTo(right, bottom); context.lineTo(right - tick, bottom);
+  context.moveTo(left + tick, bottom); context.lineTo(left, bottom); context.lineTo(left, bottom - tick);
+  context.strokeStyle = 'rgba(0, 0, 0, 0.82)'; context.lineWidth = 2 / Math.max(scaleX, scaleY); context.stroke();
+  context.strokeStyle = 'rgba(255, 255, 255, 0.92)'; context.lineWidth = 1 / Math.max(scaleX, scaleY); context.stroke();
+  context.restore();
 }

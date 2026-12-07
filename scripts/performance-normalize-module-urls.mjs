@@ -334,12 +334,12 @@ function normalize(source, file) {
   });
   // Camera result actions and the music sample opener use this focused UI
   // release. Apply it after the shared revision families above.
-  const cameraAudioUiTargets = new Set(["css/creation-modes.css", "css/tool-result-view.css", "js/creation/creation-camera.mjs", "js/creation/creation-modes.mjs", "js/creation/draw-music.mjs", "js/pixel-lens/app.mjs"]);
+  const cameraAudioUiTargets = new Set(["css/creation-modes.css", "css/tool-result-view.css", "js/creation/camera-placement-preview.mjs", "js/creation/creation-camera.mjs", "js/creation/creation-modes.mjs", "js/creation/creation-runtime.mjs", "js/creation/draw-entry.mjs", "js/creation/draw-music.mjs", "js/pixel-lens/app.mjs", "js/tool-direct.mjs", "js/tool-shell.mjs"]);
   changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|js|css|html))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!cameraAudioUiTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
-    const revision = target === 'css/creation-modes.css' ? '20261207-selection-camera-layout-1' : ['js/creation/creation-camera.mjs', 'js/creation/creation-modes.mjs'].includes(target) ? '20261207-selection-camera-layout-1' : '20261205-smart-camera-audio-ui-1';
+    const revision = target === 'css/creation-modes.css' ? '20261207-selection-camera-layout-1' : ['js/creation/camera-placement-preview.mjs', 'js/creation/creation-camera.mjs', 'js/creation/creation-modes.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs'].includes(target) ? '20261207-camera-selection-guides-1' : '20261205-smart-camera-audio-ui-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   return changed;
