@@ -1,7 +1,7 @@
 /** Isolated toggle and fixed display unit for the initial saved-work chooser. */
 export const projectGalleryAdConfig = Object.freeze({
   enabled: true,
-  minimumArtwork: 1,
+  minimumArtwork: 0,
   unit: Object.freeze({
     client: 'ca-pub-9801602250480253',
     slot: '8825932060',

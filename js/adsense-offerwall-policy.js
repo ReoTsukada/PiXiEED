@@ -1,16 +1,17 @@
 /** Site-owned entry gate for Google's provider-controlled Offerwall. */
 (() => {
-  // Offerwall has been retired; display ads and consent remain independent.
-  const OFFERWALL_ENABLED = false;
+  // Offerwall runs at eligible, fresh tool entries. Display ads and consent remain independent.
+  const OFFERWALL_ENABLED = true;
+  const OFFERWALL_COOLDOWN_KEY = 'pixieed:offerwall:last-opportunity:v1';
+  const OFFERWALL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
   const START_PATHS = [
-    '/tools/start/draw/', '/tools/start/camera/', '/tools/start/audio/',
+    '/tools/start/draw/', '/tools/start/audio/',
     '/tools/start/spot-difference/', '/tools/start/hidden-object/',
     '/tools/start/jigsaw/', '/tools/start/convert/',
   ];
   const OUTPUT_PATHS = ['/tools/start/convert/', '/output/work/', '/output/work/index.html'];
   const MODE_BY_PATH = Object.freeze({
     '/tools/start/draw/': 'draw',
-    '/tools/start/camera/': 'camera',
     '/tools/start/audio/': 'audio',
   });
   if (window.top !== window.self) return;
@@ -34,6 +35,16 @@
       && params.getAll('fc').length === 1 && params.get('fc') === 'alwaysshow'
       && params.getAll('fctype').length === 1 && params.get('fctype') === 'monetization';
   };
+  // Start a 12-hour quiet period when an eligible Offerwall opportunity is released.
+  // Keep this decision fixed for the document and allow Google's explicit preview URL.
+  const offerwallCoolingDownAtEntry = (() => {
+    if (isGoogleOfferwallPreviewSearch(new URLSearchParams(window.location?.search || ''))) return false;
+    try {
+      const last = Number(window.localStorage?.getItem(OFFERWALL_COOLDOWN_KEY));
+      const elapsed = Date.now() - last;
+      return Number.isFinite(last) && last > 0 && elapsed >= 0 && elapsed < OFFERWALL_COOLDOWN_MS;
+    } catch { return false; }
+  })();
   const freshInitialSearch = (search) => {
     const params = new URLSearchParams(search || '');
     if (isGoogleOfferwallPreviewSearch(params)) return true;
@@ -54,7 +65,7 @@
     && window.history?.state?.projectWorkspaceSelection !== true
     && window.history?.state?.toolStartActive !== true
     && !hasConverterRecoveryHistory());
-  const initialEntryFresh = OFFERWALL_ENABLED && window.location?.protocol === 'https:'
+  const initialEntryFresh = OFFERWALL_ENABLED && !offerwallCoolingDownAtEntry && window.location?.protocol === 'https:'
     && window.location?.origin === 'https://pixieed.jp'
     && (START_PATHS.includes(startPath) || isConverterStart)
     && !window.location.hash
@@ -104,7 +115,7 @@
     && !window.location.hash
     && !window.history?.state;
   const isEligible = () => {
-    if (isolatedDrawPath) return !retired && safeDrawEntry(isolatedDrawPath);
+    if (isolatedDrawPath) return OFFERWALL_ENABLED && !offerwallCoolingDownAtEntry && !retired && safeDrawEntry(isolatedDrawPath);
     if (!OFFERWALL_ENABLED || retired || !setupReady) return false;
     if (!currentRouteSafe() || (isConverterStart ? !freshInitialSearch(window.location.search)
         : window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
@@ -116,10 +127,15 @@
   const notify = () => {
     const eligible = isEligible();
     if (!eligible && state === 'eligible') state = 'denied';
+    if (eligible && !cooldownRecorded) {
+      try { window.localStorage?.setItem(OFFERWALL_COOLDOWN_KEY, String(Date.now())); cooldownRecorded = true; }
+      catch { /* Storage restrictions must not block the Offerwall. */ }
+    }
     for (const listener of [...listeners]) {
       try { listener({ eligible, state }); } catch { /* Isolate optional subscribers. */ }
     }
   };
+  let cooldownRecorded = false;
   const retire = () => {
     if (retired) return;
     retired = true;
@@ -142,7 +158,7 @@
   };
 
   function allowIsolatedDrawEntry(path) {
-    if (isolatedDrawPath || retired || !safeDrawEntry(path)) return false;
+    if (!OFFERWALL_ENABLED || offerwallCoolingDownAtEntry || isolatedDrawPath || retired || !safeDrawEntry(path)) return false;
     isolatedDrawPath = path;
     window.addEventListener('pagehide', retire, { once: true });
     window.addEventListener('popstate', retire, { once: true });

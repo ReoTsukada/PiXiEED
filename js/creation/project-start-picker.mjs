@@ -1,9 +1,9 @@
 import { createToolProjectStore } from './tool-project-store.mjs?rev=20261116-normal-release-2';
 import { mountProjectGallery, createProjectPanelAd } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
 import { mountProjectManagerAd } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
-import { projectGalleryAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
+import { projectGalleryAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261206-chooser-empty-ad-1';
 
-/** Require real display-ready RGB previews so blank placeholder canvases do not count as publisher content. */
+/** Return whether every saved item has a display-ready RGB preview. */
 export function hasCompleteProjectArtwork(projects) {
   if (!Array.isArray(projects) || projects.length === 0) return false;
   return projects.every(project => {
@@ -85,7 +85,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
 
   let disposed = false, busy = false, epoch = 0, gallery;
   let chooserAd;
-  const adState = { settled: false, enoughArtwork: false, libraryVisible: true };
+  const adState = { settled: false, enoughArtwork: false, emptyState: false, libraryVisible: true };
   const cssHref = '/css/project-workspace.css?rev=20261128-gallery-three-rows-1';
   let css = [...document.querySelectorAll('link[rel="stylesheet"]')].find(link => link.getAttribute('href') === cssHref);
   const ownsCss = !css;
@@ -155,8 +155,9 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       status.textContent = errors?.length ? '一部の作品を確認できませんでした。ほかの作品は開けます。' : projects.length ? '続ける作品を選んでください。' : '保存済みの作品はまだありません。新しい作品を始められます。';
       retry.hidden = !errors?.length;
       adState.settled = true;
-      adState.enoughArtwork = hasCompleteProjectArtwork(projects);
-      if (!standalone && !chooserAd && !busy && !search.value && !errors?.length && adState.enoughArtwork) {
+      adState.enoughArtwork = true;
+      adState.emptyState = projects.length === 0 && !errors?.length;
+      if (!chooserAd && !busy && !search.value && !errors?.length) {
         chooserAd = mountProjectManagerAd({
           dialog, pane: scroller, list, host: fixedAd.host, slot: fixedAd.slot,
           galleryState: adState, config: projectGalleryAdConfig,

@@ -73,6 +73,7 @@
   "css/draw-tool-picker.css": "20261118-draw-text-contrast-1",
   "css/draw-desktop-ui.css": "20261118-draw-button-label-1",
   "css/draw-display-ad.css": "20261118-draw-display-ad-1",
+  "css/draw-project-panel-ads.css": "20261207-draw-ad-visibility-1",
   "js/creation/animation-controls.mjs": "20261118-draw-button-label-1",
   "js/creation/draw-desktop-layout.mjs": "20261017-layer-minimum-1",
   "js/creation/draw-desktop-ui.mjs": "20261118-draw-button-label-1",

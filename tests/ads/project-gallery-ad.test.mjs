@@ -6,7 +6,7 @@ import {
   getProjectGalleryAdLayout, isProjectGalleryAdEligible, mountProjectGalleryAd,
   PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit,
 } from '../../js/ads/project-gallery-ad.mjs';
-import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261205-mobile-project-chooser-1';
+import { hasCompleteProjectArtwork } from '../../js/creation/project-start-picker.mjs?rev=20261206-chooser-empty-ad-1';
 
 const enabledConfig = { ...projectGalleryAdConfig, enabled: true };
 const base = { config: enabledConfig, origin: 'https://pixieed.jp', protocol: 'https:',
@@ -287,11 +287,11 @@ test('reopening a picker document cannot mount or request a second unit', () => 
   assert.equal(second, first); assert.equal(f.loaderCalls, 1); assert.equal(f.pushes, 1);
 });
 
-test('picker reserves one fixed slot and requests ads only after artwork is ready', async () => {
+test('picker reserves a fixed slot for populated and empty libraries', async () => {
   const source = await readFile(new URL('../../js/creation/project-start-picker.mjs', import.meta.url), 'utf8');
   assert.ok(source.includes('dialog.append(header, fixedAd.frame, intro'));
   assert.doesNotMatch(source, /projectGalleryAdPositions|adsbygoogle/);
-  assert.ok(source.includes('adState.enoughArtwork = hasCompleteProjectArtwork(projects)'));
+  assert.ok(source.includes('adState.enoughArtwork = true'));
   assert.ok(source.includes("surface: 'chooser', placementKey: 'chooser:fixed'"));
 });
 

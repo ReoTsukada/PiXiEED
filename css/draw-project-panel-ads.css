@@ -1,0 +1,5 @@
+/* The fixed Draw project-panel slots are siblings of the gallery panes, so
+   the legacy direct-work exception cannot reach them. Keep every other ad
+   hidden while allowing only these two requested units. */
+html[data-tool-direct='work'] :is(#pxd-panel[open], #project-start-picker[open]) > .project-panel-ad > .project-manager-ad:not([hidden])[data-ad-state='requested'] > .project-manager-ad__slot > .adsbygoogle.project-manager-ad__unit,
+html[data-tool-direct='work'] :is(#pxd-panel[open], #project-start-picker[open]) > .project-panel-ad > .project-manager-ad:not([hidden])[data-ad-state='filled'] > .project-manager-ad__slot > .adsbygoogle.project-manager-ad__unit { display:block!important; }
