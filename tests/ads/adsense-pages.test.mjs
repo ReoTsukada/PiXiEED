@@ -21,17 +21,6 @@ const COMPATIBILITY_PAGES = ['PiXiEEDraw/index.html', 'pixiedraw/index.html', 'p
 // Reference guides never load an ad provider; the conversion landing keeps its existing placement.
 const REFERENCE_NO_AD_PAGES = [
   'help/index.html', 'projects/pixiedraw/index.html', 'projects/pixfind/index.html', 'output/gif-speed/index.html',
-  'learn/index.html',
-  'learn/pixel-grid/index.html',
-  'learn/silhouette/index.html',
-  'learn/outline/index.html',
-  'learn/outline-and-antialiasing/index.html',
-  'learn/color-lighting/index.html',
-  'learn/pixel-clusters/index.html',
-  'learn/dithering/index.html',
-  'learn/pixel-art-blurry/index.html',
-  'learn/pixel-circle/index.html',
-  'learn/animation-effects/index.html',
   'ai/guide/index.html', 'ai/examples/index.html', 'ai/settings/index.html', 'ai/privacy/index.html', 'ai/support/index.html'
 ];
 const ISOLATED_TEST_PAGES = ['admanager-rewarded-test/index.html'];
