@@ -9,7 +9,7 @@ const PATH_MODES = Object.freeze({
   '/tools/start/camera/': 'camera',
 });
 const ATTEMPT = Symbol.for('pixieed.tool-top-display-ad.attempt.v1');
-const CSS_HREF = '/css/tool-top-display-ad.css?rev=20261207-tool-top-ad-1';
+const CSS_HREF = '/css/tool-top-display-ad.css?rev=20261207-tool-top-ad-2';
 const listen = (node, type, fn, options) => {
   node?.addEventListener?.(type, fn, options);
   return () => node?.removeEventListener?.(type, fn, options);

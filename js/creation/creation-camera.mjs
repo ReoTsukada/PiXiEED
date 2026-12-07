@@ -61,7 +61,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   };
   const markupLoad = settle(readAsset('/pixel-camera.html', '撮影の操作を読み込めません。'));
   const stylesheetLoad = settle(readAsset('/css/pixel-lens-camera.css?rev=20261006-camera-upload-1', '撮影の表示を読み込めません。'));
-  const appLoad = settle(import('../pixel-lens/app.mjs?rev=20261205-smart-camera-audio-ui-1'));
+  const appLoad = settle(import('../pixel-lens/app.mjs?rev=20261207-selection-camera-layout-1'));
   const markup = await prepared(markupLoad);
   const template = new DOMParser().parseFromString(markup, 'text/html');
   const surface = template.querySelector('#pixelStudio'), controls = surface?.querySelector('.lc-bottom'), shutter = template.querySelector('#capture');
@@ -203,7 +203,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
         return;
       }
       const mapping = createCameraPlacementMapping({ sourceWidth:sourceWidth || snapshot.width, sourceHeight:sourceHeight || snapshot.height, width:snapshot.width, height:snapshot.height,
-        bounds:snapshot.bounds, cells:snapshot.cells, mask:snapshot.mask,memoryContext:snapshot.memoryContext });
+        bounds:{ x:0, y:0, width:snapshot.width, height:snapshot.height }, cells:snapshot.cells, mask:snapshot.mask,memoryContext:snapshot.memoryContext });
       const renderer = createCameraPlacementRenderer(snapshot, mapping);
       placementSnapshot = snapshot; placementMapping = mapping; placementRenderer = renderer;
       const overlaySize=mapping.mask?cameraPlacementOverlaySize(snapshot.width,snapshot.height):{width:1,height:1};
@@ -393,6 +393,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     return { width: image.width, height: image.height, palette: [...timeline.palette] };
   };
   let unsubscribeDraw = null;
+  let selectionCameraView = null;
   resultPreviewObserver = new MutationObserver(syncResultPreview);
   resultPreviewObserver.observe(document.body, { attributes:true, attributeFilter:['data-tool-result-open'] });
   syncResultPreview();
@@ -416,13 +417,13 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
       // Retire live placement buffers before allocating the final apply snapshot.
       clearPlacement('撮影画像を作品に適用しています。');
       const snapshot = await draw.cameraTarget(instance?.getCameraFrameMemoryContext?.());
-      const target = snapshot.target, size = target.bounds;
+      const target = snapshot.target;
       const currentImage = draw.getImage();
       if (image.width !== currentImage.width || image.height !== currentImage.height) {
         throw new Error('描画設定が変わりました。カメラを撮り直してください。');
       }
       const mapping = createCameraPlacementMapping({ sourceWidth:image.width, sourceHeight:image.height, width:target.width, height:target.height,
-        bounds:size, cells:target.cells, mask:target.mask, includeBoundary:false,memoryContext:target.memoryContext });
+        bounds:{ x:0, y:0, width:target.width, height:target.height }, cells:target.cells, mask:target.mask, includeBoundary:false,memoryContext:target.memoryContext });
       const selected = sampleCameraFrameToPlacement(image, mapping);
       if(!isActive()||attemptEpoch!==captureEpoch)throw new Error('撮影状態が変わりました。画像は適用されていません。');
       const outcome=await draw.applyCameraRgba(snapshot, selected, { paletteFixed: image.paletteFixed === true });
@@ -449,7 +450,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   unsubscribeDraw = draw.subscribe(() => {
     try { instance.syncProjectSettings(readProjectSettings()); } catch {}
     renderProjectStatus();
-    if (isActive()) updatePlacement();
+    if (isActive()) { updateSelectionCameraView(); updatePlacement(); }
     if (isActive()) void updateTarget();
   });
   mountToolHeaderControls(document, { scope, selectors: ['#cameraChooseImage', '#flipCamera'] });
@@ -464,13 +465,41 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   let enterEpoch = 0;
   let startOnEntryResume = false;
   const stage = surface.querySelector('#stage');
+  function updateSelectionCameraView() {
+    if (!selectionCameraView || !entryArtwork) return;
+    const { sourceCanvas } = selectionCameraView;
+    const width = Math.max(1, sourceCanvas.width), height = Math.max(1, sourceCanvas.height);
+    if (entryArtwork.width !== width || entryArtwork.height !== height) {
+      entryArtwork.width = width; entryArtwork.height = height;
+    }
+    const context = entryArtwork.getContext('2d');
+    context.clearRect(0, 0, width, height);
+    context.drawImage(sourceCanvas, 0, 0, width, height);
+    const boardRect = board.getBoundingClientRect();
+    const sourceRect = sourceCanvas.getBoundingClientRect();
+    let x = sourceRect.width ? sourceRect.left - boardRect.left - board.clientLeft : 0;
+    let y = sourceRect.height ? sourceRect.top - boardRect.top - board.clientTop : 0;
+    let displayWidth = sourceRect.width, displayHeight = sourceRect.height;
+    if (!displayWidth || !displayHeight) {
+      const aspect = width / height;
+      const maxWidth = Math.min(board.clientWidth, window.innerHeight * .68, 560);
+      const maxHeight = board.clientHeight;
+      displayWidth = Math.min(maxWidth, maxHeight * aspect);
+      displayHeight = displayWidth / aspect;
+      x = (board.clientWidth - displayWidth) / 2;
+      y = (board.clientHeight - displayHeight) / 2;
+    }
+    for (const [key, value] of Object.entries({ x, y, width:displayWidth, height:displayHeight })) {
+      stage.style.setProperty('--selection-camera-' + key, `${value}px`);
+    }
+  }
   function fit() {
     if (!isActive()) return;
-    // Anchor the existing preview to the actual shared frame's content box.
-    // The camera result remains outside Draw's size-container stacking context.
+    // Align camera and canvas preview to the current shared canvas geometry.
     const rect = board.getBoundingClientRect();
     stage.style.left = `${rect.left + board.clientLeft}px`; stage.style.top = `${rect.top + board.clientTop}px`;
     stage.style.width = `${board.clientWidth}px`; stage.style.height = `${board.clientHeight}px`;
+    updateSelectionCameraView();
   }
   observer = new ResizeObserver(fit); observer.observe(board); observer.observe(dock);
   if (scope?.disposed || !isCurrent()) throw new Error('カメラモードが終了しました。');
@@ -482,14 +511,13 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     async enter(from = 'draw', selectionView = null) {
       entryArtwork?.remove(); entryArtwork = null;
       stage.toggleAttribute('data-selection-camera', Boolean(selectionView));
+      selectionCameraView = selectionView;
       if (selectionView) {
-        const { artwork, x, y, width, height } = selectionView;
-        for (const [key, value] of Object.entries({ x, y, width, height })) {
-          stage.style.setProperty('--selection-camera-' + key, value + 'px');
-        }
+        const { artwork } = selectionView;
         artwork.className = 'selection-camera-artwork';
         artwork.setAttribute('aria-hidden', 'true');
         stage.append(artwork); entryArtwork = artwork;
+        updateSelectionCameraView();
       }
       const epoch = ++enterEpoch;
       destination = from;
