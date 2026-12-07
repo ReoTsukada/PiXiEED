@@ -30,7 +30,8 @@ export function planCameraPlacementMemory({width,height,sourceWidth=width,source
 }
 export function cameraPlacementOverlaySize(width,height) {
   positiveInteger(width,'width');positiveInteger(height,'height');
-  const scale=Math.max(width,height)<=256?4:Math.min(4,512/Math.max(width,height));
+  const side=Math.max(width,height);
+  const scale=side<=256?Math.max(4,512/side):Math.min(4,512/side);
   return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
 }
 function requireCameraPlacementBudget(options) {
@@ -307,15 +308,21 @@ export function drawCameraPlacementBoundary(context, mapping) {
     minX = Math.min(minX, x); minY = Math.min(minY, y);
     maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
-  const left = minX, top = minY, right = maxX + 1, bottom = maxY + 1;
-  const tick = Math.min(.45, (right - left) * .35, (bottom - top) * .35);
-  context.save(); context.scale(scaleX, scaleY);
-  context.lineCap = 'square'; context.beginPath();
-  context.moveTo(left, top + tick); context.lineTo(left, top); context.lineTo(left + tick, top);
-  context.moveTo(right - tick, top); context.lineTo(right, top); context.lineTo(right, top + tick);
-  context.moveTo(right, bottom - tick); context.lineTo(right, bottom); context.lineTo(right - tick, bottom);
-  context.moveTo(left + tick, bottom); context.lineTo(left, bottom); context.lineTo(left, bottom - tick);
-  context.strokeStyle = 'rgba(0, 0, 0, 0.82)'; context.lineWidth = 2 / Math.max(scaleX, scaleY); context.stroke();
-  context.strokeStyle = 'rgba(255, 255, 255, 0.92)'; context.lineWidth = 1 / Math.max(scaleX, scaleY); context.stroke();
+  const left = Math.round(minX * scaleX), top = Math.round(minY * scaleY);
+  const right = Math.round((maxX + 1) * scaleX), bottom = Math.round((maxY + 1) * scaleY);
+  const tickX = Math.max(2, Math.round(Math.min(.45, (maxX - minX + 1) * .35) * scaleX));
+  const tickY = Math.max(2, Math.round(Math.min(.45, (maxY - minY + 1) * .35) * scaleY));
+  const drawTicks = offset => {
+    const l = left + offset, t = top + offset, r = right + offset, b = bottom + offset;
+    context.beginPath();
+    context.moveTo(l, t + tickY); context.lineTo(l, t); context.lineTo(l + tickX, t);
+    context.moveTo(r - tickX, t); context.lineTo(r, t); context.lineTo(r, t + tickY);
+    context.moveTo(r, b - tickY); context.lineTo(r, b); context.lineTo(r - tickX, b);
+    context.moveTo(l + tickX, b); context.lineTo(l, b); context.lineTo(l, b - tickY);
+    context.stroke();
+  };
+  context.save(); context.lineCap = 'butt'; context.lineJoin = 'miter';
+  context.translate(.5, .5); context.lineWidth = 3; context.strokeStyle = 'rgba(0, 0, 0, 0.82)'; drawTicks(0);
+  context.lineWidth = 1; context.strokeStyle = 'rgba(255, 255, 255, 0.96)'; drawTicks(0);
   context.restore();
 }

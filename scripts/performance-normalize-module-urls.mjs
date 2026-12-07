@@ -339,7 +339,7 @@ function normalize(source, file) {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!cameraAudioUiTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
-    const revision = target === 'css/creation-modes.css' ? '20261207-selection-camera-layout-1' : ['js/creation/camera-placement-preview.mjs', 'js/creation/creation-camera.mjs', 'js/creation/creation-modes.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs'].includes(target) ? '20261207-camera-selection-guides-1' : '20261205-smart-camera-audio-ui-1';
+    const revision = target === 'css/creation-modes.css' ? '20261208-camera-selection-overlay-1' : ['js/creation/camera-placement-preview.mjs', 'js/creation/creation-camera.mjs', 'js/creation/creation-modes.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs'].includes(target) ? '20261208-camera-selection-overlay-1' : '20261205-smart-camera-audio-ui-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   return changed;
