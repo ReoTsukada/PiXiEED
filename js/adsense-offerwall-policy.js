@@ -1,23 +1,15 @@
-/** Site-owned entry gate for Google's provider-controlled Offerwall. */
+/** Site-owned entry gate for Google's provider-controlled output-only Offerwall. */
 (() => {
-  // Offerwall runs at eligible, fresh tool entries. Display ads and consent remain independent.
+  // The Offerwall is only eligible on the output tool. Display ads and consent remain independent.
   const OFFERWALL_ENABLED = true;
   const OFFERWALL_COOLDOWN_KEY = 'pixieed:offerwall:last-opportunity:v1';
   const OFFERWALL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
-  const START_PATHS = [
-    '/tools/start/draw/', '/tools/start/audio/',
-    '/tools/start/spot-difference/', '/tools/start/hidden-object/',
-    '/tools/start/jigsaw/', '/tools/start/convert/',
-  ];
   const OUTPUT_PATHS = ['/tools/start/convert/', '/output/work/', '/output/work/index.html'];
-  const MODE_BY_PATH = Object.freeze({
-    '/tools/start/draw/': 'draw',
-    '/tools/start/audio/': 'audio',
-  });
   if (window.top !== window.self) return;
 
   const startPath = window.location?.pathname;
   const isConverterStart = OUTPUT_PATHS.includes(startPath);
+  const mode = isConverterStart ? 'convert' : null;
   const converterReferrerSafe = () => {
     if (!isConverterStart) return true;
     const referrer = String(document.referrer || '');
@@ -57,7 +49,6 @@
     }
     return true;
   };
-  const mode = MODE_BY_PATH[startPath] || null;
   const hasConverterRecoveryHistory = () => isConverterStart && [
     'pixieedConversionRecovery', 'pixieedConversionRecoveryPrevious', 'pixieedConversionRecoveryPaused'
   ].some(key => Object.prototype.hasOwnProperty.call(window.history?.state || {}, key));
@@ -67,7 +58,7 @@
     && !hasConverterRecoveryHistory());
   const initialEntryFresh = OFFERWALL_ENABLED && !offerwallCoolingDownAtEntry && window.location?.protocol === 'https:'
     && window.location?.origin === 'https://pixieed.jp'
-    && (START_PATHS.includes(startPath) || isConverterStart)
+    && isConverterStart
     && !window.location.hash
     && freshInitialSearch(window.location.search)
     && converterReferrerSafe()
@@ -103,22 +94,14 @@
   const currentRouteSafe = () => window.location?.protocol === 'https:'
     && window.location?.origin === 'https://pixieed.jp'
     && window.location.pathname === startPath
-    && (START_PATHS.includes(startPath) || isConverterStart)
+    && isConverterStart
     && !window.location.hash
     && converterReferrerSafe()
     && initialHistoryFresh;
-  // Eligible Draw entry documents always navigate before editing or restoring.
-  let isolatedDrawPath = null;
-  const safeDrawEntry = path => window.location.origin === 'https://pixieed.jp'
-    && window.location.pathname === path
-    && (!window.location.search || window.location.search === '?fc=alwaysshow&fctype=monetization')
-    && !window.location.hash
-    && !window.history?.state;
   const isEligible = () => {
-    if (isolatedDrawPath) return OFFERWALL_ENABLED && !offerwallCoolingDownAtEntry && !retired && safeDrawEntry(isolatedDrawPath);
-    if (!OFFERWALL_ENABLED || retired || !setupReady) return false;
-    if (!currentRouteSafe() || (isConverterStart ? !freshInitialSearch(window.location.search)
-        : window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
+    if (!OFFERWALL_ENABLED || !isConverterStart || retired || !setupReady) return false;
+    if (!currentRouteSafe() || (!freshInitialSearch(window.location.search)
+        && window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
       retire();
       return false;
     }
@@ -144,8 +127,8 @@
     notify();
   };
   const ready = (options = {}) => {
-    if (!OFFERWALL_ENABLED || retired || state !== 'pending') return false;
-    if ((options?.fresh !== true || (isConverterStart && options?.output !== true)) || !initialEntryFresh || !currentRouteSafe()
+    if (!OFFERWALL_ENABLED || !isConverterStart || retired || state !== 'pending') return false;
+    if (options?.fresh !== true || options?.output !== true || !initialEntryFresh || !currentRouteSafe()
         || !(freshInitialSearch(window.location.search) || knownInternalSearch(window.location.search))) {
       retire();
       return false;
@@ -157,22 +140,10 @@
     return isEligible();
   };
 
-  function allowIsolatedDrawEntry(path) {
-    if (!OFFERWALL_ENABLED || offerwallCoolingDownAtEntry || isolatedDrawPath || retired || !safeDrawEntry(path)) return false;
-    isolatedDrawPath = path;
-    window.addEventListener('pagehide', retire, { once: true });
-    window.addEventListener('popstate', retire, { once: true });
-    window.addEventListener('hashchange', retire, { once: true });
-    notify();
-    return true;
-  }
-
   window.__PIXIEED_OFFERWALL_ENTRY__ = Object.freeze({
     ready,
     retire,
     isEligible,
-    allowIsolatedDrawIntro: () => allowIsolatedDrawEntry('/draw/intro/'),
-    allowIsolatedDrawChooser: () => allowIsolatedDrawEntry('/tools/start/draw/'),
     subscribe(listener) {
       if (typeof listener !== 'function') return () => {};
       listeners.add(listener);

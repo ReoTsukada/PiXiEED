@@ -1,0 +1,41 @@
+/* One in-flow top row for the fixed-height editor. It uses no outer margin, so
+   the banner itself takes the space reserved for it instead of covering tools. */
+html[data-tool-direct='work'] { --tool-direct-ad-height: 0px; }
+html[data-tool-direct='work'][data-tool-top-ad-space='true'] { --tool-direct-ad-height: var(--tool-top-ad-row-height, 62px); }
+html[data-tool-direct='work'] body.creation-editor > .tool-top-display-ad {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 12px var(--tool-top-ad-height, 50px);
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+  height: var(--tool-direct-ad-height);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #f4f2ec;
+  color: #56564f;
+  font: 10px/12px system-ui, sans-serif;
+}
+.tool-top-display-ad[hidden] { display: none !important; }
+.tool-top-display-ad__label { height: 12px; line-height: 12px; }
+.tool-top-display-ad__slot { display: grid; place-items: center; width: 100%; height: var(--tool-top-ad-height, 50px); }
+.tool-top-display-ad__unit { display: block !important; width: var(--tool-top-ad-width, 300px); height: var(--tool-top-ad-height, 50px); }
+html[data-tool-direct='work'][data-tool-top-ad-space='true'] .tool-direct__bar {
+  top: calc(var(--tool-direct-top, 0px) + var(--tool-direct-ad-height));
+}
+html[data-tool-direct='work'][data-tool-top-ad-space='true'] body.creation-editor .site-header {
+  top: calc(var(--tool-direct-top, 0px) + var(--tool-direct-bar) + var(--tool-direct-ad-height)) !important;
+}
+html[data-tool-direct='work'][data-tool-top-ad-space='true'] body.creation-editor #main {
+  top: calc(var(--creation-editor-header) + var(--tool-direct-ad-height)) !important;
+}
+html[data-tool-direct='work'][data-tool-top-ad-space='true'] body.creation-editor .draw-music-panel {
+  top: calc(var(--tool-direct-top, 0px) + var(--tool-direct-bar) + var(--tool-direct-ad-height) + 8px);
+  max-height: calc(var(--tool-direct-height, 100dvh) - var(--tool-direct-bar) - var(--tool-direct-ad-height) - 24px);
+}
+html[data-tool-direct='work'] .tool-top-display-ad:is([data-ad-state='requested'],[data-ad-state='filled']) .tool-top-display-ad__unit {
+  display: block !important;
+}

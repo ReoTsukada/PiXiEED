@@ -1,8 +1,6 @@
-export const OFFERWALL_ENTRY_POLICY_VERSION = '20261206-offerwall-start-output-2';
+export const OFFERWALL_ENTRY_POLICY_VERSION = '20261207-output-only-offerwall-1';
 export const OFFERWALL_TOOL_PATHS = Object.freeze([
-  '/tools/start/draw/', '/tools/start/audio/',
-  '/tools/start/spot-difference/', '/tools/start/hidden-object/',
-  '/tools/start/jigsaw/', '/tools/start/convert/',
+  '/tools/start/convert/',
 ]);
 export const OFFERWALL_OUTPUT_PATHS = Object.freeze(['/output/work/', '/output/work/index.html']);
 export const OFFERWALL_ENTRY_POLICY_SCRIPT = `<script src="/js/adsense-offerwall-policy.js?rev=${OFFERWALL_ENTRY_POLICY_VERSION}"></script>`;
