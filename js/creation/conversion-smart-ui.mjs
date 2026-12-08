@@ -1,5 +1,5 @@
 import { hasConversionRecoveryHistory } from '../tool-start-routes.mjs?rev=20261110-output-result-1';
-import { mountResultSurface } from './conversion-result-surface.mjs?rev=20261128-output-compact-rails-1';
+import { mountResultSurface } from './conversion-result-surface.mjs?rev=20261208-output-slim-preview-1';
 import { textRenderOutputSelector } from './conversion-text-output-choice.mjs?rev=20261105-video-size-1';
 import { createConversionRecoveryStore, createIndexedDbConversionRecoveryAdapter } from './conversion-recovery-store.mjs?rev=20261105-video-size-1';
 import { createConversionRecoveryController, conversionRecoveryIdentity } from './conversion-recovery-controller.mjs?rev=20261128-output-post-draft-1';
@@ -71,7 +71,7 @@ export function mountSmartConversion(doc = document, win = window) {
     if (doc.querySelector(`link[data-smart-style="${key}"]`)) return;
     const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = href; link.dataset.smartStyle = key; doc.head.append(link);
   };
-  style('/css/conversion-smart-ui.css?rev=20261206-output-nav-save-1', 'conversion');
+  style('/css/conversion-smart-ui.css?rev=20261208-output-slim-preview-1', 'conversion');
 
   const toolbar = doc.createElement('section'); toolbar.className = 'sc-toolbar'; toolbar.setAttribute('aria-label', '変換の設定');
   toolbar.innerHTML = `<header class="sc-heading"><div><p>PIXIEED / CONVERT</p><h1>変換・出力</h1></div><span>端末内で処理</span></header>

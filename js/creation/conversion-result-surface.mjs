@@ -35,7 +35,7 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
   const inlinePanel = composer.dataset.editorHandoff !== 'true' ? nativePanel : null;
   const positions = [card, legacy, summary, settingsButton, inlinePanel].filter(Boolean).map(node => ({ node, parent: node.parentNode, next: node.nextSibling }));
   const host = doc.createElement('section'); host.className = 'sc-result-surface'; host.setAttribute('aria-label', '選択した出力形式のプレビュー');
-  host.innerHTML = '<div class="sc-preview-toolbar" data-sc-preview-toolbar><header><strong>出力プレビュー</strong><div class="sc-preview-header-actions"><button type="button" data-result-refresh aria-label="プレビューを更新" title="プレビューを更新" hidden>更新</button><button type="button" data-result-cancel hidden>更新を中止</button></div></header></div><div class="sc-result-body" data-sc-result-body><div class="sc-result-content"><img alt="生成した出力ファイルのプレビュー" hidden><audio controls hidden></audio><video controls playsinline hidden></video><p data-result-fallback hidden></p><label data-result-text-label hidden></label><textarea data-result-text readonly spellcheck="false" wrap="off" hidden></textarea><p data-result-text-note hidden></p></div><p data-result-state role="status" aria-live="polite"></p></div><details class="sc-result-aux" aria-label="素材とコピーなどの操作"><summary>素材・コピーなどの操作</summary><div class="sc-result-aux-content"></div></details>';
+  host.innerHTML = '<div class="sc-preview-toolbar" data-sc-preview-toolbar><header><div class="sc-preview-header-actions"><button type="button" data-result-refresh aria-label="プレビューを更新" title="プレビューを更新" hidden>更新</button><button type="button" data-result-cancel hidden>更新を中止</button></div></header></div><div class="sc-result-body" data-sc-result-body><div class="sc-result-content"><img alt="生成した出力ファイルのプレビュー" hidden><audio controls hidden></audio><video controls playsinline hidden></video><p data-result-fallback hidden></p><label data-result-text-label hidden></label><textarea data-result-text readonly spellcheck="false" wrap="off" hidden></textarea><p data-result-text-note hidden></p></div><p data-result-state role="status" aria-live="polite"></p></div><details class="sc-result-aux" aria-label="素材とコピーなどの操作"><summary>素材・コピーなどの操作</summary><div class="sc-result-aux-content"></div></details>';
   composer.after(host);
   const body = host.querySelector('[data-sc-result-body]'), auxiliary = host.querySelector('.sc-result-aux'), auxiliaryContent = host.querySelector('.sc-result-aux-content');
   const content = host.querySelector('.sc-result-content'), message = host.querySelector('[data-result-state]');
@@ -44,37 +44,6 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
   const sourceInspector = mountConversionSourceInspector({ doc, win });
   const headerActions = host.querySelector('.sc-preview-header-actions');
   headerActions.append(sourceInspector.element);
-  const expandButton = doc.createElement('button');
-  expandButton.type = 'button';
-  expandButton.textContent = '拡大';
-  expandButton.setAttribute('aria-label', '出力プレビューを拡大');
-  expandButton.hidden = true;
-  headerActions.append(expandButton);
-  const expanded = doc.createElement('dialog');
-  expanded.className = 'sc-expanded-preview';
-  expanded.setAttribute('aria-label', '出力プレビュー');
-  expanded.innerHTML = '<form method="dialog"><button>閉じる</button></form><div data-expanded-content></div>';
-  host.append(expanded);
-  const expandedContent = expanded.querySelector('[data-expanded-content]');
-  const stillPreview = () => content.querySelector('canvas:not([hidden]), img:not([hidden])[src]');
-  expandButton.addEventListener('click', () => {
-    let preview;
-    const still = stillPreview();
-    if (still?.tagName === 'CANVAS') {
-      preview = still.cloneNode(false);
-      preview.getContext('2d')?.drawImage(still, 0, 0);
-    } else if (still) {
-      preview = still.cloneNode(false);
-    } else if (!resultText.hidden) {
-      preview = doc.createElement('pre');
-      preview.textContent = resultText.value;
-    }
-    if (!preview) return;
-    expandedContent.replaceChildren(preview);
-    expanded.showModal();
-  });
-  expanded.addEventListener('close', () => expandedContent.replaceChildren());
-
   const sourceNodes = ['.sc-source-intro', '.sc-unified-head', '.sc-unified-text']
     .map(selector => composer.querySelector(selector)).filter(Boolean);
   const sourcePositions = sourceNodes.map(node => ({ node, parent: node.parentNode, next: node.nextSibling }));
@@ -278,7 +247,6 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
     set(refresh,'title',refreshDescription);
     set(refresh,'disabled',current.working || queueWorking);
     set(cancel,'hidden',current.mode==='media'?!queueWorking:!current.working);
-    set(expandButton,'hidden',!showText && (!showMedia || !stillPreview()));
     for (const tag of ['audio','video']) if (content.hidden) content.querySelector(tag).pause?.();
   }
   queue = createResultPreviewQueue({ timers:win, render: (payload,{signal}) => payload.api.previewOutput({signal,pendingFps:payload.pendingFps,pendingSize:payload.pendingSize}), onState: () => { draw(); schedule(); } });

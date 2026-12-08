@@ -490,3 +490,19 @@ body.has-smart-conversion.sc-scroll-fallback:has([data-workspace-media="true"]) 
 [data-smart-conversion] .sc-route-choice-option > input:disabled + span { opacity: .56; }
 
 [data-smart-conversion] .sc-route-native[hidden] { display: none !important; }
+
+
+/* A loaded output needs a direct way back, without a redundant title card. */
+[data-workspace-media="true"][data-unified-result="true"] .sc-toolbar {
+  display: flex !important; align-items: center; justify-content: flex-end; gap: 0;
+  margin: 0; padding: 0 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+[data-workspace-media="true"][data-unified-result="true"] .sc-heading { display: none !important; }
+[data-workspace-media="true"][data-unified-result="true"] .sc-input-actions {
+  display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 0; margin: 0;
+}
+[data-workspace-media="true"][data-unified-result="true"] .sc-input-actions > :not(.sc-back) { display: none !important; }
+[data-workspace-media="true"][data-unified-result="true"] .sc-back { min-height: 44px; margin: 0; padding: 4px 8px; }
+body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar { gap: 0; padding: 0; border: 0; background: transparent; }
+body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar > header { justify-content: flex-end; gap: 0; }
+body.has-smart-conversion [data-unified-result="true"] .sc-preview-header-actions { justify-content: flex-end; margin-left: auto; }
