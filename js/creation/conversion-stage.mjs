@@ -140,7 +140,7 @@ export function mountConversionStage({ main, toolbar, panel, showSettings, doc =
   const focusGuard = createDeferredFocusGuard({ doc, win });
   const hidden = (node, value) => { if (node && node.hidden !== value) node.hidden = value; };
   const disabled = (node, value) => { if (node.disabled !== value) node.disabled = value; };
-  const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+  const text = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
   let actions = {}, state = { assets: [] }, current = {}, baseline = null, listSignature = '', chipSignature = '', pickIntent = 'replace', pickAssetId = null, replaced = false, localError = '', lastRemovedId = '';
   const baselines = createSettingBaselineTracker(), pixels = new WeakMap(); let pixelSequence = 0;
   const pixelKey = value => { if (!value || typeof value !== 'object') return 0; if (!pixels.has(value)) pixels.set(value, ++pixelSequence); return pixels.get(value); };

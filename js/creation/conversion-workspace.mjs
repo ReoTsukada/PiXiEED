@@ -1,7 +1,7 @@
 import { createConversionReturnController } from './conversion-return-controller.mjs?rev=20261104-controllers-2';
 import { createNativeReturnBridge } from './conversion-return-bridge.mjs?rev=20261104-controllers-2';
 import { workspaceAvailableHeight, conversionDockBottom } from './conversion-clarity.mjs?rev=20261101-direct-material-1';
-import { mountConversionStage } from './conversion-stage.mjs?rev=20261105-video-size-1';
+import { mountConversionStage } from './conversion-stage.mjs?rev=20261209-output-null-guard-1';
 import { createConversionPreviewController } from './conversion-preview-controller.mjs?rev=20261104-engine-boundaries-3';
 
 /** Include every visible grid track before falling back to page scrolling. */
@@ -127,7 +127,7 @@ export function mountConversionWorkspace(main, toolbar, doc = document, win = wi
   const previewController = createConversionPreviewController();
   let mediaNode = null, previewState = previewController.update();
   const hidden = (node, value) => { if (node.hidden !== value) node.hidden = value; };
-  const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+  const text = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
   function clearMedia() {
     if (!mediaNode) return;
     mediaNode.pause?.(); mediaNode.onerror = null; mediaNode.removeAttribute('src'); mediaNode.hidden = true;

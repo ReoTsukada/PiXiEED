@@ -14,7 +14,7 @@ import { createConversionFormatController } from './conversion-format-controller
 import { createNativeFormatBridge } from './conversion-format-bridge.mjs?rev=20261104-output-controller-1';
 import { mountConversionRouteChoices } from './conversion-route-choice.mjs?rev=20261101-route-choice-1';
 import { conversionSaveMessage, batchSaveActionLabel } from './conversion-clarity.mjs?rev=20261101-direct-material-1';
-import { mountConversionWorkspace } from './conversion-workspace.mjs?rev=20261209-output-no-placeholders-1';
+import { mountConversionWorkspace } from './conversion-workspace.mjs?rev=20261209-output-null-guard-1';
 import { saveActionLabel, materialChangeInvalidatesSave, createDeferredFocusGuard } from './conversion-stage.mjs?rev=20261105-video-size-1';
 import { mountPublicNavigation } from '../public-navigation.mjs?rev=20261128-explore-shop-1';
 
@@ -54,7 +54,7 @@ export function mountSmartConversion(doc = document, win = window) {
   const $ = selector => main.querySelector(selector);
   const available = node => Boolean(node && !node.closest('[hidden]') && !node.disabled && node.getAttribute('aria-disabled') !== 'true');
   const blobLink = node => available(node) && /^blob:/.test(node.getAttribute('href') || '') ? node : null;
-  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
   const setAttr = (node, key, value) => { if (node.getAttribute(key) !== value) node.setAttribute(key, value); };
   const media = () => main;
   const saveFocusGuard = createDeferredFocusGuard({ doc, win });

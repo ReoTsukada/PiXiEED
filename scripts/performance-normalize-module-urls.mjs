@@ -350,6 +350,20 @@ function normalize(source, file) {
     if (!drawDefaultLayerTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261208-draw-shortcut-ux-1')}${quote}`;
   });
+  const outputStartupGuardRevisions = new Map([
+    ['js/creation/conversion-entry.mjs', '20261209-output-null-guard-1'],
+    ['js/creation/conversion-smart-ui.mjs', '20261209-output-null-guard-1'],
+    ['js/creation/conversion-workspace.mjs', '20261209-output-null-guard-1'],
+    ['js/creation/conversion-stage.mjs', '20261209-output-null-guard-1'],
+  ]);
+  changed = changed.replace(/([\"'`])([^\"'`\s<>]+\.(?:mjs|js|css|html))(\?[^\"'`\s<>]*)?\1/g, (whole, quote, path, query = '') => {
+    if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
+    const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
+    const revision = outputStartupGuardRevisions.get(target);
+    if (!revision) return whole;
+    const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=' + revision) : query + (query ? '&' : '?') + 'rev=' + revision;
+    return `${quote}${path}${next}${quote}`;
+  });
   return changed;
 }
 
