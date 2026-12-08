@@ -1,7 +1,7 @@
 import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountProjectWorkspace } from './project-workspace.mjs?rev=20261128-gallery-three-rows-1';
-import { createCameraPlacementMapping, createCameraPlacementRenderer, drawCameraPlacementBoundary, sampleCameraFrameToPlacement, cameraPlacementOverlaySize, planCameraPlacementMemory } from './camera-placement-preview.mjs?rev=20261208-camera-selection-overlay-1';
+import { createCameraPlacementMapping, createCameraPlacementRenderer, drawCameraPlacementBoundary, sampleCameraFrameToPlacement, cameraPlacementOverlaySize, planCameraPlacementMemory } from './camera-placement-preview.mjs?rev=20261209-camera-instant-switch-1';
 
 // Scope the original camera styles rather than maintaining a second, reduced camera UI.
 function scopedRules(rules) {
@@ -104,10 +104,14 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   style.textContent = `${scoped}\n${cameraActionIcons}\nbody.creation-suite[data-creation-mode="camera"] :is(.draw-feature-actions, #main > .draw-size) { display:none !important; }`;
   style.media = 'all';
   document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261205-smart-camera-audio-ui-2"]'));
-  board.closest('#main').append(surface, template.querySelector('#cameraImageStatus'), template.querySelector('#cameraSaveDialog'));
+  surface.dataset.modeOwner = 'camera';
+  const imageStatus = template.querySelector('#cameraImageStatus'), saveDialog = template.querySelector('#cameraSaveDialog');
+  if (imageStatus) imageStatus.dataset.modeOwner = 'camera';
+  if (saveDialog) saveDialog.dataset.modeOwner = 'camera';
+  board.closest('#main').append(surface, imageStatus, saveDialog);
   // Portal the original camera controls into the actual shared operation dock.
   // Retain .lc and mirror state attributes for its existing contextual selectors.
-  const controlHost = document.createElement('div'); controlHost.className = 'lc creation-camera-controls';
+  const controlHost = document.createElement('div'); controlHost.className = 'lc creation-camera-controls'; controlHost.dataset.modeOwner = 'camera';
   controlHost.append(controls); dock.append(controlHost);
   controls.classList.add('creation-editor__controls');
   for (const node of controls.querySelectorAll('button[data-tool]')) node.classList.add('creation-control-button');
@@ -119,6 +123,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   };
   controlStateObserver = new MutationObserver(() => { mirrorControlState(); syncCaptureProjectState(); }); controlStateObserver.observe(surface, { attributes: true });
   mirrorControlState();
+  shutter.dataset.modeOwner = 'camera';
   nav.insertBefore(shutter, nav.children[2]);
   const cameraStage = surface.querySelector('#stage');
   const placementOverlay = document.createElement('canvas'); placementOverlay.id = 'cameraPlacementOverlay';
@@ -400,7 +405,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   const beforeHeader = new Set(document.querySelectorAll('.px-tool-header-slot,.project-bar'));
   const { mountPixelLensMode } = await prepared(appLoad);
   assertCurrent();
-  updatePlacement({ repaint:false });
+  if (isActive()) updatePlacement({ repaint:false });
   instance = await mountPixelLensMode({ autoStart: false, isActive, draw, integratedShared: true, onProjectSettings,
     onPreviewFrame:renderPlacementFrame, onPreviewError:error => error ? reportPlacementError(error) : clearPlacementError(error),
     initialProjectSettings: readProjectSettings(),
@@ -455,7 +460,8 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   });
   mountToolHeaderControls(document, { scope, selectors: ['#cameraChooseImage', '#flipCamera'] });
   const headerControls = [...document.querySelectorAll('.px-tool-header-slot,.project-bar')].filter(node => !beforeHeader.has(node));
-  const extraNodes = [document.querySelector('#cameraImageStatus'), document.querySelector('#cameraSaveDialog')].filter(Boolean);
+  const extraNodes = [imageStatus, saveDialog].filter(Boolean);
+  for (const node of headerControls) node.dataset.modeOwner = 'camera';
   const setInteractive = (enabled) => {
     surface.inert = !enabled; controlHost.inert = !enabled; shutter.inert = !enabled;
     for (const node of [...headerControls, ...extraNodes]) node.inert = !enabled;

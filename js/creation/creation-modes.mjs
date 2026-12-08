@@ -30,11 +30,11 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   const startupMode = !deferInitialMode && document.documentElement.dataset.creationStartup === 'camera' ? 'camera' : null;
   let mode = 'draw', requestedMode = 'draw', switching = false, audio = null, camera = null;
   let cameraProjectState = 'none', appliedCameraTimeline = null;
-  let requestVersion = 0, running = null, initializingScope = null, startupSwitchPending = Boolean(startupMode || (deferInitialMode && ['camera', 'audio'].includes(initialRequestedMode))), focusModeAfterSwitch = null;
+  let requestVersion = 0, running = null, initializingScope = null, cameraInitialization = null, startupSwitchPending = Boolean(startupMode || (deferInitialMode && ['camera', 'audio'].includes(initialRequestedMode))), focusModeAfterSwitch = null;
   let audioLoadAttempt = 0;
   body.classList.add('creation-suite'); body.dataset.creationMode = mode;
   for (const node of main.querySelectorAll('#draw-undo,#draw-redo,#draw-tool-summary')) node.classList.add('creation-control-button');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/creation-modes.css?rev=20261208-camera-selection-overlay-1';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/creation-modes.css?rev=20261209-camera-instant-switch-1';
   const styled = new Promise((resolve, reject) => {
     const abort = () => finish(new DOMException('制作画面が閉じられました。', 'AbortError'));
     const finish = error => { scope.signal.removeEventListener('abort', abort); error ? reject(error) : resolve(); };
@@ -477,32 +477,41 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     } catch (error) { candidateScope.dispose(); throw error; }
     finally { if (initializingScope === candidateScope) initializingScope = null; }
   }
-  async function ensureCamera(version) {
+  function cameraRequestCurrent(version, warm) {
+    return currentRequest(version) || (warm && requestedMode === 'camera' && isActive() && !scope.disposed);
+  }
+  async function ensureCamera(version, { warm = false } = {}) {
     if (camera) return camera;
+    if (cameraInitialization) return cameraInitialization;
     const candidateScope = createModeScope(); initializingScope = candidateScope;
     let accepted = false;
-    try {
-      const { mountCreationCamera } = await import(`./creation-camera.mjs?rev=20261208-camera-selection-overlay-1&attempt=${version}&ui=20261205-smart-camera-audio-ui-1`);
-    if (!currentRequest(version)) throw interrupted();
-    const candidate = await mountCreationCamera({ scope:candidateScope, board, dock, nav, draw, onProjectSettings: () => settings.open(), onProjectStatus: receiveCameraProjectStatus, isCurrent: () => isActive() && !candidateScope.disposed && (accepted ? requestedMode === 'camera' : currentRequest(version)), getAudio: () => audio, onReturn: switchMode, onNavigate: navigate, isActive: () => isActive() && mode === 'camera' });
-    if (!currentRequest(version)) { candidateScope.dispose(); throw interrupted(); }
-    accepted = true; camera = candidate; scope.add(() => candidateScope.dispose());
-    for (const node of [camera.surface, camera.controls, camera.controlHost, camera.shutter, ...camera.headerControls]) { own(node, 'camera'); node.hidden = false; }
-    const flip = document.querySelector('#flipCamera');
-    if (flip) {
-      flip.dataset.navSlot = '2'; flip.dataset.toolOperation = ''; flip.classList.add('creation-nav-action');
-      const label = document.createElement('span'); label.className = 'app-tab-label'; flip.append(label);
-      const syncLabel = () => { label.textContent = flip.getAttribute('aria-label') === 'カメラを開く' ? 'カメラ' : '切替'; };
-      syncLabel();
-      const observer = new MutationObserver(syncLabel); observer.observe(flip, { attributes:true, attributeFilter:['aria-label'] });
-      candidateScope.add(() => observer.disconnect());
-      nav.append(flip); own(flip, 'camera');
-    }
-    for (const node of camera.extraNodes) own(node, 'camera');
-    observeCameraActionNodes();
-    return camera;
-    } catch (error) { candidateScope.dispose(); throw error; }
-    finally { if (initializingScope === candidateScope) initializingScope = null; }
+    const initialize = (async () => {
+      try {
+        const { mountCreationCamera } = await import('./creation-camera.mjs?rev=20261209-camera-instant-switch-1&ui=20261205-smart-camera-audio-ui-1');
+        if (!cameraRequestCurrent(version, warm)) throw interrupted();
+        const candidate = await mountCreationCamera({ scope:candidateScope, board, dock, nav, draw, onProjectSettings: () => settings.open(), onProjectStatus: receiveCameraProjectStatus, isCurrent: () => isActive() && !candidateScope.disposed && (accepted ? requestedMode === 'camera' : cameraRequestCurrent(version, warm)), getAudio: () => audio, onReturn: switchMode, onNavigate: navigate, isActive: () => isActive() && mode === 'camera' });
+        if (!cameraRequestCurrent(version, warm)) { candidateScope.dispose(); throw interrupted(); }
+        accepted = true; camera = candidate; scope.add(() => candidateScope.dispose());
+        for (const node of [camera.surface, camera.controls, camera.controlHost, camera.shutter, ...camera.headerControls]) { own(node, 'camera'); node.hidden = false; }
+        const flip = document.querySelector('#flipCamera');
+        if (flip) {
+          flip.dataset.navSlot = '2'; flip.dataset.toolOperation = ''; flip.classList.add('creation-nav-action');
+          const label = document.createElement('span'); label.className = 'app-tab-label'; flip.append(label);
+          const syncLabel = () => { label.textContent = flip.getAttribute('aria-label') === 'カメラを開く' ? 'カメラ' : '切替'; };
+          syncLabel();
+          const observer = new MutationObserver(syncLabel); observer.observe(flip, { attributes:true, attributeFilter:['aria-label'] });
+          candidateScope.add(() => observer.disconnect());
+          nav.append(flip); own(flip, 'camera');
+        }
+        for (const node of camera.extraNodes) own(node, 'camera');
+        observeCameraActionNodes();
+        return camera;
+      } catch (error) { candidateScope.dispose(); throw error; }
+      finally { if (initializingScope === candidateScope) initializingScope = null; }
+    })();
+    cameraInitialization = initialize;
+    try { return await initialize; }
+    finally { if (cameraInitialization === initialize) cameraInitialization = null; }
   }
   let requestedSelectionView = null;
   async function switchMode(next, selectionView = null) {
@@ -514,7 +523,9 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     cameraCanvasSettings.close({ restoreFocus:false });
     settingsPanel.hidden = true; settingsButton.setAttribute('aria-expanded', 'false');
     focusReturnTarget = null;
-    motion.cancel(); initializingScope?.dispose();
+    motion.cancel();
+    const continueCameraWarmup = next === 'camera' && mode === 'draw' && Boolean(cameraInitialization);
+    if (initializingScope && !continueCameraWarmup) initializingScope.dispose();
     // Stop even when an earlier request is still waiting for a loader or animation.
     if (running) { stopCurrent(); return running; }
     running = runTransitions().finally(() => { running = null; });
@@ -550,7 +561,8 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
         if (menu.getAttribute('aria-busy') !== 'true') menu.setAttribute('aria-busy', 'true');
         if (errorNode.textContent) errorNode.textContent = ''; settings.close();
         const skipStartupTransition = startupSwitchPending && previous === 'draw' && next === (startupMode || initialRequestedMode);
-        const leaving = skipStartupTransition ? Promise.resolve() : motion.leave(previous, next);
+        const cameraSwitch = previous === 'camera' || next === 'camera';
+        const leaving = skipStartupTransition || cameraSwitch ? Promise.resolve() : motion.leave(previous, next);
         try {
           // The retained project was already restored by Draw startup. It has
           // no user edits to save before the first camera mode is shown.
@@ -566,7 +578,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
           const params = new URLSearchParams(location.search); if (mode === 'draw') params.delete('mode'); else params.set('mode', mode);
           history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
           // Keep editors stopped until the reveal finishes; no media start is simulated.
-          if (!skipStartupTransition) void motion.enter(mode);
+          if (!skipStartupTransition && !cameraSwitch) void motion.enter(mode);
           if (!currentRequest(version)) continue;
         } catch (error) {
           if (!currentRequest(version)) continue;
@@ -787,5 +799,11 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     if (requested === 'audio' || requested === 'camera') scope.timeout(() => void api.switchMode(requested), 0);
   }
   document.documentElement.dataset.creationModesReady = 'true';
+  if (!startupMode && !deferInitialMode && mode === 'draw') {
+    scope.timeout(() => {
+      if (scope.disposed || !isActive() || switching || requestedMode !== 'draw' || camera || cameraInitialization) return;
+      void ensureCamera(requestVersion, { warm:true }).catch(() => {});
+    }, 350);
+  }
   return api;
 }

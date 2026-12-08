@@ -76,7 +76,7 @@ if (forwarded) {
 if ((isAudioRoute || isCameraRoute) && !forwarded.has('mode')) forwarded.append('mode', mode);
 
 if (directCandidate) {
-  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261208-camera-selection-overlay-1');
+  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261209-camera-instant-switch-1');
   installDirectToolShell({ section, mode, search: forwarded });
 } else {
 
