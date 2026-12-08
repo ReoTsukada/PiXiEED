@@ -54,7 +54,7 @@ import { mountDrawViewportOverlays, shouldShowDrawOnion } from './draw-viewport-
 import { mountDrawVirtualCursor } from './draw-virtual-cursor.mjs?rev=20261009-pointer-selection-1';
 import { DRAW_INPUT_SETTINGS_KEY, normalizeDrawInputSettings, serializeDrawInputSettings, readDrawInputSettings } from './draw-input-settings.mjs?rev=20261011-tool-size-1';
 import { mountDrawAssignmentInput } from './draw-assignment-input.mjs?rev=20261006-header-controls-1';
-import { DRAW_SHORTCUT_COMMANDS, mountDrawShortcuts } from './draw-shortcuts.mjs?rev=20261118-draw-button-label-1';
+import { DRAW_SHORTCUT_COMMANDS, mountDrawShortcuts } from './draw-shortcuts.mjs?rev=20261208-draw-shortcut-ux-1';
 import { captureDrawSelection, clearDrawSelection, createDrawSelectionClipboard, getDrawSelectionOtherColors, drawSelectionMask, drawSelectionMaskBounds, selectDrawColorMask } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
 import { createDrawSelectionTransform } from './draw-selection-session.mjs?rev=20261116-normal-release-2';
 import { mountDrawSelectionPanel } from './draw-selection-panel.mjs?rev=20261118-draw-button-label-1';

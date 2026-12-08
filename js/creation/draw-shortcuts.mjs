@@ -179,6 +179,32 @@ const keyLabel = (shortcut, platform) => {
   return shortcut.split('+').map(part => names[part] || part.replace(/^Key/, '').replace(/^Arrow/, '←')).join(platform === 'mac' ? '' : '+');
 };
 
+
+const DRAW_SHORTCUT_CATEGORIES = [
+  { id: 'tools', label: '描画ツール' },
+  { id: 'selection', label: '選択・変形' },
+  { id: 'edit', label: '編集' },
+  { id: 'canvas', label: 'キャンバス操作' },
+  { id: 'appearance', label: '表示・対称' },
+  { id: 'color', label: '色' },
+  { id: 'animation', label: 'コマ・レイヤー' },
+  { id: 'files', label: '作品・出力' },
+  { id: 'settings', label: '操作設定' },
+  { id: 'other', label: 'その他' }
+];
+function shortcutCategory(item) {
+  const id = item.id;
+  if (id.startsWith('tool.')) return 'tools';
+  if (id.startsWith('selection.')) return 'selection';
+  if (id.startsWith('edit.')) return 'edit';
+  if (id.startsWith('animation.')) return 'animation';
+  if (id.startsWith('view.') || id.startsWith('cursor.') || id === 'pan.hold') return 'canvas';
+  if (id.startsWith('mirror.') || ['toggle.grid', 'toggle.onion', 'toggle.virtualCursor'].includes(id)) return 'appearance';
+  if (id.startsWith('color.') || id === 'open.colorEditor') return 'color';
+  if (id.startsWith('focus.') || id.startsWith('controls.') || id === 'open.canvasSettings') return 'settings';
+  if (id.startsWith('open.') || id.startsWith('export.') || id.startsWith('project.') || id.startsWith('post.')) return 'files';
+  return 'other';
+}
 export function mountDrawShortcuts({ scope, root, onRun, getEnabled = () => true, onRelease = () => {}, beforeOpen = () => {}, storage, platform = detectDrawShortcutPlatform(), launcher = true } = {}) {
   if (!scope || !root || typeof onRun !== 'function') throw new TypeError('Shortcuts require scope, root, and onRun');
   const doc = root.ownerDocument, win = doc.defaultView, settings = readDrawShortcutSettings(storage);
@@ -213,54 +239,98 @@ export function mountDrawShortcuts({ scope, root, onRun, getEnabled = () => true
     const os = doc.createElement('select'); os.id = 'draw-shortcuts-platform'; os.dataset.shortcutsPlatform = ''; os.setAttribute('aria-label', 'ショートカット設定のOS');
     for (const [value, label] of [['mac','macOS'], ['windows','Windows']]) { const option = doc.createElement('option'); option.value = value; option.textContent = label; os.append(option); }
     editPlatform = platform; os.value = editPlatform;
-    const search = doc.createElement('input'); search.type = 'search'; search.autocomplete = 'off'; search.placeholder = '操作を検索'; search.setAttribute('aria-label', 'ショートカットを検索');
+    const search = doc.createElement('input'); search.type = 'search'; search.autocomplete = 'off'; search.placeholder = '操作名・キーで検索（例：ペン、Ctrl+Z）'; search.setAttribute('aria-label', '操作名またはキーで検索');
+    const filter = doc.createElement('select'); filter.id = 'draw-shortcuts-filter'; filter.setAttribute('aria-label', '表示する操作');
+    for (const [value, label] of [['all','すべての操作'], ['set','設定済み'], ['unset','未設定']]) { const option = doc.createElement('option'); option.value = value; option.textContent = label; filter.append(option); }
+    const searchBar = doc.createElement('div'); searchBar.className = 'draw-shortcuts-search'; searchBar.append(search, filter);
+    const instructions = doc.createElement('p'); instructions.className = 'draw-shortcuts-help'; instructions.textContent = '操作を探し、キー欄を押してから使いたいキーを押します。キー設定はOSごとにこのブラウザーへ保存されます。';
     const status = doc.createElement('p'); status.dataset.captureStatus = ''; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    if (settings.recovered) status.textContent = '保存データが読めないため、初期設定に戻しました。';
-    const list = doc.createElement('div'); list.className = 'draw-shortcuts-list'; list.setAttribute('role', 'list');
-    const reset = doc.createElement('button'); reset.type = 'button'; reset.dataset.shortcutsReset = ''; createDrawButtonContent(reset, { icon: 'reset', label: '初期化', doc }); reset.setAttribute('aria-label', 'このOSの設定を初期化');
+    const conflictActions = doc.createElement('div'); conflictActions.className = 'draw-shortcuts-conflict'; conflictActions.hidden = true;
+    const acceptConflict = doc.createElement('button'); acceptConflict.type = 'button'; acceptConflict.dataset.conflictAccept = ''; acceptConflict.textContent = '入れ替えて割り当て';
+    const cancelConflict = doc.createElement('button'); cancelConflict.type = 'button'; cancelConflict.dataset.conflictCancel = ''; cancelConflict.textContent = 'やめる';
+    conflictActions.append(acceptConflict, cancelConflict);
+    if (settings.recovered) status.textContent = '保存データを読み込めなかったため、初期設定を表示しています。';
+    const list = doc.createElement('div'); list.className = 'draw-shortcuts-list'; list.setAttribute('role', 'list'); list.setAttribute('aria-label', 'ショートカット操作一覧');
+    const reset = doc.createElement('button'); reset.type = 'button'; reset.dataset.shortcutsReset = ''; createDrawButtonContent(reset, { icon: 'reset', label: '初期設定に戻す', doc }); reset.setAttribute('aria-label', 'このOSのショートカットを初期設定に戻す');
     const closeButton = doc.createElement('button'); closeButton.type = 'button'; createDrawButtonContent(closeButton, { icon: 'close', label: '閉じる', doc }); closeButton.setAttribute('aria-label', '閉じる');
     const head = doc.createElement('div'); head.className = 'draw-shortcuts-dialog__header'; head.append(heading, osLabel, os, closeButton);
-    modal.append(head, search, status, list, reset); doc.body.append(modal); dialog = modal;
-    let captureId = null;
-    function render() {
-      list.replaceChildren(); const query = search.value.trim().toLocaleLowerCase();
-      for (const item of commands) {
-        if (query && !`${item.label} ${item.keywords}`.toLocaleLowerCase().includes(query)) continue;
-        const row = doc.createElement('div'); row.className = 'draw-shortcuts-row'; row.dataset.commandId = item.id; row.setAttribute('role', 'listitem');
-        const label = doc.createElement('span'); label.className = 'draw-shortcuts-row__label'; label.textContent = item.label;
-        const shortcut = editMap()[item.id]; const key = doc.createElement('kbd'); key.textContent = keyLabel(shortcut, editPlatform);
-        const aliases = aliasesFor(item, shortcut, editPlatform);
-        if (aliases.length) key.textContent += ` / ${aliases.map(alias => keyLabel(alias, editPlatform)).join(' / ')}`;
-
-        key.setAttribute('aria-label', `現在のキー: ${key.textContent}`);
-        const run = doc.createElement('button'); run.type = 'button'; run.dataset.commandRun = item.id; createDrawButtonContent(run, { icon: 'play', label: '実行', doc }); run.setAttribute('aria-label', `${item.label}を実行`); run.disabled = !enabled(item);
-        row.append(label, key, run);
-        if (item.fixed || item.launcher) { const fixed = doc.createElement('span'); fixed.textContent = '固定'; row.append(fixed); }
-        else {
-          const edit = doc.createElement('button'); edit.type = 'button'; createDrawButtonContent(edit, { icon: 'adjustments', label: '変更', doc }); edit.dataset.capture = item.id; edit.setAttribute('aria-label', `${item.label}のキーを変更`);
-          const unset = doc.createElement('button'); unset.type = 'button'; createDrawButtonContent(unset, { icon: 'close', label: '解除', doc }); unset.dataset.unset = item.id; unset.setAttribute('aria-label', `${item.label}のキー設定を解除`); row.append(edit, unset);
-        }
-        list.append(row);
-      }
-      if (!list.childElementCount) { const empty = doc.createElement('p'); empty.textContent = '一致する操作がありません。'; list.append(empty); }
+    modal.append(head, instructions, searchBar, status, conflictActions, list, reset); doc.body.append(modal); dialog = modal;
+    let captureId = null, pendingConflict = null;
+    const expanded = new Set(['tools', 'edit']);
+    function hideConflict() { pendingConflict = null; conflictActions.hidden = true; }
+    function setStatus(message) { hideConflict(); status.textContent = message; }
+    function shortcutTerms(item) {
+      const value = editMap()[item.id], aliases = aliasesFor(item, value, editPlatform);
+      const visible = [keyLabel(value, editPlatform), ...aliases.map(alias => keyLabel(alias, editPlatform))].join(' ');
+      return [item.label, item.keywords, DRAW_SHORTCUT_CATEGORIES.find(category => category.id === shortcutCategory(item))?.label || '',
+        value || '', visible, value ? '設定済み' : '未設定'].join(' ').toLocaleLowerCase()
+        .replace(/⌘/g, 'cmd ').replace(/command/g, 'cmd').replace(/meta/g, 'cmd').replace(/control/g, 'ctrl')
+        .replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[+_-]/g, ' ').replace(/\s+/g, ' ').trim();
     }
-    render(); search.addEventListener('input', render);
+    function matches(item, query) {
+      const haystack = shortcutTerms(item);
+      const normalized = String(query || '').toLocaleLowerCase().replace(/⌘/g, 'cmd ').replace(/command/g, 'cmd')
+        .replace(/meta/g, 'cmd').replace(/control/g, 'ctrl').replace(/[+_-]/g, ' ').replace(/\s+/g, ' ').trim();
+      return !normalized || haystack.includes(normalized);
+    }
+    function render() {
+      list.replaceChildren();
+      const query = search.value.trim(), mode = filter.value, rows = commands.filter(item => {
+        const assigned = Boolean(editMap()[item.id]);
+        return (mode === 'all' || mode === 'set' && assigned || mode === 'unset' && !assigned) && matches(item, query);
+      });
+      if (!rows.length) { const empty = doc.createElement('p'); empty.className = 'draw-shortcuts-empty'; empty.textContent = '一致する操作がありません。検索語や表示条件を変えてください。'; list.append(empty); return; }
+      for (const category of DRAW_SHORTCUT_CATEGORIES) {
+        const items = rows.filter(item => shortcutCategory(item) === category.id);
+        if (!items.length) continue;
+        const group = doc.createElement('details'); group.className = 'draw-shortcuts-group'; group.dataset.shortcutGroup = category.id;
+        group.open = Boolean(query) || expanded.has(category.id);
+        const summary = doc.createElement('summary'); summary.className = 'draw-shortcuts-group__summary';
+        const title = doc.createElement('span'); title.textContent = category.label;
+        const allCategoryItems = commands.filter(item => shortcutCategory(item) === category.id);
+        const configured = allCategoryItems.filter(item => Boolean(editMap()[item.id])).length;
+        const count = doc.createElement('span'); count.className = 'draw-shortcuts-group__count'; count.textContent = '設定済み ' + configured + ' / ' + allCategoryItems.length;
+        summary.append(title, count); group.append(summary);
+        const groupList = doc.createElement('div'); groupList.className = 'draw-shortcuts-group__items'; groupList.setAttribute('role', 'group'); groupList.setAttribute('aria-label', category.label);
+        for (const item of items) {
+          const row = doc.createElement('div'); row.className = 'draw-shortcuts-row'; row.dataset.commandId = item.id; row.setAttribute('role', 'listitem');
+          const label = doc.createElement('span'); label.className = 'draw-shortcuts-row__label'; label.textContent = item.label;
+          const shortcut = editMap()[item.id], aliases = aliasesFor(item, shortcut, editPlatform);
+          const keyText = keyLabel(shortcut, editPlatform) + (aliases.length ? ' / ' + aliases.map(alias => keyLabel(alias, editPlatform)).join(' / ') : '');
+          const key = doc.createElement(item.fixed || item.launcher ? 'kbd' : 'button'); key.className = 'draw-shortcuts-row__keys'; key.textContent = keyText;
+          key.setAttribute('aria-label', item.fixed || item.launcher ? '固定キー: ' + keyText : (shortcut ? '現在のキー: ' + keyText + '。押して変更' : '未設定。押してキーを割り当て'));
+          if (!item.fixed && !item.launcher) { key.type = 'button'; key.dataset.capture = item.id; key.title = shortcut ? '押してキーを変更' : '押してキーを設定'; }
+          const run = doc.createElement('button'); run.type = 'button'; run.className = 'draw-shortcuts-row__run'; run.dataset.commandRun = item.id;
+          createDrawButtonContent(run, { icon: 'play', label: '実行', doc }); run.setAttribute('aria-label', item.label + 'を実行'); run.disabled = !enabled(item);
+          row.append(label, key, run);
+          if (item.fixed || item.launcher) { const fixed = doc.createElement('span'); fixed.className = 'draw-shortcuts-row__fixed'; fixed.textContent = '固定'; row.append(fixed); }
+          else {
+            const unset = doc.createElement('button'); unset.type = 'button'; unset.className = 'draw-shortcuts-row__unset'; createDrawButtonContent(unset, { icon: 'close', label: '解除', doc });
+            unset.dataset.unset = item.id; unset.setAttribute('aria-label', item.label + 'のキー設定を解除'); unset.disabled = !shortcut; row.append(unset);
+          }
+          groupList.append(row);
+        }
+        group.append(groupList); list.append(group);
+        if (!query) group.addEventListener('toggle', () => { if (group.open) expanded.add(category.id); else expanded.delete(category.id); });
+      }
+    }
+    render(); search.addEventListener('input', render); filter.addEventListener('change', render);
     search.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
-      const query = search.value.trim().toLocaleLowerCase(); const item = query && commands.find(value => `${value.label} ${value.keywords}`.toLocaleLowerCase().includes(query));
+      const query = search.value.trim(), item = commands.find(value => (filter.value === 'all' || filter.value === 'set' && editMap()[value.id] || filter.value === 'unset' && !editMap()[value.id]) && matches(value, query));
       if (item && enabled(item, event)) { event.preventDefault(); event.stopPropagation(); close(); invokeFromList(item.id, event); }
     });
     list.addEventListener('click', event => {
       const runId = event.target.closest?.('[data-command-run]')?.dataset.commandRun;
       if (runId) { close(); invokeFromList(runId, event); return; }
       const unsetId = event.target.closest?.('[data-unset]')?.dataset.unset;
-      if (unsetId) { editMap()[unsetId] = null; const saved = writeDrawShortcutSettings(settings, storage); status.textContent = saved ? 'ショートカットを解除しました。' : '保存できません。設定はこの画面でのみ有効です。'; render(); return; }
+      if (unsetId) { editMap()[unsetId] = null; const saved = writeDrawShortcutSettings(settings, storage); setStatus(saved ? 'ショートカットを解除しました。' : '保存できません。設定はこの画面でのみ有効です。'); render(); return; }
       const id = event.target.closest?.('[data-capture]')?.dataset.capture; if (!id) return;
-      captureId = id; status.textContent = `${COMMANDS.get(id)?.label}：新しいキーを押してください。Escでキャンセルできます。`; event.target.focus();
+      captureId = id; setStatus(COMMANDS.get(id)?.label + '：新しいキーを押してください。Escでキャンセルできます。'); event.target.focus();
     });
     list.addEventListener('keydown', event => {
       if (!captureId || event.isComposing || event.keyCode === 229) return;
-      if (event.key === 'Escape') { event.preventDefault(); captureId = null; status.textContent = '変更をキャンセルしました。'; return; }
+      if (event.key === 'Escape') { event.preventDefault(); captureId = null; setStatus('変更をキャンセルしました。'); return; }
       event.preventDefault(); event.stopPropagation();
       if (!event.code || ['Alt','Control','Meta','Shift'].includes(event.key)) { status.textContent = '修飾キーと文字キーを組み合わせてください。'; return; }
       if (event.ctrlKey && event.metaKey) { status.textContent = 'CtrlとCommandを同時に使う設定はできません。'; return; }
@@ -269,21 +339,36 @@ export function mountDrawShortcuts({ scope, root, onRun, getEnabled = () => true
       else if (event.ctrlKey) parts.push('ctrl'); else if (event.metaKey) parts.push('meta');
       if (event.altKey) parts.push('alt'); if (event.shiftKey) parts.push('shift'); parts.push(event.code);
       let chord; try { chord = normalizeDrawShortcut(parts.join('+'), { commandId: captureId }); }
-      catch (error) { status.textContent = `${error.message}。別のキーを選んでください。`; return; }
+      catch (error) { status.textContent = error.message + '。別のキーを選んでください。'; return; }
       if ((chord === 'Space' || chord.endsWith('+Space')) && !COMMANDS.get(captureId)?.canvasOnly) { status.textContent = 'スペースはキャンバス移動にだけ設定できます。'; return; }
       if (editPlatform === 'mac' && (chord === 'primary+KeyY' || chord === 'meta+KeyY') || editPlatform === 'windows' && chord.split('+').includes('meta')) { status.textContent = 'ブラウザーが使うキーです。別のキーを選んでください。'; return; }
       if (chord === 'Escape' || (/Enter$/.test(chord) && (!COMMANDS.get(captureId)?.canvasOnly || !['Enter', 'shift+Enter'].includes(chord)))) { status.textContent = 'このキーはキャンバス操作で使用中です。'; return; }
       const conflict = shortcutOwners(editMap(), editPlatform).get(chord.replace('primary+', editPlatform === 'mac' ? 'meta+' : 'ctrl+'));
-      if (conflict && conflict !== captureId) { status.textContent = `「${COMMANDS.get(conflict)?.label || conflict}」で使用中です。先にその操作のキーを変更してください。`; return; }
-      editMap()[captureId] = chord; const saved = writeDrawShortcutSettings(settings, storage); captureId = null; status.textContent = saved ? 'ショートカットを保存しました。' : '保存できません。設定はこの画面でのみ有効です。'; render();
+      if (conflict && conflict !== captureId) {
+        const conflictItem = COMMANDS.get(conflict);
+        if (conflictItem?.fixed || conflictItem?.launcher) { status.textContent = 'このキーは固定のショートカットで使用中です。別のキーを選んでください。'; return; }
+        pendingConflict = { id: captureId, chord, conflict };
+        captureId = null;
+        status.textContent = '「' + (conflictItem?.label || conflict) + '」で使用中です。入れ替えるとこの操作を設定し、競合側は以前のキーへ移動します（未設定なら解除）。';
+        conflictActions.hidden = false;
+        return;
+      }
+      editMap()[captureId] = chord; const saved = writeDrawShortcutSettings(settings, storage); captureId = null; setStatus(saved ? 'ショートカットを保存しました。' : '保存できません。設定はこの画面でのみ有効です。'); render();
     });
-    os.addEventListener('change', () => { editPlatform = os.value; os.dataset.shortcutsPlatform = editPlatform; status.textContent = `${editPlatform === 'mac' ? 'macOS' : 'Windows'}の設定を表示しています。`; render(); });
-    reset.addEventListener('click', () => { settings.bindings[editPlatform] = defaultsFor(editPlatform); const saved = writeDrawShortcutSettings(settings, storage); status.textContent = saved ? `${editPlatform === 'mac' ? 'macOS' : 'Windows'}のショートカットを初期化しました。` : '保存できません。設定はこの画面でのみ有効です。'; render(); });
+    acceptConflict.addEventListener('click', () => {
+      if (!pendingConflict) return;
+      const { id, chord, conflict } = pendingConflict, previous = editMap()[id] || null;
+      editMap()[conflict] = previous; editMap()[id] = chord;
+      const saved = writeDrawShortcutSettings(settings, storage);
+      setStatus(saved ? 'ショートカットを入れ替えて保存しました。' : '保存できません。設定はこの画面でのみ有効です。'); render();
+    });
+    cancelConflict.addEventListener('click', () => setStatus('割り当ての入れ替えをやめました。'));
+    os.addEventListener('change', () => { editPlatform = os.value; os.dataset.shortcutsPlatform = editPlatform; setStatus((editPlatform === 'mac' ? 'macOS' : 'Windows') + 'の設定を表示しています。'); render(); });
+    reset.addEventListener('click', () => { settings.bindings[editPlatform] = defaultsFor(editPlatform); const saved = writeDrawShortcutSettings(settings, storage); setStatus(saved ? (editPlatform === 'mac' ? 'macOS' : 'Windows') + 'のショートカットを初期設定に戻しました。' : '保存できません。設定はこの画面でのみ有効です。'); filter.value = 'all'; search.value = ''; expanded.add('tools'); render(); });
     closeButton.addEventListener('click', close); modal.addEventListener('cancel', event => { event.preventDefault(); close(); });
     modal.addEventListener('click', event => { if (event.target === modal) close(); });
     modal.showModal?.(); if (!modal.open) modal.setAttribute('open', ''); search.focus();
-  }
-  function editorOwnsFocus(target) { return root.contains(target) || Boolean(target?.matches?.('#draw-canvas, .draw-board')); }
+  }  function editorOwnsFocus(target) { return root.contains(target) || Boolean(target?.matches?.('#draw-canvas, .draw-board')); }
   function onKeydown(event) {
     if (event.repeat && held.has(event.code)) { event.preventDefault(); return; }
     if (disposed || !shouldDispatchDrawShortcut(event, doc) || dialog) return;
