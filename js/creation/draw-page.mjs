@@ -2725,6 +2725,14 @@ function getDrawEditorState() { return { inputSettings: serializeDrawInputSettin
 function restoreDrawEditorState(state) {
     if (state?.imageRole && state.imageRole !== (musicLayer ? 'main' : pxdImageRole)) state = {};
     if (!readOnlyImage) {
+      const restoredLayer = animationSession.animation.layers.find(layer => layer.id === state?.layerId);
+      if (musicLayer && document.body.dataset.creationMode !== 'audio' && restoredLayer?.role === 'music') {
+        const artworkLayer = animationSession.animation.layers.findLast(layer => layer.role !== 'music' && layer.role !== 'normal');
+        if (artworkLayer) {
+          state = { ...state, layerId: artworkLayer.id };
+          lastArtLayerId = artworkLayer.id;
+        }
+      }
       documentData = animationSession.select(state?.frameId, state?.layerId);
       history = recordedHistory(createDrawHistory(documentData)); onion = state?.onion === true;
     }
