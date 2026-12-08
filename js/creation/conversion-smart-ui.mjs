@@ -71,7 +71,7 @@ export function mountSmartConversion(doc = document, win = window) {
     if (doc.querySelector(`link[data-smart-style="${key}"]`)) return;
     const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = href; link.dataset.smartStyle = key; doc.head.append(link);
   };
-  style('/css/conversion-smart-ui.css?rev=20261208-output-compact-empty-2', 'conversion');
+  style('/css/conversion-smart-ui.css?rev=20261208-output-post-nav-settings-1', 'conversion');
 
   const toolbar = doc.createElement('section'); toolbar.className = 'sc-toolbar'; toolbar.setAttribute('aria-label', '変換の設定');
   toolbar.innerHTML = `<header class="sc-heading"><div><p>PIXIEED / CONVERT</p><h1>変換・出力</h1></div><span>端末内で処理</span></header>
@@ -129,11 +129,16 @@ export function mountSmartConversion(doc = document, win = window) {
   button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span>出力</span>';
   const buttonLabel = button.querySelector('span');
   const dock = doc.createElement('div'); dock.className = 'sc-export-status sc-save-bar';
-  dock.innerHTML = '<progress data-sc-progress aria-label="出力作成の進行状況" hidden></progress><div class="sc-save-copy"><span class="sc-export-message" role="status" aria-live="polite" tabindex="0" aria-label="出力の状態" aria-description="長い状態メッセージはここでスクロールできます。"></span></div><div class="sc-save-actions"><button type="button" data-sc-post hidden>投稿の下書きへ</button><button type="button" data-sc-copy hidden>コピー</button><button type="button" data-sc-batch hidden></button><button type="button" data-sc-cancel hidden>中止</button></div>';
+  dock.innerHTML = '<progress data-sc-progress aria-label="出力作成の進行状況" hidden></progress><div class="sc-save-copy"><span class="sc-export-message" role="status" aria-live="polite" tabindex="0" aria-label="出力の状態" aria-description="長い状態メッセージはここでスクロールできます。"></span></div><div class="sc-save-actions"><button type="button" data-sc-copy hidden>コピー</button><button type="button" data-sc-batch hidden></button><button type="button" data-sc-cancel hidden>中止</button></div>';
   const message = dock.querySelector('.sc-export-message'), cancel = dock.querySelector('[data-sc-cancel]'), batch = dock.querySelector('[data-sc-batch]');
-  const postDraft = dock.querySelector('[data-sc-post]');
+  const saveActions = dock.querySelector('.sc-save-actions');
+  const postDraft = doc.createElement('button');
+  postDraft.type = 'button'; postDraft.dataset.scPost = ''; postDraft.dataset.navAction = 'post';
+  postDraft.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6M12 11v5m-2-3 2-2 2 2"/></svg><span>投稿</span>';
+  postDraft.setAttribute('aria-label', '投稿の下書きへ'); postDraft.hidden = true;
+  saveActions.append(postDraft);
   let preparingDraft = false;
-  let nav = null, navObserver = null, frame = 0, revision = 0, lastMode = mode();
+  let nav = null, navObserver = null, shopDestination = null, frame = 0, revision = 0, lastMode = mode();
   let lastTextGenerationUrl = '', textResultMode = '', textDirty = true, lastMediaUrl = '', mediaDirty = false;
   let lastSaved = null, pendingDimensions = null, resultSurface = null;
   let sizeDirty = false, fpsDirty = false, stopped = false, controlSignature = '', saveError = '';
@@ -175,11 +180,27 @@ export function mountSmartConversion(doc = document, win = window) {
     ? ((main.conversionMaterials?.getState?.() || $('#output-layout')?.conversionActions?.getMaterialState?.())?.loaded ?? (available(find('[data-editor],#output-layout')) || Boolean(result())))
     : mode() === 'input' ? Boolean($('[data-tx-source]')?.value.trim()) : liveText() ? liveText().hasSource : Boolean($('[data-tx-file-name]')?.textContent && !$('[data-tx-file-name]').textContent.includes('選んでください'));
   function schedule() { if (!stopped && !frame) frame = win.requestAnimationFrame(() => { frame = 0; render(); }); }
+  function syncPostDraftNav() {
+    if (!nav) return;
+    const shop = nav.querySelector('[data-public-nav="shop"]');
+    if (shop && shop !== postDraft) shopDestination = shop;
+    if (!postDraft.hidden) {
+      if (shop?.parentElement === nav) shop.replaceWith(postDraft);
+      else if (!postDraft.isConnected) nav.append(postDraft);
+      return;
+    }
+    if (postDraft.parentElement === nav) {
+      if (shopDestination && shopDestination.parentElement !== nav) postDraft.replaceWith(shopDestination);
+      else postDraft.remove();
+    }
+    if (postDraft.parentElement !== saveActions) saveActions.append(postDraft);
+  }
   function ensureNav() {
     const next = ensureConversionNavigation(doc, win);
     if (!next) return;
     if (next !== nav) {
       navObserver?.disconnect(); nav = next;
+      shopDestination = nav.querySelector('[data-public-nav="shop"]') || null;
       navObserver = new win.MutationObserver(ensureNav); navObserver.observe(nav, { childList: true });
     }
     button.dataset.navAction = 'save';
@@ -195,6 +216,7 @@ export function mountSmartConversion(doc = document, win = window) {
     }
     if (!dock.isConnected) doc.body.append(dock);
     doc.body.classList.add('has-public-destination-nav', 'has-smart-conversion');
+    syncPostDraftNav();
   }
   function mirrorFormat() {
     const state = formatController.snapshot({ busy: busy() }), row = ui('[data-sc-format-row]');
@@ -243,6 +265,7 @@ export function mountSmartConversion(doc = document, win = window) {
     const ready = Boolean(link && (live ? live.state === 'ready' : currentMode === 'media' ? !mediaDirty && !sizeDirty && !fpsDirty : !textDirty && textResultMode === currentMode));
     writeUnifiedProperty(postDraft, 'hidden', !(currentMode === 'media' && ready && /\.(png|webp)$/i.test(link.download)));
     writeUnifiedProperty(postDraft, 'disabled', locked || working || saveIntent.pending || preparingDraft);
+    syncPostDraftNav();
     const nativeProgress = [...main.querySelectorAll('progress:not([data-sc-progress]):not([data-sc-panel-progress])')].find(available);
     const progress = dock.querySelector('progress'); writeUnifiedProperty(progress, 'hidden', !working);
     if (nativeProgress?.hasAttribute('value')) { progress.max = nativeProgress.max; progress.value = nativeProgress.value; } else progress.removeAttribute('value');

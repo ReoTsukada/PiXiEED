@@ -329,7 +329,7 @@ function normalize(source, file) {
     if (['js/globe/prototype.mjs', 'js/globe/post-ui.mjs', 'js/globe/map-event-enhancements.mjs', 'js/globe/map-events.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-1')}${quote}`;
     if (target === 'js/social/api.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (!sourceFirstTargets.has(target) && !workShelfTargets.has(target) && !outputPostDraftTargets.has(target)) return whole;
-    const revision = ['css/conversion-smart-ui.css', 'js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs', 'js/creation/conversion-result-surface.mjs'].includes(target) ? '20261208-output-compact-empty-2' : outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
+    const revision = ['css/conversion-smart-ui.css', 'js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs'].includes(target) ? '20261208-output-post-nav-settings-1' : target === 'js/creation/conversion-result-surface.mjs' ? '20261208-output-compact-empty-2' : outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   // Camera result actions and the music sample opener use this focused UI

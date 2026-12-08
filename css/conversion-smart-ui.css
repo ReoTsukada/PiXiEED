@@ -577,3 +577,48 @@ body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc
   flex: none;
   min-height: 112px;
 }
+
+
+/* Keep the draft action in the existing navigation cell and make settings easy to scan. */
+body.has-smart-conversion .public-destination-nav > button[data-nav-action="post"] {
+  display: flex; box-sizing: border-box; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 2px 1px; gap: 2px;
+  border: 0; border-radius: 9px; background: transparent; color: #263b30;
+  font: 700 10px/1.1 system-ui,sans-serif; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+body.has-smart-conversion .public-destination-nav > button[data-nav-action="post"] svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+body.has-smart-conversion .public-destination-nav > button[data-nav-action="post"]:focus-visible {
+  outline: 3px solid #2588bb; outline-offset: -3px;
+}
+body.has-smart-conversion .public-destination-nav > button[data-nav-action="post"]:disabled { opacity: .6; cursor: progress; }
+
+.sc-panel-heading { position: relative; z-index: 2; background: #fffefb; }
+.sc-panel-body { display: grid; align-content: start; gap: 12px; scroll-padding-block: 12px; }
+.sc-panel-body > :is(.sc-route-options,.sc-format-help,.sc-original-tools) {
+  margin: 0; padding: 0 12px; border: 1px solid #dce5df; border-radius: 12px; background: #fff;
+}
+.sc-panel-body > :is(.sc-route-options,.sc-format-help,.sc-original-tools) > summary {
+  min-height: 48px; padding-block: 10px; align-content: center; color: #315940; font-weight: 750;
+}
+.sc-panel-body > .output-settings { display: grid; gap: 10px; margin: 0; }
+.sc-panel-body .output-settings__heading { margin: 0; padding: 0 2px 8px; border-bottom: 1px solid #e4ebe5; }
+.sc-panel-body .output-setting-group {
+  margin: 0; padding: 0 12px 10px; border: 1px solid #dce5df; border-radius: 12px; background: #fff;
+}
+.sc-panel-body .output-setting-group > summary {
+  min-height: 48px; padding: 10px 0; color: #315940; font-weight: 750;
+}
+.sc-panel-body .output-setting-group[open] > summary { margin-bottom: 10px; border-bottom: 1px solid #e4ebe5; }
+.sc-panel-body .output-setting-summary { color: #617466; font-size: 12px; font-weight: 550; }
+.sc-panel-body :is(.output-field-label,.output-setting-group label) { margin-block: 8px 4px; line-height: 1.4; }
+.sc-panel-body :is(.output-item-actions,.output-actions,.output-sequence-fps__controls) { gap: 8px; }
+.sc-panel-body :is(button,select,input,textarea):focus-visible { outline: 3px solid #2588bb; outline-offset: 2px; }
+.sc-panel-footer { box-shadow: 0 -4px 14px rgba(24,55,35,.06); }
+@media (max-width: 600px) {
+  .sc-panel-heading { padding-inline: 12px; }
+  .sc-panel-body { gap: 9px; padding-top: 9px; }
+  .sc-panel-body .output-setting-group { padding-inline: 10px; }
+  .sc-panel-footer { padding-inline: 12px; }
+}
