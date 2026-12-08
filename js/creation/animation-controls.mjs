@@ -2,6 +2,12 @@
 export function mountAnimationControls({ host, scope, getState, onAction, getFramePreview, getCelHasContent: getCelContent, onionControlExternal = false, frameOnly = false, dismissibleMenus = false, buttonLabels = false } = {}) {
   if (!host?.ownerDocument || !scope || typeof getState !== 'function' || typeof onAction !== 'function') throw new TypeError('Animation controls require a host, lifecycle scope, state reader, and action handler');
   const document = host.ownerDocument;
+  const displayLayerNumber = (layers, layerId) => {
+    const index = layers.findIndex(layer => layer.id === layerId);
+    if (index < 0) return 1;
+    if (layers[index].role === 'music') return index + 1;
+    return layers.slice(0, index + 1).filter(layer => layer.role !== 'music').length;
+  };
   let disposed = false;
   let pending = 0;
   const removeListeners = [];
@@ -614,10 +620,11 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
     setBoolean(frames, 'hidden', false);
     const frameIndex = Math.max(0, frameList.findIndex((frame) => frame.id === state.frameId));
     const layerIndex = Math.max(0, state.layers.findIndex((layer) => layer.id === state.layerId));
-    const selectionLabel = `レイヤー ${layerIndex + 1}、コマ ${frameIndex + 1}`;
+    const shownLayerNumber = displayLayerNumber(state.layers, state.layerId);
+    const selectionLabel = `レイヤー ${shownLayerNumber}、コマ ${frameIndex + 1}`;
     setAttr(frameToggle, 'aria-expanded', workspaceOpen); setAttr(frameToggle, 'aria-label', `レイヤーとフレームを開く。${selectionLabel}`);
     if (frameToggle.title !== selectionLabel) frameToggle.title = selectionLabel;
-    if (frameToggleBadge) setText(frameToggleBadge, `L${layerIndex + 1}/F${frameIndex + 1}`);
+    if (frameToggleBadge) setText(frameToggleBadge, `L${shownLayerNumber}/F${frameIndex + 1}`);
     if (workspaceSelection) setText(workspaceSelection, selectionLabel);
     setClass(frames, 'is-cel-grid', true);
     const frameCount = String(frameList.length + 1);
@@ -658,10 +665,11 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
     const orderedLayers = state.layers.map((layer, modelIndex) => ({ layer, modelIndex })).reverse();
     orderedLayers.forEach(({ layer, modelIndex }, rowIndex) => {
       const musicLayer = layer.role === 'music', normalLayer = layer.role === 'normal';
-      const layerLabel = musicLayer ? '音楽（全コマ共通）' : normalLayer ? 'ノーマルマップ' : `レイヤー ${modelIndex + 1}`; const row = rowIndex + 2;
+      const shownLayerNumber = displayLayerNumber(state.layers, layer.id);
+      const layerLabel = musicLayer ? '音楽（全コマ共通）' : normalLayer ? 'ノーマルマップ' : `レイヤー ${shownLayerNumber}`; const row = rowIndex + 2;
       const header = take(`layer:${layer.id}`, () => button('', musicLayer ? '音楽' : '', 'select-layer', 'animation-controls__layer-number'));
       setAttr(header, 'aria-label', `${layerLabel}を選択`); setData(header, 'layerId', layer.id); setData(header, 'layerRole', layer.role || '');
-      setText(header, musicLayer ? '音楽' : normalLayer ? '法線' : modelIndex + 1);
+      setText(header, musicLayer ? '音楽' : normalLayer ? '法線' : shownLayerNumber);
       setAttr(header, 'role', 'rowheader'); setAttr(header, 'aria-rowindex', row); setAttr(header, 'aria-colindex', '1');
       if (header.style.gridRow !== String(row)) header.style.gridRow = String(row); if (header.style.gridColumn !== '1') header.style.gridColumn = '1';
       setAttr(header, 'aria-pressed', layer.id === state.layerId); setClass(header, 'is-selected', layer.id === state.layerId);
@@ -717,7 +725,8 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
     for (const { layer, modelIndex } of orderedLayers) {
       displayPosition += 1;
       const id = String(layer.id), musicLayer = layer.role === 'music', normalLayer = layer.role === 'normal';
-      const layerLabel = musicLayer ? '音楽（全コマ共通）' : normalLayer ? `${layer.name || 'ノーマルマップ'} · 法線` : layer.name || `レイヤー ${modelIndex + 1}`;
+      const shownLayerNumber = displayLayerNumber(state.layers, layer.id);
+      const layerLabel = musicLayer ? '音楽（全コマ共通）' : normalLayer ? `${layer.name || 'ノーマルマップ'} · 法線` : layer.name || `レイヤー ${shownLayerNumber}`;
       let row = old.get(id);
       if (!row) {
         controlsDirty = true;
@@ -754,7 +763,7 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
       const orderDescription = `上から${displayPosition}番目`;
       const selectLabel = `${layerLabel}、${orderDescription}、${visibilityDescription}、${lockDescription}`;
       setAttr(select, 'aria-label', selectLabel); setAttr(select, 'title', selectLabel); setAttr(select, 'aria-pressed', layer.id === state.layerId); setData(select, 'layerId', id);
-      setData(select, 'layerNumber', modelIndex + 1);
+      setData(select, 'layerNumber', shownLayerNumber);
       setData(select, 'stackPosition', displayPosition);
       setData(select, 'layerHidden', layer.visible === false);
       const name = String(layer.name || ''); if (rename.value !== name && document.activeElement !== rename) rename.value = name;
@@ -839,11 +848,12 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
     const frameIndex = state.frames.findIndex(frame => frame.id === state.frameId);
     const layerIndex = state.layers.findIndex(layer => layer.id === state.layerId);
     if (frameIndex < 0 || layerIndex < 0) return false;
-    const selectionLabel = `レイヤー ${layerIndex + 1}、コマ ${frameIndex + 1}`;
+    const shownLayerNumber = displayLayerNumber(state.layers, state.layerId);
+    const selectionLabel = `レイヤー ${shownLayerNumber}、コマ ${frameIndex + 1}`;
     const frameToggleLabel = `レイヤーとフレームを開く。${selectionLabel}`;
     setAttr(frameToggle, 'aria-expanded', workspaceOpen); setAttr(frameToggle, 'aria-label', frameToggleLabel);
     if (frameToggle.title !== selectionLabel) frameToggle.title = selectionLabel;
-    if (frameToggleBadge) setText(frameToggleBadge, `L${layerIndex + 1}/F${frameIndex + 1}`);
+    if (frameToggleBadge) setText(frameToggleBadge, `L${shownLayerNumber}/F${frameIndex + 1}`);
     if (workspaceSelection) {
       const playbackIndex = state.frames.findIndex(frame => frame.id === state.playbackFrameId);
       setText(workspaceSelection, state.playing && state.playbackFrameId != null
@@ -880,8 +890,9 @@ export function mountAnimationControls({ host, scope, getState, onAction, getFra
         if (frameToggle.title !== title) frameToggle.title = title;
       } else if (hasCelMatrix && !state.audioMode) {
         const layerIndex = Math.max(0, state.layers.findIndex(layer => layer.id === state.layerId));
-        const selectionLabel = `レイヤー ${layerIndex + 1}、コマ ${frameIndex + 1}`;
-        setText(frameToggleBadge, `L${layerIndex + 1}/F${frameIndex + 1}`);
+        const shownLayerNumber = displayLayerNumber(state.layers, state.layerId);
+    const selectionLabel = `レイヤー ${shownLayerNumber}、コマ ${frameIndex + 1}`;
+        setText(frameToggleBadge, `L${shownLayerNumber}/F${frameIndex + 1}`);
         setAttr(frameToggle, 'aria-label', `レイヤーとフレームを開く。${selectionLabel}`);
         if (frameToggle.title !== selectionLabel) frameToggle.title = selectionLabel;
       } else {

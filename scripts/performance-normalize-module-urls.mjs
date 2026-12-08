@@ -343,12 +343,12 @@ function normalize(source, file) {
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   // The Draw startup layer restore fix must invalidate every parent entry URL.
-  const drawDefaultLayerTargets = new Set(['js/creation/draw-page.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs']);
+  const drawDefaultLayerTargets = new Set(['js/creation/animation-controls.mjs', 'js/creation/draw-page.mjs', 'js/creation/audio-page.mjs', 'js/creation/audio-entry.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs']);
   changed = changed.replace(/(["'`])([^"'`\s<>]+\.(?:mjs|js|css|html))\?([^"'`\s<>]*)\1/g, (whole, quote, path, query) => {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!drawDefaultLayerTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
-    return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261209-draw-start-art-layer-1')}${quote}`;
+    return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261209-draw-layer-one-display-1')}${quote}`;
   });
   return changed;
 }
