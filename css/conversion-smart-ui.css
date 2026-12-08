@@ -529,3 +529,51 @@ body.has-smart-conversion [data-unified-result="true"] .sc-result-content > .sc-
   max-height: min(60vh, 480px);
 }
 body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar > header:not(:has(.sc-preview-header-actions > :not([hidden]))) { display: none; }
+
+/* Keep the no-file screen compact and let the chooser determine its height. */
+body.has-smart-conversion [data-workspace-media="true"][data-unified-result="true"] > .sc-toolbar {
+  display: none !important;
+}
+body.has-smart-conversion [data-workspace-media="true"][data-unified-result="true"] {
+  gap: 5px;
+  margin-top: 4px !important;
+}
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] {
+  height: auto !important;
+  min-height: 0 !important;
+  grid-template-rows: auto auto !important;
+}
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-result-surface[data-state="empty"],
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .tx-footer {
+  display: none !important;
+}
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-unified-composer {
+  gap: 5px;
+  padding: 6px;
+}
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro {
+  margin: 0;
+}
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro h2 {
+  margin: 0;
+  font-size: 15px;
+}
+body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro p {
+  margin: 0;
+  font-size: 12px;
+}
+body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc-material-surface[data-loaded="false"] > .sc-empty-state,
+body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc-material-surface[data-loaded="false"] > .sc-empty-state#output-start {
+  flex: none;
+  min-height: 0;
+}
+body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc-material-surface[data-loaded="false"] > .sc-empty-state[data-drop] > [data-pick],
+body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc-material-surface[data-loaded="false"] #output-start-choose {
+  flex: none;
+  min-height: 112px;
+  padding: 12px;
+}
+body.has-smart-conversion [data-workspace-media="true"].has-conversion-stage .sc-material-surface[data-loaded="false"] #output-start > #output-drop {
+  flex: none;
+  min-height: 112px;
+}
