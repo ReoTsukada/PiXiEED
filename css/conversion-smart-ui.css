@@ -506,3 +506,26 @@ body.has-smart-conversion.sc-scroll-fallback:has([data-workspace-media="true"]) 
 body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar { gap: 0; padding: 0; border: 0; background: transparent; }
 body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar > header { justify-content: flex-end; gap: 0; }
 body.has-smart-conversion [data-unified-result="true"] .sc-preview-header-actions { justify-content: flex-end; margin-left: auto; }
+
+/* Reuse existing screen space for the return and source inspection actions. */
+body.has-smart-conversion .public-destination-nav > .sc-back {
+  display: flex; box-sizing: border-box; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 44px; margin: 0; padding: 3px 1px; gap: 2px; color: #263b30;
+  font: 700 10px/1.1 system-ui,sans-serif; text-align: center; text-decoration: none; overflow-wrap: anywhere;
+}
+body.has-smart-conversion .public-destination-nav > .sc-back svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+body.has-smart-conversion .public-destination-nav > .sc-back:focus-visible { outline: 3px solid #2588bb; outline-offset: -3px; }
+body.has-smart-conversion [data-unified-result="true"] .sc-result-content { position: relative; }
+body.has-smart-conversion [data-unified-result="true"] .sc-result-content > .sc-source-inspector {
+  position: absolute; z-index: 12; top: 8px; right: 8px;
+}
+body.has-smart-conversion [data-unified-result="true"] .sc-result-content > .sc-source-inspector .sc-source-inspector__trigger {
+  border-color: rgba(32,62,50,.24); background: rgba(255,254,251,.94); box-shadow: 0 2px 8px rgba(20,36,29,.16);
+}
+body.has-smart-conversion [data-unified-result="true"] .sc-result-content > .sc-source-inspector .sc-source-inspector__panel {
+  position: fixed; top: auto; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom) + var(--sc-keyboard-inset, 0px));
+  max-height: min(60vh, 480px);
+}
+body.has-smart-conversion [data-unified-result="true"] .sc-preview-toolbar > header:not(:has(.sc-preview-header-actions > :not([hidden]))) { display: none; }

@@ -42,8 +42,7 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
   const refresh = host.querySelector('[data-result-refresh]'), cancel = host.querySelector('[data-result-cancel]'), fallback = host.querySelector('[data-result-fallback]');
   const resultText = host.querySelector('[data-result-text]'), resultTextLabel = host.querySelector('[data-result-text-label]'), resultTextNote = host.querySelector('[data-result-text-note]');
   const sourceInspector = mountConversionSourceInspector({ doc, win });
-  const headerActions = host.querySelector('.sc-preview-header-actions');
-  headerActions.append(sourceInspector.element);
+  content.append(sourceInspector.element);
   const sourceNodes = ['.sc-source-intro', '.sc-unified-head', '.sc-unified-text']
     .map(selector => composer.querySelector(selector)).filter(Boolean);
   const sourcePositions = sourceNodes.map(node => ({ node, parent: node.parentNode, next: node.nextSibling }));

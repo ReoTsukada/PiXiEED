@@ -71,7 +71,7 @@ export function mountConversionWorkspace(main, toolbar, doc = document, win = wi
     },
   });
   const initialReturn = returnController.snapshot();
-  back.href = initialReturn.href; back.textContent = initialReturn.label;
+  back.href = initialReturn.href; back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span data-sc-back-label></span>'; back.querySelector('[data-sc-back-label]').textContent = initialReturn.label;
   back.addEventListener('click', event => {
     try { returnController.request(event); }
     catch (error) {
@@ -180,7 +180,7 @@ export function mountConversionWorkspace(main, toolbar, doc = document, win = wi
     hidden(extras, !media || !loaded);
     const returnState = returnController.snapshot();
     if (back.getAttribute('href') !== returnState.href) back.href = returnState.href;
-    text(back, returnState.label);
+    text(back.querySelector('[data-sc-back-label]'), returnState.label);
     const notice = media && loaded ? main.querySelector('[data-notice],#output-conversion-note')?.textContent?.trim() || '' : '';
     text(warning, notice); hidden(warning, !notice); hidden(formatHelp, !notice);
     // Editing preview and playback stay primary. Inspecting encoded bytes is optional.
