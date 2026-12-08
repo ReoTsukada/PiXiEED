@@ -25,7 +25,8 @@ export function mountConversionWorkspace(main, toolbar, doc = document, win = wi
   const body = panel.querySelector('.sc-panel-body');
   const routes = doc.createElement('details'); routes.className = 'sc-route-options'; routes.innerHTML = '<summary>文字との変換</summary>';
   const route = toolbar.querySelector('.sc-route'); if (route) routes.append(route); body.append(routes);
-  for (const node of toolbar.querySelectorAll('.sc-format,.sc-hint')) body.append(node);
+  toolbar.querySelector('.sc-hint')?.remove();
+  for (const node of toolbar.querySelectorAll('.sc-format')) body.append(node);
   const warning = doc.createElement('p'); warning.className = 'sc-context-warning'; warning.dataset.scWarning = ''; warning.setAttribute('role', 'status'); warning.hidden = true; const formatHelp = doc.createElement('details'); formatHelp.className = 'sc-format-help'; formatHelp.innerHTML = '<summary>形式の注意点</summary>'; formatHelp.hidden = true; formatHelp.append(warning); body.append(formatHelp);
   const settings = main.querySelector('.convert-settings,.output-settings');
   if (settings) body.append(settings);

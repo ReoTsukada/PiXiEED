@@ -492,7 +492,6 @@ export function mountConversionPage(doc = document, win = window) {
       for (const selector of ['[data-download]', '[data-previous]']) { $(selector).href = resultUrl; $(selector).download = resultName; }
       $('[data-download]').textContent = 'この作品を保存 ↓'; $('[data-download]').hidden = false; $('[data-convert]').hidden = true;
       unsaved = false;
-      text('制作画面から引き継ぎました。そのまま保存するか、形式・設定を変更できます。');
     }
   };
 }

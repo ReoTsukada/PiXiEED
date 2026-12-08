@@ -50,7 +50,7 @@ const targets = new Map([
   ['site-header.mjs', 'rev=20261024-common-tool-start-1'],
   ['page-navigation.mjs', 'rev=20261024-common-tool-start-1'],
   ['adsense-offerwall-policy.js', 'rev=20261110-output-result-1'],
-  ['conversion-entry.mjs', 'rev=20261206-output-auto-preview-1'],
+  ['conversion-entry.mjs', 'rev=20261209-output-no-placeholders-1'],
   ['conversion-display-ad.mjs', 'rev=20261110-output-result-1'],
   ['tool-help.mjs', 'rev=20261107-brush-camera-1'],
   ['tool-help-data.mjs', 'rev=20261107-brush-camera-1'],
@@ -222,7 +222,7 @@ function normalize(source, file) {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!normalApplyCacheTargets.has(target)) return whole;
-    const revision = ['js/creation/output-page.mjs', 'js/creation/output-receive.mjs'].includes(target) ? '20261206-output-auto-preview-1' : liveDrawCacheTargets.has(target) ? '20261117-chat-connect-1' : '20261117-normal-apply-1';
+    const revision = ['js/creation/conversion-entry.mjs', 'js/creation/conversion-page.mjs', 'js/creation/output-receive.mjs'].includes(target) ? '20261209-output-no-placeholders-1' : target === 'js/creation/output-page.mjs' ? '20261206-output-auto-preview-1' : liveDrawCacheTargets.has(target) ? '20261117-chat-connect-1' : '20261117-normal-apply-1';
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, `$1rev=${revision}`) : query + (query ? '&' : '?') + `rev=${revision}`;
     return `${quote}${path}${next}${quote}`;
   });
@@ -329,7 +329,7 @@ function normalize(source, file) {
     if (['js/globe/prototype.mjs', 'js/globe/post-ui.mjs', 'js/globe/map-event-enhancements.mjs', 'js/globe/map-events.mjs'].includes(target)) return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-map-panels-1')}${quote}`;
     if (target === 'js/social/api.mjs') return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, '$1rev=20261128-growing-catalog-1')}${quote}`;
     if (!sourceFirstTargets.has(target) && !workShelfTargets.has(target) && !outputPostDraftTargets.has(target)) return whole;
-    const revision = ['css/conversion-smart-ui.css', 'js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs'].includes(target) ? '20261208-output-post-nav-settings-1' : target === 'js/creation/conversion-result-surface.mjs' ? '20261208-output-compact-empty-2' : outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
+    const revision = ['js/creation/conversion-entry.mjs', 'js/creation/conversion-smart-ui.mjs', 'js/creation/conversion-workspace.mjs'].includes(target) ? '20261209-output-no-placeholders-1' : outputPostDraftTargets.has(target) ? '20261128-output-post-draft-1' : workShelfTargets.has(target) ? '20261128-work-shelf-1' : '20261128-output-compact-rails-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   // Camera result actions and the music sample opener use this focused UI

@@ -4,7 +4,7 @@ import { readToolOutput } from './output-handoff.mjs?rev=20261111-output-offerwa
 import { readOutputFile } from './output-router.mjs?rev=20261111-output-offerwall-1';
 import { loadConversionFile } from './conversion-service.mjs?rev=20261117-normal-apply-1';
 import { validateTimeline } from './conversion-timeline.mjs?rev=20261117-normal-apply-1';
-import { mountConversionPage } from './conversion-page.mjs?rev=20261117-normal-apply-1';
+import { mountConversionPage } from './conversion-page.mjs?rev=20261209-output-no-placeholders-1';
 const UUID = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 export function receivedOutputDimensions(metadata = {}, fallback = {}) {
   const baseWidth = Number(metadata.width), baseHeight = Number(metadata.height);
