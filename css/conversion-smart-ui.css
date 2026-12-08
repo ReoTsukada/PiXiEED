@@ -538,27 +538,27 @@ body.has-smart-conversion [data-workspace-media="true"][data-unified-result="tru
   gap: 5px;
   margin-top: 4px !important;
 }
-body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] {
+body.has-smart-conversion [data-workspace-media="true"][data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] {
   height: auto !important;
   min-height: 0 !important;
   grid-template-rows: auto auto !important;
 }
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-result-surface[data-state="empty"],
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .tx-footer {
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .sc-result-surface[data-state="empty"],
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .tx-footer {
   display: none !important;
 }
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-unified-composer {
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .sc-unified-composer {
   gap: 5px;
   padding: 6px;
 }
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro {
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro {
   margin: 0;
 }
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro h2 {
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro h2 {
   margin: 0;
   font-size: 15px;
 }
-body.has-smart-conversion [data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro p {
+body.has-smart-conversion [data-workspace-media="true"][data-awaiting-source="true"][data-unified-result="true"] .sc-source-intro p {
   margin: 0;
   font-size: 12px;
 }
