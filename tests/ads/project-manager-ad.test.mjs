@@ -78,3 +78,9 @@ test('ad positions follow complete six-artwork groups, with small galleries left
   assert.equal(isProjectManagerAdEligible({...eligible,surface:'chooser'}),false);
   assert.equal(isProjectManagerAdEligible({...eligible,surface:'chooser',search:'?workspace=1',editor:true}),false);
 });
+
+test('fixed chooser slot recognizes its sibling empty state without entering the editor', async () => {
+  const source = await readFile(new URL('../../js/ads/project-manager-ad.mjs', import.meta.url), 'utf8');
+  assert.match(source, /pane\.querySelectorAll\('\.project-start-picker__empty'\)/);
+  assert.match(source, /const hostView = fixedPanelSlot \? dialogView : scrollView/);
+});
