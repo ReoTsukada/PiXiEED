@@ -17,6 +17,8 @@ const listen = (node, type, fn, options) => {
   return () => node?.removeEventListener?.(type, fn, options);
 };
 const topLevel = win => { try { return win.top === win.self; } catch { return false; } };
+const mobileViewport = win => Number(win?.innerWidth) < 768
+  || win?.matchMedia?.('(pointer: coarse)')?.matches === true;
 
 function safeDirectSearch(search, allowedModes) {
   try {
@@ -46,7 +48,7 @@ export function isToolTopDisplayAdEligible({ doc = globalThis.document, win = gl
       || unit?.placement !== 'in-flow-top' || !CLIENT.test(unit?.client || '') || !SLOT.test(String(unit?.slot || ''))
       || !config.productionOrigins?.includes(loc?.origin) || loc?.protocol !== 'https:' || !topLevel(win)
       || !safeDirectSearch(loc?.search, allowedModes) || loc?.hash || doc?.visibilityState === 'hidden'
-      || doc?.fullscreenElement || Number(win?.innerWidth) < 320
+      || doc?.fullscreenElement || mobileViewport(win) || Number(win?.innerWidth) < 320
       || doc?.documentElement?.dataset?.toolDirect !== 'work'
       || !doc?.body?.classList?.contains?.('creation-editor')
       || !['draw', 'audio', 'camera'].includes(doc.body.dataset.creationMode)
@@ -95,6 +97,7 @@ export function mountToolTopDisplayAd({ doc = globalThis.document, win = globalT
     for (const release of cleanups.splice(0)) { try { release(); } catch {} }
     removeHost();
   };
+  cleanups.push(listen(win, 'resize', () => { if (mobileViewport(win)) cleanup(); }, { passive: true }));
   const fail = () => { if (!state.settled) { state.settled = true; cleanup(); } };
   const mark = () => {
     if (state.disposed || !state.ins) return;

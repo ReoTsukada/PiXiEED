@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isToolTopDisplayAdEligible } from '../../js/ads/tool-top-display-ad.mjs';
 import { toolTopDisplayAdConfig } from '../../data/draw-display-ad-config.mjs';
 
-function fixture({ pathname='/tools/start/draw/', mode='audio', search='?workspace=1&runtime=direct&mode=audio' } = {}) {
+function fixture({ pathname='/tools/start/draw/', mode='audio', search='?workspace=1&runtime=direct&mode=audio', width=1280, coarsePointer=false } = {}) {
   const doc = {
     visibilityState: 'visible', fullscreenElement: null,
     documentElement: { dataset: { toolDirect: 'work' } },
@@ -11,16 +11,22 @@ function fixture({ pathname='/tools/start/draw/', mode='audio', search='?workspa
     querySelector: () => null,
   };
   const win = { location: { protocol: 'https:', origin: 'https://pixieed.jp', pathname, search, hash: '' },
-    innerWidth: 390, history: { state: null } };
+    innerWidth: width, matchMedia: query => ({ matches: query === '(pointer: coarse)' && coarsePointer }), history: { state: null } };
   win.top = win.self = win;
   return { doc, win };
 }
 
-test('shared Draw workspace accepts its active Draw, Music and Camera modes for the top ad', () => {
+test('shared desktop Draw workspace accepts its active Draw, Music and Camera modes for the top ad', () => {
   for (const mode of ['draw', 'audio', 'camera']) {
     const { doc, win } = fixture({ mode, search: `?workspace=1&runtime=direct&mode=${mode}` });
     assert.equal(isToolTopDisplayAdEligible({ doc, win }), true, `${mode} mode on shared route`);
   }
+});
+
+test('mobile widths and coarse-pointer devices do not receive the top ad', () => {
+  assert.equal(isToolTopDisplayAdEligible({ ...fixture({ width: 390 }) }), false);
+  assert.equal(isToolTopDisplayAdEligible({ ...fixture({ width: 1024, coarsePointer: true }) }), false);
+  assert.equal(isToolTopDisplayAdEligible({ ...fixture({ width: 768 }) }), true);
 });
 
 test('saved-project Music direct URL remains ad eligible on the shared Draw route', () => {

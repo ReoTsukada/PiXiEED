@@ -1,0 +1,67 @@
+/* Keep the file launcher in step with its neighboring header controls. */
+html body.creation-suite .px-site-header .project-bar.px-tool-header-files > button {
+  box-sizing: border-box !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  padding: 8px !important;
+  border: 1px solid #52606a !important;
+  border-radius: 10px !important;
+  background: #26323b !important;
+  color: var(--creation-ink, #f4f0e4) !important;
+  box-shadow: none !important;
+}
+
+html body.creation-suite .px-site-header .project-bar.px-tool-header-files > button:hover {
+  border-color: #82919a !important;
+  background: #33434f !important;
+}
+
+html body.creation-suite .px-site-header .project-bar.px-tool-header-files > button:focus-visible {
+  outline: 3px solid #8ecdf0;
+  outline-offset: 2px;
+}
+
+html body.creation-suite .px-site-header .project-bar.px-tool-header-files svg {
+  width: 24px !important;
+  height: 24px !important;
+  color: currentColor !important;
+}
+
+/* The music sample action uses the same square control surface as tool buttons. */
+html body.creation-suite.creation-editor[data-creation-mode="audio"] #creation-music-samples-open {
+  box-sizing: border-box !important;
+  display: grid !important;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  border: 1px solid #ffffff2d !important;
+  border-radius: 11px !important;
+  background: #151e25 !important;
+  color: var(--creation-ink, #f4f0e4) !important;
+  box-shadow: none !important;
+}
+
+html body.creation-suite.creation-editor[data-creation-mode="audio"] #creation-music-samples-open:hover {
+  border-color: #82919a !important;
+  background: #26323b !important;
+}
+
+html body.creation-suite.creation-editor[data-creation-mode="audio"] #creation-music-samples-open:focus-visible {
+  outline: 3px solid #8ecdf0;
+  outline-offset: 2px;
+}
+
+html body.creation-suite.creation-editor[data-creation-mode="audio"] #creation-music-samples-open img {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0 !important;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
