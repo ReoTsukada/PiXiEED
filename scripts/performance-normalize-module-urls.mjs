@@ -364,7 +364,7 @@ function normalize(source, file) {
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=' + revision) : query + (query ? '&' : '?') + 'rev=' + revision;
     return `${quote}${path}${next}${quote}`;
   });
-  const audioDesktopWorkspaceRevision = '20261209-draw-selection-context-1';
+  const audioDesktopWorkspaceRevision = '20261209-workspace-height-guard-1';
   const audioDesktopWorkspaceTargets = new Set([
     'css/draw-desktop-ui.css', 'js/creation/draw-desktop-ui.mjs', 'js/creation/draw-selection-panel.mjs',
     'js/creation/draw-page.mjs', 'js/creation/creation-runtime.mjs',
