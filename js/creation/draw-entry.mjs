@@ -1,4 +1,4 @@
-import { mountDrawMode } from './draw-page.mjs?rev=20261208-draw-shortcut-ux-1';
+import { mountDrawMode } from './draw-page.mjs?rev=20261209-audio-desktop-shell-1';
 
 if (new URLSearchParams(location.search).get('gameEditor') === 'spot') {
   document.documentElement.dataset.gameDrawRuntime = 'true';
