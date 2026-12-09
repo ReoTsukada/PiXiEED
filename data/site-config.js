@@ -45,6 +45,7 @@ export const displayAdConfig = {
     home: '8825932060',
     tools: '8825932060',
     info: '8825932060', // About・利用ガイド・用語集・イベント一覧
+    'draw-guide': '8825932060', // Drawの説明・使い方ページ
     stores: '8825932060',
     'store-detail': '8825932060', // 公開中の実店舗詳細
     'map-detail': '8825932060', // 公開イベント詳細を選択中の地図
