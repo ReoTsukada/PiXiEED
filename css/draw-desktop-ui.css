@@ -1,4 +1,4 @@
-/* Desktop draw workspace only. The ordinary and compact editor layouts keep their own rules. */
+/* Shared desktop Draw and music workspace. Compact layouts keep their own rules. */
 body.draw-desktop-active #main.draw-page {
   display: block !important;
   box-sizing: border-box;
@@ -543,9 +543,8 @@ body.draw-desktop-active .draw-desktop-dock[data-minimal="true"] .draw-desktop-l
   font: 700 9px/1 system-ui, sans-serif;
 }
 
-/* Captions use the existing tiles: no new toolbar row or canvas inset. Shared
-   animation controls retain their ordinary appearance outside Draw mode. */
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-shell .draw-button-label {
+/* Draw and music use the same desktop rail, with readable tool captions. */
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-shell .draw-button-label {
   display: block !important;
   flex: none;
   min-width: 0;
@@ -557,13 +556,13 @@ body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-shell .draw-bu
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-button,
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-history > button:has(> .draw-button-label),
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-features .draw-feature-actions > button:has(> .draw-button-label),
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-shell #draw-selection-controls .draw-selection-controls__row > button:has(> .draw-button-label),
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-shell .draw-selection-numbers > summary:has(> .draw-button-label),
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-frame-host .animation-controls__desktop-frame-actions button[data-draw-button-label="true"],
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock[data-compact="true"] .draw-desktop-layer-host button[data-draw-button-label="true"] {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-button,
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-history > button:has(> .draw-button-label),
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-features .draw-feature-actions > button:has(> .draw-button-label),
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-shell #draw-selection-controls .draw-selection-controls__row > button:has(> .draw-button-label),
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-shell .draw-selection-numbers > summary:has(> .draw-button-label),
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-frame-host .animation-controls__desktop-frame-actions button[data-draw-button-label="true"],
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-dock[data-compact="true"] .draw-desktop-layer-host button[data-draw-button-label="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 20px 12px;
@@ -571,23 +570,23 @@ body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock[data-comp
   place-content: center;
   gap: 1px;
 }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-button__icon {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-button__icon {
   width: 20px;
   height: 20px;
   flex-basis: 20px;
   font-size: 16px;
   line-height: 20px;
 }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-button { padding-inline: 1px; }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-button__icon svg,
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-history > button:has(> .draw-button-label) > svg,
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-shell .draw-selection-numbers > summary:has(> .draw-button-label)::before {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-button { padding-inline: 1px; }
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-button__icon svg,
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-history > button:has(> .draw-button-label) > svg,
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-shell .draw-selection-numbers > summary:has(> .draw-button-label)::before {
   width: 20px;
   height: 20px;
 }
 /* The normal layer list keeps its 28px columns. A slightly taller action
    leaves room for readable icons and captions inside the scrolling lane. */
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 16px 10px;
@@ -599,15 +598,15 @@ body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock:not([data
   max-height: 34px !important;
   padding: 2px;
 }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] > svg {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] > svg {
   width: 16px;
   height: 16px;
 }
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] > .draw-button-label {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-dock:not([data-compact="true"]) .draw-desktop-layer-host :is(.animation-controls__layer > button, .animation-controls__wide-button)[data-draw-button-label="true"] > .draw-button-label {
   line-height: 10px;
 }
 /* Keep the 24px frame heading height while making the reset action readable. */
-body.draw-desktop-active[data-creation-mode="draw"] .draw-desktop-frame-heading [data-layout-reset] {
+body.draw-desktop-active:is([data-creation-mode="draw"],[data-creation-mode="audio"]) .draw-desktop-frame-heading [data-layout-reset] {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;

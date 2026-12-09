@@ -56,6 +56,30 @@ export function dispatchDesktopToggle(doc, command) {
   return true;
 }
 
+export function shouldActivateDesktopWorkspace({ rootHidden = false, width = 0, height = 0, creationMode = 'draw', toolResultOpen = false } = {}) {
+  return !rootHidden && width >= 1100 && height >= 620
+    && ['draw', 'audio'].includes(creationMode) && !toolResultOpen;
+}
+
+export function desktopWorkspaceLabels(creationMode = 'draw') {
+  if (creationMode === 'audio') return Object.freeze({
+    workspace: '音楽ワークスペース',
+    drawing: '音符を描く',
+    shapes: '音のパターン',
+    selection: 'フレーズ編集',
+    view: '表示と補助',
+    palette: '色・音色',
+  });
+  return Object.freeze({
+    workspace: '描画ワークスペース',
+    drawing: '描く',
+    shapes: '図形',
+    selection: '選択と変形',
+    view: '表示と補助',
+    palette: '色',
+  });
+}
+
 export function syncDesktopToggleProxy(proxy, source, { label, shortcut = '' } = {}) {
   if (!proxy || !source) return false;
   const pressed = source.getAttribute('aria-pressed') === 'true' ? 'true' : 'false';
@@ -72,7 +96,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   if (!scope || !root || !drawShortcuts || typeof assignDrawInput !== 'function') throw new TypeError('Desktop draw UI requires a scope, root, shortcuts, and input assignment callback');
   const doc = root.ownerDocument, win = doc.defaultView;
   const style = doc.createElement('link');
-  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261118-draw-button-label-1'; style.dataset.drawDesktopUi = 'true';
+  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-audio-desktop-shell-1'; style.dataset.drawDesktopUi = 'true';
   doc.head.append(style);
 
   const viewport = root.querySelector('.draw-viewport');
@@ -369,8 +393,29 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   const isEmbedded = () => { try { return win.self !== win.top || doc.documentElement.hasAttribute('data-tool-direct'); } catch { return true; } };
   function updateActive() {
     const embedded = isEmbedded();
-    const allowed = !root.hidden && win.innerWidth >= 1100 && win.innerHeight >= 620 && (root.dataset.creationMode || doc.body.dataset.creationMode || 'draw') === 'draw'
-      && !doc.body.hasAttribute('data-tool-result-open');
+    const creationMode = root.dataset.creationMode || doc.body.dataset.creationMode || 'draw';
+    const labels = desktopWorkspaceLabels(creationMode);
+    shell.setAttribute('aria-label', labels.workspace);
+    for (const [group, label] of Object.entries({
+      drawing: labels.drawing, shapes: labels.shapes, selection: labels.selection, view: labels.view
+    })) {
+      const section = shell.querySelector(`[data-desktop-group="${group}"]`);
+      if (section) {
+        section.setAttribute('aria-label', label);
+        const heading = section.querySelector('h2');
+        if (heading && heading.textContent !== label) heading.textContent = label;
+      }
+    }
+    const paletteHeading = shell.querySelector('#draw-desktop-palette');
+    if (paletteHeading) {
+      paletteHeading.setAttribute('aria-label', labels.palette);
+      const heading = paletteHeading.querySelector('h2');
+      if (heading && heading.textContent !== labels.palette) heading.textContent = labels.palette;
+    }
+    const allowed = shouldActivateDesktopWorkspace({
+      rootHidden: root.hidden, width: win.innerWidth, height: win.innerHeight,
+      creationMode, toolResultOpen: doc.body.hasAttribute('data-tool-result-open')
+    });
     const wasActive = active, nextActive = Boolean(allowed);
     if (wasActive && !nextActive) finishResize();
     active = nextActive;
