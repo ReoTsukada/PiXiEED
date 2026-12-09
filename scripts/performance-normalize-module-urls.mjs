@@ -370,7 +370,7 @@ function normalize(source, file) {
     'js/creation/draw-page.mjs', 'js/creation/creation-runtime.mjs',
     'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs',
   ]);
-  changed = changed.replace(/(["'\x60])([^"'\x60\\s<>]+\\.(?:mjs|js|css|html))(\\?[^"'\x60\\s<>]*)?\\1/g, (whole, quote, path, query = '') => {
+  changed = changed.replace(/(["'])([^"'\\s<>]+\\.(?:mjs|js|css|html))(\\?[^"'\\s<>]*)?["']/g, (whole, quote, path, query = '') => {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!audioDesktopWorkspaceTargets.has(target)) return whole;
