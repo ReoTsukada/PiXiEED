@@ -43,6 +43,23 @@ async function reveal(p,surface,after=1) {
 }
 async function setup(p,surface,n) {await start(p);await seed(p,n);if(surface==='manager'){await newBlank(p);await open(p);}else await p.goto(base+'/tools/start/draw/?workspace=1');}
 try {
+ await check('chooser-empty-fixed-slot',{width:390,height:844},async p=>{
+  await p.goto(base+'/tools/start/draw/?workspace=1');
+  await p.locator('#project-start-picker').waitFor({state:'visible'});
+  const selector='.project-panel-ad > [data-ad-state="filled"]';
+  await p.waitForFunction(s=>Boolean(document.querySelector(s))&&Boolean(document.querySelector('.project-start-picker__empty:not([hidden])')),selector);
+  assert.equal(await p.locator('.project-start-picker__empty').isVisible(),true);
+  assert.equal(await p.locator(selector+' ins.adsbygoogle').count(),1);
+  assert.deepEqual(await counters(p),{loaders:1,pushes:1});
+  const geometry=await p.evaluate(s=>{
+   const ad=document.querySelector(s).getBoundingClientRect();
+   const button=document.querySelector('.project-start-picker__empty-create').getBoundingClientRect();
+   return {ad:{top:ad.top,bottom:ad.bottom,left:ad.left,right:ad.right},button:{top:button.top,bottom:button.bottom,left:button.left,right:button.right}};
+  },selector);
+  const separated=geometry.button.top>=geometry.ad.bottom||geometry.button.bottom<=geometry.ad.top||geometry.button.left>=geometry.ad.right||geometry.button.right<=geometry.ad.left;
+  assert.equal(separated,true,'the fixed ad slot must not overlap the first-create action');
+  assert.deepEqual(await storeState(p),[],'an empty-library ad does not create or change saved works');
+ });
  for(const surface of ['manager','chooser'])for(const viewport of [{width:390,height:844},{width:320,height:568},{width:1280,height:900}])await check(surface+'-one-'+viewport.width,viewport,async p=>{
   await setup(p,surface,1);const saved=await storeState(p);await reveal(p,surface);
   assert.deepEqual(await counters(p),{loaders:1,pushes:1});

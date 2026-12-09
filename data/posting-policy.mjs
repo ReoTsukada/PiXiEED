@@ -3,7 +3,7 @@
 export const postingPolicy = Object.freeze({
   state: 'published', contactConfirmed: true, effectiveCandidateDate: '2026-11-11',
   terms: Object.freeze({ url: 'https://pixieed.jp/terms/', version: 'terms-20261022-1', effectiveDate: '2026-10-22', sha256: '4ef3e799ee9828c3797b0fdb0dfc52528313f054eda54421f487d5bf13d436d3' }),
-  privacy: Object.freeze({ url: 'https://pixieed.jp/privacy/', version: 'privacy-20261207-1', effectiveDate: '2026-12-07', sha256: '79923ddd3a1e74789d85b46e5f0a80cbf89fc83fa3513ce43483f4f86b488702' }),
+  privacy: Object.freeze({ url: 'https://pixieed.jp/privacy/', version: 'privacy-20261209-1', effectiveDate: '2026-12-09', sha256: '031ba04a72c2aeaaacac7bd82dac0465c96a6098ae6fe0cfeeaf861ee5ca2b9d' }),
 });
 
 export class PostingConsentError extends Error {

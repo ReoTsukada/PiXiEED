@@ -7,6 +7,10 @@ on:
       - 'js/tool-offerwall-entry.mjs'
       - 'js/tool-direct.mjs'
       - 'js/creation/project-start-picker.mjs'
+      - 'js/ads/project-manager-ad.mjs'
+      - 'data/project-gallery-ad-config.mjs'
+      - 'scripts/project-manager-ad-browser-harness.mjs'
+      - 'tests/ads/project-manager-ad.test.mjs'
       - 'css/project-workspace.css'
       - 'scripts/performance-normalize-module-urls.mjs'
       - 'tests/runtime-cache-revisions.json'
@@ -28,3 +32,10 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run build -- --output "$RUNNER_TEMP/offerwall-site"
       - run: node scripts/draw-intro-offerwall-browser-harness.mjs "$RUNNER_TEMP/offerwall-site"
+      - name: Verify empty chooser ad geometry
+        env:
+          PIXIEED_PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+          PIXIEED_BUILD_ROOT: ${{ runner.temp }}/offerwall-site
+          PIXIEED_AD_CASE: chooser-empty
+          PIXIEED_MANAGER_AD_OUTPUT: ${{ runner.temp }}/empty-chooser-ad
+        run: node scripts/project-manager-ad-browser-harness.mjs

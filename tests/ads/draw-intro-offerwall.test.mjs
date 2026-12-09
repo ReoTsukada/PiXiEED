@@ -35,7 +35,7 @@ for (const event of ['pagehide', 'popstate', 'hashchange']) {
 }
 for (const path of ['/tools/start/draw/?workspace=0', intro + '?workspace=0', '/tools/start/draw/', '/tools/start/draw/?workspace=1',
   '/tools/start/draw/?workspace=0&pxd=secret', intro + '#resume', '/draw/editor.html',
-  '/tools/start/camera/', '/tools/start/audio/', '/output/work/']) {
+  '/tools/start/camera/', '/tools/start/audio/']) {
   test('protected route ' + path, () => {
     const entry = openEntry(path);
     assert.equal(entry.policy.allowIsolatedDrawIntro(), false);
@@ -78,4 +78,11 @@ test('Offerwall can open on the library document but stays off on editor and sav
     assert.equal(destination.policy.allowIsolatedDrawChooser(), false);
     assert.deepEqual(destination.suppressed(), [1, 2]);
   }
+});
+
+test('output Offerwall still requires explicit output readiness', () => {
+  const entry = openEntry('/output/work/');
+  assert.deepEqual(entry.suppressed(), [1, 2]);
+  assert.equal(entry.policy.ready({fresh: true, output: true}), true);
+  assert.deepEqual(entry.suppressed(), [2]);
 });
