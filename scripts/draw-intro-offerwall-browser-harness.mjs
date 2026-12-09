@@ -7,8 +7,7 @@ const origin = 'https://pixieed.jp';
 const intro = new URL('/draw/intro/', origin);
 const assets = new Map();
 for (const path of ['draw/intro/index.html', 'js/adsense-offerwall-policy.js',
-  'js/tool-offerwall-entry.mjs', 'data/site-config.js', 'css/site.css', 'css/tool-intro.css',
-  'assets/screenshots/previews/draw-pc-maou-480.webp', 'assets/screenshots/previews/draw-pc-maou-960.webp']) {
+  'js/tool-offerwall-entry.mjs', 'data/site-config.js', 'css/site.css', 'css/site-header.css', 'css/pixel-learning.css']) {
   assets.set('/' + path, await readFile(path));
 }
 for (const browserType of [chromium, webkit]) {
@@ -39,25 +38,24 @@ for (const browserType of [chromium, webkit]) {
         await page.goto(intro.href);
         assert.equal(requests, 1);
         assert.equal(await page.evaluate(() => window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()), true);
-        const start = page.getByRole('link', {name:'作業を始める'});
+        const start = page.locator('a[href^="/tools/start/draw/"]');
         assert(await start.isVisible());
         const layout = await page.evaluate(() => {
           const heading = document.querySelector('h1');
-          const startLink = document.querySelector('.tool-intro__start');
-          const example = document.querySelector('.draw-guide__example img');
+          const startLink = document.querySelector('.pl-actions a[href^="/tools/start/draw/"]');
           const action = startLink.getBoundingClientRect();
           return {
             overflow: document.documentElement.scrollWidth > innerWidth,
             headingSize: parseFloat(getComputedStyle(heading).fontSize),
             actionHeight: action.height,
             actionBottom: action.bottom,
-            exampleLoaded: example.complete && example.naturalWidth > 0,
+            startLabel: startLink.textContent.trim(),
           };
         });
         assert.equal(layout.overflow, false);
         assert(layout.headingSize <= (width <= 412 ? 32 : 48));
         assert(layout.actionHeight >= 44 && layout.actionBottom <= height);
-        assert.equal(layout.exampleLoaded, true);
+        assert.equal(layout.startLabel, '新しいドット絵を描く');
         await start.click();
         await page.waitForURL(origin + '/tools/start/draw/?workspace=1&new=1');
         await page.waitForTimeout(550);
