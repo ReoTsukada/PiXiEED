@@ -99,19 +99,25 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
     if (!stateEligible() || !visible(dialog, win) || !visible(pane, win)) return false;
     const viewport = { left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight };
     const d = rect(dialog), h = rect(host), s = rect(slot);
-    const view = intersection(d, rect(scroller));
-    if (!view || !inside(d, viewport) || !inside(h, view) || !inside(s, view) || !inside(s, viewport)
+    const fixedPanelSlot = host.parentElement?.classList.contains('project-panel-ad');
+    const dialogView = intersection(d, viewport);
+    const scrollView = intersection(d, rect(scroller));
+    const hostView = fixedPanelSlot ? dialogView : scrollView;
+    if (!dialogView || !scrollView || !inside(d, viewport) || !inside(h, hostView) || !inside(s, hostView) || !inside(s, viewport)
       || s.width < layout.width || s.height < layout.height) return false;
     const header = rect(dialog.querySelector('.project-sheet__header'));
-    const clip = { left: view.left, right: view.right, top: Math.max(view.top, header?.bottom || view.top), bottom: view.bottom };
-    if (!inside(h, clip)) return false;
+    const clip = { left: scrollView.left, right: scrollView.right, top: Math.max(scrollView.top, header?.bottom || scrollView.top), bottom: scrollView.bottom };
+    const hostClip = fixedPanelSlot
+      ? { left: dialogView.left, right: dialogView.right, top: Math.max(dialogView.top, header?.bottom || dialogView.top), bottom: dialogView.bottom }
+      : clip;
+    if (!inside(h, hostClip)) return false;
     // In an empty library, show the ad only beside its visible explanatory empty state.
     const artworkVisible = [...list.querySelectorAll('.project-gallery__tile canvas')].some(canvas => {
       const shown = visible(canvas, win) && intersection(rect(canvas), clip);
       return shown && shown.width >= 64 && shown.height >= 64;
     });
     const emptyStateVisible = galleryState?.emptyState === true
-      && [...list.querySelectorAll('.project-list__empty')].some(empty =>
+      && [...pane.querySelectorAll('.project-start-picker__empty'), ...list.querySelectorAll('.project-list__empty')].some(empty =>
         visible(empty, win) && Boolean(intersection(rect(empty), clip)) && Boolean(empty.textContent?.trim()));
     if (!artworkVisible && !emptyStateVisible) return false;
     for (const control of dialog.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])')) {
@@ -122,7 +128,6 @@ export function mountProjectManagerAd({ doc = document, win = window, dialog, pa
       const c = intersection(rect(control), list.contains(control) ? clip : d); if (!c) continue;
       const gap = c.bottom <= h.top ? h.top - c.bottom : c.top >= h.bottom ? c.top - h.bottom : -1;
       // The dedicated panel slot needs separation from controls without a fixed pixel minimum.
-      const fixedPanelSlot = host.parentElement?.classList.contains('project-panel-ad');
       if (fixedPanelSlot ? gap <= 0 : gap < PROJECT_GALLERY_AD_MIN_GAP) return false;
     }
     return true;
