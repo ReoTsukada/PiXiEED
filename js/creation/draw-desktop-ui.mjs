@@ -1,5 +1,5 @@
 import { createDrawingToolIcon, DRAWING_TOOL_ICON_NAMES } from './drawing-tool-icons.mjs?rev=20261004-canvas-settings-1';
-import { DRAW_SHORTCUT_COMMANDS } from './draw-shortcuts.mjs?rev=20261118-draw-button-label-1';
+import { DRAW_SHORTCUT_COMMANDS } from './draw-shortcuts.mjs?rev=20261208-draw-shortcut-ux-1';
 import {
   DRAW_DESKTOP_LAYOUT_DEFAULTS,
   normalizeDrawDesktopPreferences,
@@ -57,7 +57,10 @@ export function dispatchDesktopToggle(doc, command) {
 }
 
 export function shouldActivateDesktopWorkspace({ rootHidden = false, width = 0, height = 0, creationMode = 'draw', toolResultOpen = false } = {}) {
-  return !rootHidden && width >= 1100 && height >= 620
+  // The shared editor starts below two persistent rows (tool header and the
+  // in-flow ad) plus the bottom operation bar. Wait until enough vertical
+  // room remains for the complete desktop shell instead of clipping its frame lane.
+  return !rootHidden && width >= 1100 && height >= 680
     && ['draw', 'audio'].includes(creationMode) && !toolResultOpen;
 }
 
@@ -96,7 +99,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   if (!scope || !root || !drawShortcuts || typeof assignDrawInput !== 'function') throw new TypeError('Desktop draw UI requires a scope, root, shortcuts, and input assignment callback');
   const doc = root.ownerDocument, win = doc.defaultView;
   const style = doc.createElement('link');
-  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-draw-selection-context-1'; style.dataset.drawDesktopUi = 'true';
+  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-workspace-height-guard-1'; style.dataset.drawDesktopUi = 'true';
   doc.head.append(style);
 
   const viewport = root.querySelector('.draw-viewport');
