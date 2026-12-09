@@ -3,10 +3,12 @@ import { toolTopDisplayAdConfig } from '../../data/draw-display-ad-config.mjs';
 
 const CLIENT = /^ca-pub-\d{16}$/;
 const SLOT = /^\d{6,20}$/;
+// The Draw route owns the shared workspace, so it may open directly into any
+// of its three modes. Dedicated legacy routes remain restricted to themselves.
 const PATH_MODES = Object.freeze({
-  '/tools/start/draw/': 'draw',
-  '/tools/start/audio/': 'audio',
-  '/tools/start/camera/': 'camera',
+  '/tools/start/draw/': new Set(['draw', 'audio', 'camera']),
+  '/tools/start/audio/': new Set(['audio']),
+  '/tools/start/camera/': new Set(['camera']),
 });
 const ATTEMPT = Symbol.for('pixieed.tool-top-display-ad.attempt.v1');
 const CSS_HREF = '/css/tool-top-display-ad.css?rev=20261207-tool-top-ad-2';
@@ -16,7 +18,7 @@ const listen = (node, type, fn, options) => {
 };
 const topLevel = win => { try { return win.top === win.self; } catch { return false; } };
 
-function safeDirectSearch(search, expectedMode) {
+function safeDirectSearch(search, allowedModes) {
   try {
     const params = new URLSearchParams(search || '');
     if (!params.has('workspace') || params.getAll('workspace').length !== 1 || params.get('workspace') !== '1'
@@ -26,7 +28,7 @@ function safeDirectSearch(search, expectedMode) {
       if (params.getAll(key).length !== 1 || !allowed.has(key)) return false;
       const value = params.get(key);
       if (key === 'social' && value !== '1') return false;
-      if (key === 'mode' && value !== expectedMode) return false;
+      if (key === 'mode' && !allowedModes.has(value)) return false;
       if (key === 'new' && value !== '1') return false;
       if (key === 'pxd' && !/^project-[0-9a-f-]+$/i.test(value)) return false;
       if (key === 'pxdRevision' && !/^revision-[0-9a-f-]+$/i.test(value)) return false;
@@ -38,12 +40,12 @@ function safeDirectSearch(search, expectedMode) {
 export function isToolTopDisplayAdEligible({ doc = globalThis.document, win = globalThis.window,
   config = toolTopDisplayAdConfig } = {}) {
   const loc = win?.location;
-  const mode = PATH_MODES[loc?.pathname];
+  const allowedModes = PATH_MODES[loc?.pathname];
   const unit = config?.unit;
-  if (!mode || !config?.enabled || unit?.verifiedActive !== true || unit?.format !== 'display'
+  if (!allowedModes || !config?.enabled || unit?.verifiedActive !== true || unit?.format !== 'display'
       || unit?.placement !== 'in-flow-top' || !CLIENT.test(unit?.client || '') || !SLOT.test(String(unit?.slot || ''))
       || !config.productionOrigins?.includes(loc?.origin) || loc?.protocol !== 'https:' || !topLevel(win)
-      || !safeDirectSearch(loc?.search, mode) || loc?.hash || doc?.visibilityState === 'hidden'
+      || !safeDirectSearch(loc?.search, allowedModes) || loc?.hash || doc?.visibilityState === 'hidden'
       || doc?.fullscreenElement || Number(win?.innerWidth) < 320
       || doc?.documentElement?.dataset?.toolDirect !== 'work'
       || !doc?.body?.classList?.contains?.('creation-editor')

@@ -146,9 +146,12 @@ async function inspectOperationBar(page, viewportLabel) {
     const primaryNodes = sharedCreationBar ? [...node.querySelectorAll(':scope > [data-nav-primary]')].filter(visible) : [];
     const center = sharedCreationBar ? primaryNodes[0] : node.querySelector(':scope > button, :scope > a');
     const visibleControls = (sharedCreationBar ? [...node.querySelectorAll(':scope > [data-nav-slot]')] : [...node.querySelectorAll('[data-tool-operation]')]).filter(visible);
-    const forbidden = [...node.querySelectorAll(':scope > a[href], :scope > [data-operation-slot] > a[href], :scope > [data-operation-slot] > [data-tool-operation][href]')].map(a => a.getAttribute('href'));
+    const home = node.querySelector(':scope > #creation-home');
+    const forbidden = [...node.querySelectorAll(':scope > a[href], :scope > [data-operation-slot] > a[href], :scope > [data-operation-slot] > [data-tool-operation][href]')]
+      .filter(a => a !== home).map(a => a.getAttribute('href'));
     const headers = [...document.querySelectorAll('.px-tool-header-controls [data-tool-operation], .site-header [data-tool-operation]')];
     return {
+      navRect: rect(node),
       slotCount: slots.length,
       sharedCreationBar,
       navSlotValues: [...new Set([...node.querySelectorAll(':scope > [data-nav-slot]')].map(el => el.dataset.navSlot))].sort(),
@@ -160,6 +163,7 @@ async function inspectOperationBar(page, viewportLabel) {
       centerId: center?.id || null,
       centerRect: center ? rect(center) : null,
       visibleControls: visibleControls.map(el => ({ id: el.id || '', label: el.getAttribute('aria-label') || el.textContent.trim(), disabled: el.matches(':disabled,[aria-disabled="true"]'), rect: rect(el) })),
+      homeLink: home ? { href: home.getAttribute('href'), target: home.getAttribute('target'), label: home.getAttribute('aria-label') } : null,
       forbiddenLinks: forbidden,
       headerOperations: headers.map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim()),
       duplicateHeaderOperations: headers.filter(el => node.contains(el)).map(el => el.id || el.getAttribute('aria-label') || el.textContent.trim()),
@@ -181,7 +185,9 @@ async function inspectOperationBar(page, viewportLabel) {
     assert.equal(peers.length, 4, 'shared toolbar has four visible peer operations');
   }
   assert.ok(model.centerRect, 'center primary action is a direct operation bar child');
-  assert.deepEqual(model.forbiddenLinks, [], 'bottom operation bar does not contain site navigation');
+    if (model.sharedCreationBar) assert.deepEqual(model.homeLink, { href: '/', target: '_top', label: 'ホームへ戻る' }, 'home is the sole retained navigation link');
+    else assert.deepEqual(model.homeLink, null, 'non-editor operation bars do not gain extra navigation links');
+    assert.deepEqual(model.forbiddenLinks, [], 'bottom operation bar contains no unrelated site navigation');
   assert.deepEqual(model.duplicateHeaderOperations, [], 'operation controls are not duplicated between the header and bottom bar');
   assert.deepEqual(model.duplicateIds, [], 'operation controls have no duplicate IDs');
   assert.ok(model.centerRect.width >= 57.9 && model.centerRect.height >= 57.9, 'primary center action is 58px after pixel rounding: ' + JSON.stringify(model.centerRect));
@@ -193,6 +199,12 @@ async function inspectOperationBar(page, viewportLabel) {
     const centers = peers.map(peer => peer.rect.x + peer.rect.width / 2).sort((a, b) => a - b);
     const centerX = model.centerRect.x + model.centerRect.width / 2;
     assert.ok(Math.abs((centerX - centers[0]) - (centers[3] - centerX)) < 1 && Math.abs((centerX - centers[1]) - (centers[2] - centerX)) < 1, 'shared editor peer controls are mirrored around the primary action');
+    if (Number(viewportLabel.split(' ').at(-1)) >= 1100) {
+      const ys = peers.map(peer => peer.rect.y).sort((a, b) => a - b);
+      assert.ok(peers.every(peer => Math.abs(peer.rect.width - peers[0].rect.width) < 1), 'desktop vertical rail controls share one column');
+      assert.ok(ys.every((y, index) => index === 0 || y > ys[index - 1]), 'desktop operations stack vertically');
+      assert.ok(model.navRect.x >= innerWidth - 80, 'desktop operation rail sits on the reserved right edge');
+    }
   }
   assert.ok(!model.horizontalOverflow, `tool page does not overflow horizontally at ${viewportLabel}`);
   pass(`operation bar layout ${viewportLabel}`, model);
@@ -235,7 +247,8 @@ async function shellScenario({ route, name, viewport, screenshotStates }) {
     const operationBar = await inspectOperationBar(child, `${name} ${viewport.width}`);
     if (name === 'camera') {
       const ids = operationBar.visibleControls.map(control => control.id).sort();
-      assert.deepEqual(ids, ['creation-file-open', 'creation-output-open', 'creation-settings-open', 'flipCamera', 'capture'].sort(), 'camera has native file, flip, capture, settings and output operations');
+      assert.deepEqual(ids, ['creation-home', 'creation-output-open', 'creation-settings-open', 'flipCamera', 'capture'].sort(), 'camera has home, flip, capture, settings and output operations');
+      assert.equal(await child.locator('.px-tool-header-controls #creation-file-open').count(), 1, 'project/file picker remains available in the header');
       assert.equal(operationBar.centerId, 'capture', 'camera capture stays in the central primary position');
       pass('camera native operation availability', { controls: operationBar.visibleControls.map(({ id, disabled }) => ({ id, disabled })) });
     }

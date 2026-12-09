@@ -151,7 +151,7 @@ export function installDirectToolShell({ section, mode, search }) {
       const href = new URL(source.getAttribute('href'), location.origin);
       if (href.origin === location.origin) addStartupHint('modulepreload', href.href);
     }
-    const modeStylesheet = new URL('/css/creation-modes.css?rev=20261209-camera-instant-switch-1', location.origin);
+    const modeStylesheet = new URL('/css/creation-modes.css?rev=20261209-camera-instant-switch-1&layout=20261209-contextual-operation-rail-1', location.origin);
     if (!existingStylesheets.has(modeStylesheet.href)) addStartupHint('preload', modeStylesheet.href, 'style');
   }
   function clearStartupHints() {
