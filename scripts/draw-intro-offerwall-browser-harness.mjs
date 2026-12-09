@@ -53,7 +53,8 @@ for (const browserType of [chromium, webkit]) {
           };
         });
         assert.equal(layout.overflow, false);
-        assert(layout.headingSize <= (width <= 412 ? 32 : 48));
+        const expectedHeadingSize = Math.min(68.8, Math.max(37.6, width * 0.06));
+        assert(Math.abs(layout.headingSize - expectedHeadingSize) < 1);
         assert(layout.actionHeight >= 44 && layout.actionBottom <= height);
         assert.equal(layout.startLabel, '新しいドット絵を描く');
         await start.click();
