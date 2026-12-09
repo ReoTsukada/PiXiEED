@@ -1,6 +1,7 @@
-export const OFFERWALL_ENTRY_POLICY_VERSION = '20261207-output-only-offerwall-1';
+export const OFFERWALL_ENTRY_POLICY_VERSION = '20261209-draw-entry-offerwall-1';
 export const OFFERWALL_TOOL_PATHS = Object.freeze([
   '/tools/start/convert/',
+  '/tools/start/draw/',
 ]);
 export const OFFERWALL_OUTPUT_PATHS = Object.freeze(['/output/work/', '/output/work/index.html']);
 export const OFFERWALL_ENTRY_POLICY_SCRIPT = `<script src="/js/adsense-offerwall-policy.js?rev=${OFFERWALL_ENTRY_POLICY_VERSION}"></script>`;
