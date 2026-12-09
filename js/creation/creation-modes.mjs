@@ -34,7 +34,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   let audioLoadAttempt = 0;
   body.classList.add('creation-suite'); body.dataset.creationMode = mode;
   for (const node of main.querySelectorAll('#draw-undo,#draw-redo,#draw-tool-summary')) node.classList.add('creation-control-button');
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/creation-modes.css?rev=20261209-camera-instant-switch-1';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/creation-modes.css?rev=20261209-camera-instant-switch-1&layout=20261209-contextual-operation-rail-1';
   const styled = new Promise((resolve, reject) => {
     const abort = () => finish(new DOMException('制作画面が閉じられました。', 'AbortError'));
     const finish = error => { scope.signal.removeEventListener('abort', abort); error ? reject(error) : resolve(); };
@@ -64,6 +64,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     const add = (tag, d, attrs = {}) => { const shape = document.createElementNS('http://www.w3.org/2000/svg', tag); shape.setAttribute('d', d); shape.setAttribute('fill', 'none'); shape.setAttribute('stroke', 'currentColor'); shape.setAttribute('stroke-width', '1.8'); shape.setAttribute('stroke-linecap', 'round'); shape.setAttribute('stroke-linejoin', 'round'); for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value); svg.append(shape); };
     const specs = {
       draw: [['path', 'm4 20 1.2-4.1L16.1 5a2.7 2.7 0 0 1 3.8 3.8L9 19.7 4 20Z'], ['path', 'm13.9 7.2 3.8 3.8m-12.5 5 3 3']],
+      home: [['path', 'm3 10 9-7 9 7'], ['path', 'M5 9v11h14V9'], ['path', 'M9 20v-6h6v6']],
       camera: [['path', 'M4.5 7.5h3l1.6-2.2h5.8l1.6 2.2h3A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5Z'], ['circle', '', { cx: '12', cy: '13', r: '3.4' }]],
       audio: [['path', 'M10 16V5.5L19 4v10.5'], ['path', 'M10 8.5 19 7'], ['ellipse', '', { cx: '7.5', cy: '17', rx: '2.5', ry: '1.8', transform: 'rotate(-18 7.5 17)' }], ['ellipse', '', { cx: '16.5', cy: '15.5', rx: '2.5', ry: '1.8', transform: 'rotate(-18 16.5 15.5)' }]],
       artwork: [['rect', 'M4 4h16v16H4z', { rx: '2' }], ['path', 'M7 15l3-3 2 2 2-3 3 4M8 8h.01']],
@@ -120,7 +121,15 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   const outputStatus = document.createElement('span'); outputStatus.id = 'creation-output-status';
   outputStatus.className = 'visually-hidden'; outputStatus.setAttribute('role', 'status'); outputStatus.setAttribute('aria-live', 'polite');
   outputButton.setAttribute('aria-describedby', outputStatus.id);
-  nav.querySelector('[data-nav="map"]')?.replaceWith(fileButton);
+  const mapLink = nav.querySelector('[data-nav="map"]');
+  const homeLink = document.createElement('a'); homeLink.id = 'creation-home'; homeLink.href = '/'; homeLink.target = '_top';
+  homeLink.className = 'creation-nav-action'; homeLink.dataset.navSlot = '1';
+  homeLink.setAttribute('aria-label', 'ホームへ戻る'); homeLink.title = 'ホーム';
+  const homeIcon = document.createElement('span'); homeIcon.className = 'px-nav-icon'; homeIcon.append(createActionIcon('home'));
+  const homeLabel = document.createElement('span'); homeLabel.className = 'app-tab-label'; homeLabel.textContent = 'ホーム';
+  homeLink.append(homeIcon, homeLabel);
+  mapLink?.replaceWith(homeLink);
+  scope.add(() => { if (homeLink.isConnected) mapLink?.isConnected ? homeLink.replaceWith(mapLink) : homeLink.remove(); });
   nav.querySelector('[data-nav="tools"]')?.remove(); nav.querySelector('[data-nav="profile"]')?.remove();
   const settingsStatus = document.createElement('span'); settingsStatus.id = 'creation-settings-status';
   settingsStatus.className = 'visually-hidden'; settingsStatus.setAttribute('role', 'status'); settingsStatus.setAttribute('aria-live', 'polite');
@@ -190,7 +199,9 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   historyPlaced = true;
   const headerSettingsSlot = document.createElement('div'); headerSettingsSlot.className = 'px-tool-header-slot creation-navigation-settings';
   const productionHeader = mountToolHeaderControls(document, { scope, selectors:[menu] });
-  productionHeader.append(headerSettingsSlot); headerSettingsSlot.append(settingsButton); own(headerSettingsSlot, 'shared');
+  const headerFileSlot = document.createElement('div'); headerFileSlot.className = 'px-tool-header-slot creation-navigation-files';
+  productionHeader.append(headerFileSlot, headerSettingsSlot); headerFileSlot.append(fileButton); own(headerFileSlot, 'shared');
+  headerSettingsSlot.append(settingsButton); own(headerSettingsSlot, 'shared');
   for (const slot of productionHeader.querySelectorAll('.px-tool-header-slot:has(#creation-mode-menu)')) own(slot, 'shared');
   const placeSettings = owner => {
     const parent = owner === 'camera' ? nav : headerSettingsSlot;
