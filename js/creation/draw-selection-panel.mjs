@@ -35,6 +35,9 @@ export function mountDrawSelectionPanel({ scope, host, getState, onAction, befor
     wasPending = s.pending;
     const options = getToolOptions();
     const actions = drawSelectionActionSlots(s, mode, options.binding, options.side);
+    root.dataset.hasSelection = String(Boolean(s.bounds));
+    fields.hidden = Boolean(doc.body.classList.contains('draw-desktop-active') && !s.bounds);
+    if (fields.hidden && fields.open) fields.open = false;
     root.dataset.pending = String(s.pending); root.dataset.mode = s.pending ? 'pending' : actions[0].kind === 'action' ? mode : 'settings'; root.dataset.active = String(Boolean(s.selectTool || s.bounds || s.pending));
     buttons.forEach((button, i) => {
       const { key: action, label, enabled, kind, side, value } = actions[i]; button.dataset.selectionAction = action;
@@ -88,5 +91,5 @@ export function mountDrawSelectionPanel({ scope, host, getState, onAction, befor
   scope.add(() => { fields.remove(); right.remove(); });
   return { sync, deselectButton, hide() { fields.open = false; }, get fixedRatio() { return fields.querySelector('#draw-selection-ratio').checked; },
     contains(target) { return root.contains(target) || fields.contains(target) || deselectButton.contains(target); },
-    setMode(next) { mode = next; sync(); }, focus() { beforeOpen(); fields.open = true; fields.querySelector('input[type="number"]')?.focus({ preventScroll: true }); } };
+    setMode(next) { mode = next; sync(); }, focus() { if (doc.body.classList.contains('draw-desktop-active') && !getState().bounds) { doc.querySelector('#draw-canvas')?.focus({ preventScroll: true }); return false; } beforeOpen(); fields.hidden = false; fields.open = true; fields.querySelector('input[type="number"]')?.focus({ preventScroll: true }); return true; } };
 }
