@@ -103,7 +103,7 @@ test('source HTML inventory has explicit loader decisions before route-scoped bu
   for (const path of expected.filter(path => path !== OFFERWALL_PAGE)) assert.doesNotMatch(await html(path), /adsbygoogle\.js|adsense-auto\.js/, path);
   const output = await html(OFFERWALL_PAGE);
   assert.doesNotMatch(output, /adsense-auto\.js|adsbygoogle\.js/, 'output work no longer loads an unconditional provider');
-  assert.match(output, /<script src="\/js\/adsense-offerwall-policy\.js\?rev=20261118-draw-display-ad-1"><\/script>\s*<script type="module" src="\/js\/tool-offerwall-entry\.mjs\?rev=20261111-output-offerwall-1"><\/script>/);
+  assert.match(output, /<script src="\/js\/adsense-offerwall-policy\.js\?rev=20261209-draw-entry-offerwall-1"><\/script>\s*<script type="module" src="\/js\/tool-offerwall-entry\.mjs\?rev=20261111-output-offerwall-1"><\/script>/);
   assert.doesNotMatch(await html('output/index.html'), /adsbygoogle\.js|adsense-auto\.js/);
 });
 
@@ -113,9 +113,10 @@ test('ads.txt seller and privacy disclosure agree with the installed publisher',
   assert.match(privacy, /Google AdSense/);
   assert.match(privacy, /無料/);
   assert.match(privacy, /すべての制作機能を無料で利用できます。リワードによる個別の機能解放や期限付き特典は設けません/);
-  assert.match(privacy, /ツールの利用開始前の入口では、GoogleのOfferwallを表示する場合があります/);
+  assert.match(privacy, /GoogleのOfferwallは、Drawの開始前画面または出力画面で表示する場合があります/);
   assert.match(privacy, /広告視聴とアクセス条件は、Offerwallの画面で案内します/);
-  assert.match(privacy, /出力ツールでは、新規利用、保存済み作業の再開、Draw・カメラ・音楽からの新しい端末内受け渡しについて、実際に使う出力画面の準備ができた後に表示を許可する場合があります/);
+  assert.match(privacy, /Drawでは作品を選ぶ画面、出力では新規利用、保存済み作業の再開、Draw・カメラ・音楽からの新しい端末内受け渡しについて、対象画面の準備後に表示を許可する場合があります/);
+  assert.match(privacy, /Drawの開始時と出力時の表示は12時間に1回を上限とします/);
   assert.match(privacy, /出力ツールでは、設定の変更やダウンロード操作をきっかけに、Offerwallの新たな表示許可や再要求を行いません/);
   assert.match(privacy, /その他のツールでは、作業の再開、制作・プレイの途中や保存時に、新たな表示を許可しない制御を行います/);
   assert.match(privacy, /広告用スクリプトがページ内の作品情報や同じサイトのブラウザー内保存領域へ技術上アクセスできない構成ではありません/);
