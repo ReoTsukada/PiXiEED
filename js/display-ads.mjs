@@ -4,6 +4,7 @@ import { drawMobileAnchorConfig } from '../data/draw-display-ad-config.mjs';
 // Explicit page ownership prevents accidental ads in editors, private pages or embedded tools.
 const placements = new Map([
   ['home', ['/', '/welcome/']], ['tools', ['/tools/']], ['info', ['/about/', '/guide/', '/events/', '/glossary/']],
+  ['draw-guide', ['/draw/']],
   ['stores', ['/stores/']], ['store-detail', ['/stores/ecowashcafe-nakanoshima.html']],
   ['map-detail', ['/globe/']],
   ['camera-result', ['/pixel-camera.html']], ['draw-result', ['/draw/']],
@@ -12,7 +13,7 @@ const placements = new Map([
 ]);
 const mounted = new WeakSet();
 const loaders = new WeakMap();
-const flowPlacements = new Set(['home', 'tools', 'info', 'stores', 'store-detail']);
+const flowPlacements = new Set(['home', 'tools', 'info', 'draw-guide', 'stores', 'store-detail']);
 
 // The chooser may own the first SDK request before Draw is mounted. Configure
 // its permitted mobile overlay at insertion time; never patch an executed SDK.
