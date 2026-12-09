@@ -74,7 +74,7 @@ export function desktopWorkspaceLabels(creationMode = 'draw') {
     workspace: '描画ワークスペース',
     drawing: '描く',
     shapes: '図形',
-    selection: '選択と変形',
+    selection: '選択',
     view: '表示と補助',
     palette: '色',
   });
@@ -96,7 +96,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   if (!scope || !root || !drawShortcuts || typeof assignDrawInput !== 'function') throw new TypeError('Desktop draw UI requires a scope, root, shortcuts, and input assignment callback');
   const doc = root.ownerDocument, win = doc.defaultView;
   const style = doc.createElement('link');
-  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-audio-desktop-shell-1'; style.dataset.drawDesktopUi = 'true';
+  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-draw-selection-context-1'; style.dataset.drawDesktopUi = 'true';
   doc.head.append(style);
 
   const viewport = root.querySelector('.draw-viewport');
@@ -134,7 +134,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   shell.innerHTML = `<div class="draw-desktop-tools" id="draw-desktop-tools" data-desktop-lane="tools">
     <div class="draw-desktop-tool-scroll" data-desktop-tool-scroll><section class="draw-desktop-group" data-desktop-group="drawing" aria-label="描く"><h2>描く</h2><div class="draw-desktop-group__buttons" data-desktop-drawing></div><div class="draw-desktop-secondary" data-desktop-paint-secondary></div></section>
     <section class="draw-desktop-group" data-desktop-group="shapes" aria-label="図形"><h2>図形</h2><div class="draw-desktop-group__buttons" data-desktop-shapes></div><div class="draw-desktop-secondary" data-desktop-shape-secondary></div></section></div>
-    <section class="draw-desktop-group" data-desktop-group="selection" aria-label="選択と変形"><h2>選択と変形</h2><div class="draw-desktop-group__buttons" data-desktop-selection></div><div class="draw-desktop-context" data-desktop-selection-context></div><div class="draw-desktop-features" data-desktop-features></div></section>
+    <section class="draw-desktop-group" data-desktop-group="selection" aria-label="選択"><h2>選択</h2><div class="draw-desktop-group__buttons" data-desktop-selection></div><div class="draw-desktop-context" data-desktop-selection-context></div><div class="draw-desktop-features" data-desktop-features></div></section>
     <section class="draw-desktop-group" data-desktop-group="view" aria-label="表示と補助"><h2>表示・補助</h2><div class="draw-desktop-group__buttons" data-desktop-view></div><div class="draw-desktop-history" data-desktop-history></div><button type="button" class="draw-desktop-button draw-desktop-cell-launcher" data-desktop-cell-launcher aria-label="セル表を開く" title="セル表を開く"><span class="draw-desktop-button__icon" aria-hidden="true">▦</span><span class="draw-desktop-button__label draw-button-label">セル表</span></button></section>
   </div>
   <div class="draw-desktop-resizer" data-layout-separator="leftWidth" role="separator" tabindex="0" aria-label="ツール欄の幅を変更" aria-orientation="vertical" aria-controls="draw-desktop-tools"></div>
@@ -196,8 +196,8 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
     move(featureGroup, $('.draw-desktop-toolbar-context'));
     move(colorSlot, $('.draw-desktop-layers-panel'));
     move(textSlot, $('[data-desktop-drawing]'));
-    move(selectionNumbers, $('[data-desktop-features]'));
     move(selection, $('[data-desktop-selection-context]'));
+    move(selectionNumbers, $('[data-desktop-selection-context]'));
     move(undo, $('[data-desktop-history]')); move(redo, $('[data-desktop-history]'));
     move(meta, $('.draw-desktop-canvas-meta'));
     move(sizeLabel, $('.draw-desktop-toolbar-context')); move(clearButton, $('.draw-desktop-toolbar-context'));

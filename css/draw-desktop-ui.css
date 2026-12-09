@@ -142,7 +142,36 @@ body.draw-desktop-active .draw-desktop-context,
 body.draw-desktop-active .draw-desktop-features { display: grid; gap: 4px; margin-top: 5px; }
 /* Keep the selection action slot reserved so showing copy/cut/clear never
    pushes shared feature controls or undo/redo down the scroll rail. */
-body.draw-desktop-active .draw-desktop-context { box-sizing: border-box; min-height: 36px; }
+body.draw-desktop-active .draw-desktop-context {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+  min-height: 44px;
+}
+body.draw-desktop-active .draw-desktop-context:has(#draw-selection-controls[data-active="false"]) { display: none; }
+body.draw-desktop-active .draw-desktop-context .draw-selection-numbers { min-width: 0; border: 0; padding: 0; }
+body.draw-desktop-active .draw-desktop-context .draw-selection-numbers[hidden] { display: none !important; }
+/* Numeric selection controls are a contextual overlay, never a grid row. */
+body.draw-desktop-active .draw-desktop-context .draw-selection-numbers[open] {
+  position: fixed !important;
+  z-index: 1000;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 12px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffffff35;
+  border-radius: 12px;
+  background: #18232b;
+  color: #e9efeb;
+  box-shadow: 0 18px 56px #000c;
+}
+body.draw-desktop-active .draw-desktop-context .draw-selection-numbers[open] > summary { margin-bottom: 10px; }
 body.draw-desktop-active .draw-desktop-features .draw-feature-actions { display: grid; grid-template-columns: repeat(auto-fill, 100px); grid-auto-rows: 36px; justify-content: start; align-content: start; gap: 5px; min-width: 0; flex: none; }
 body.draw-desktop-active .draw-desktop-features .draw-feature-actions > button { box-sizing: border-box; display: grid; place-items: center; grid-column: auto !important; flex: 0 0 100px; width: 100px; min-width: 100px; max-width: 100px; height: 36px; min-height: 36px; max-height: 36px; padding: 3px 5px; overflow-wrap: anywhere; border: 1px solid #ffffff20; border-radius: 7px; background: #202b33; color: #e9efeb; font: inherit; font-size: 11px; line-height: 1.1; }
 body.draw-desktop-active .draw-desktop-features .draw-feature-actions:has(> .draw-selection-controls__deselect[hidden]) > .draw-brush-size-open { grid-column: 1 / -1 !important; width: 100%; max-width: none; }
@@ -251,6 +280,7 @@ body.draw-desktop-active .draw-desktop-shell .draw-selection-controls { padding:
 body.draw-desktop-active .draw-desktop-shell #draw-selection-controls { flex: none; width: auto; height: auto; min-height: 0; }
 body.draw-desktop-active .draw-desktop-shell #draw-selection-controls .draw-selection-controls__row { display: grid; grid-template-columns: repeat(auto-fill, 100px) !important; grid-template-rows: none !important; grid-auto-rows: 36px; justify-content: start; align-content: start; height: auto !important; gap: 5px; }
 body.draw-desktop-active .draw-desktop-shell #draw-selection-controls .draw-selection-controls__row > button,
+body.draw-desktop-active .draw-desktop-context > .draw-selection-numbers > summary,
 body.draw-desktop-active .draw-desktop-features > button,
 body.draw-desktop-active .draw-desktop-features > details > summary { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: flex-start; flex: 0 0 100px; width: 100px; min-width: 100px; max-width: 100px; height: 36px; min-height: 36px; max-height: 36px; margin: 0; padding: 3px 5px; overflow-wrap: anywhere; white-space: normal; border: 1px solid #ffffff20; border-radius: 7px; background: #202b33; color: #e9efeb; font: inherit; font-size: 11px; line-height: 1.1; }
 body.draw-desktop-active .draw-desktop-shell .draw-selection-controls [hidden] { display: none !important; }
