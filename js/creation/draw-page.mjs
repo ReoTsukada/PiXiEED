@@ -34,7 +34,7 @@ import { drawShapePixels, sprayPixels, selectionBounds, moveSelectionPixels } fr
 import { createToolStartTracker } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';
 import { sendToolOutputAfterSaving } from './output-handoff.mjs?rev=20261111-output-offerwall-1';
 import { prepareCameraTarget } from './draw-camera-core.mjs?rev=20261116-normal-release-2';
-import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261209-audio-desktop-shell-1';
+import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261209-draw-selection-context-1';
 import { createSiteRewardDrawPolicy, getDrawBonusColorKeys, preservesDrawBonusColorPixels } from './site-reward-draw-policy.mjs?rev=20261016-color-capability-1';
 import { REWARD_LIMITS } from '../ads/site-reward-config.mjs?rev=20261016-color-capability-1';
 import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=20261117-chat-connect-1';
@@ -57,7 +57,7 @@ import { mountDrawAssignmentInput } from './draw-assignment-input.mjs?rev=202610
 import { DRAW_SHORTCUT_COMMANDS, mountDrawShortcuts } from './draw-shortcuts.mjs?rev=20261208-draw-shortcut-ux-1';
 import { captureDrawSelection, clearDrawSelection, createDrawSelectionClipboard, getDrawSelectionOtherColors, drawSelectionMask, drawSelectionMaskBounds, selectDrawColorMask } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
 import { createDrawSelectionTransform } from './draw-selection-session.mjs?rev=20261116-normal-release-2';
-import { mountDrawSelectionPanel } from './draw-selection-panel.mjs?rev=20261118-draw-button-label-1';
+import { mountDrawSelectionPanel } from './draw-selection-panel.mjs?rev=20261209-draw-selection-context-1';
 import { selectionDefaultPivot, selectionContains, snapSelectionAngle, transformSelectionFromCorner, unwrapSelectionBearing, translateSelectionFrame } from './draw-selection-geometry.mjs?rev=20261116-normal-release-2';
 import { mountDrawSelectionOverlay } from './draw-selection-overlay.mjs?rev=20261116-normal-release-2';
 import { selectionInputOperation, selectionGestureKind, combineDrawInputSelection, combineDrawLassoSelection, lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-normal-release-2';
