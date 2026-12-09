@@ -44,7 +44,7 @@
       const allowed = { workspace: ['1'], social: ['1'], entry: ['1'], mode: ['convert'], text: ['input', 'output'] };
       return [...params.keys()].every(key => params.getAll(key).length === 1 && Array.isArray(allowed[key]) && allowed[key].includes(params.get(key)));
     }
-    if (isDrawIntro || isDrawChooser) return params.size === 0;
+    if (isDrawIntro || isDrawChooser) return [...params.keys()].length === 0;
     for (const key of params.keys()) {
       if (!['workspace', 'social'].includes(key) || params.getAll(key).length !== 1 || params.get(key) !== '1') return false;
     }
@@ -101,7 +101,7 @@
     && safeReferrer()
     && initialHistoryFresh;
   const isEligible = () => {
-    if (!OFFERWALL_ENABLED || retired || !setupReady) return false;
+    if (!OFFERWALL_ENABLED || retired || !setupReady || offerwallCoolingDownAtEntry) return false;
     if (isConverterStart) {
       if (!currentRouteSafe() || (!freshInitialSearch(window.location.search)
           && window.location.search !== readySearch && !knownInternalSearch(window.location.search))) {
@@ -194,7 +194,7 @@
       if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
       retire();
     };
-    for (const type of ['pointerdown', 'click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']) document.addEventListener(type, retireOnWork, true);
+    for (const type of ['pointerdown', 'click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']) document.addEventListener?.(type, retireOnWork, true);
     for (const type of ['pagehide', 'popstate', 'hashchange']) window.addEventListener?.(type, retire, { once: type === 'pagehide' });
   }
 
