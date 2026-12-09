@@ -11,7 +11,7 @@ import { addSiteDrawCta } from './site-draw-cta.mjs';
 import { addPageGutters } from './page-gutters.mjs';
 import { addEventArchiveAdSlots } from './event-archive-ad-slots.mjs';
 import { addInformationAutoAds } from './information-auto-ads.mjs';
-import { addOfferwallEntryPolicy, OFFERWALL_TOOL_PATHS, OFFERWALL_OUTPUT_PATHS, OFFERWALL_ENTRY_POLICY_SCRIPT, OFFERWALL_ENTRY_LOADER_SCRIPT } from './offerwall-entry-policy.mjs';
+import { addOfferwallEntryPolicy, OFFERWALL_TOOL_PATHS, OFFERWALL_OUTPUT_PATHS, OFFERWALL_RECOVERY_PATHS, OFFERWALL_ENTRY_POLICY_SCRIPT, OFFERWALL_ENTRY_LOADER_SCRIPT } from './offerwall-entry-policy.mjs';
 import { optimizeToolRuntimeDelivery } from './tool-runtime-delivery.mjs';
 import { optimizeSiteStartupDelivery } from './site-startup-delivery.mjs';
 import { prepareSocialStartupDelivery } from './social-startup-delivery.mjs';
