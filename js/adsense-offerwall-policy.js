@@ -189,7 +189,7 @@
       if (!setupReady && !['click', 'pointerdown', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop'].includes(event.type)) return;
       const roots = 'main, .project-bar, header.site-header, #pxd-panel, .app-tabs, [data-direct-chrome], [data-tool-operation], #project-start-picker, #output-file-input, #output-audio-replacement-input';
       if (!event.target?.closest?.(roots)) return;
-      const action = event.target?.closest?.('[data-tool-operation], [data-embed-start], button, input, select, textarea, canvas, [contenteditable="true"], [role="button"]');
+      const action = event.target?.closest?.('[data-tool-operation], [data-embed-start], button, input, select, textarea, canvas, a[href], [contenteditable="true"], [role="button"]');
       if (!action) return;
       if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
       retire();
