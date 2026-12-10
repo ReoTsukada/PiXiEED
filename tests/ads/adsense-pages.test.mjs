@@ -117,10 +117,10 @@ test('ads.txt seller and privacy disclosure agree with the installed publisher',
   assert.match(privacy, /広告視聴とアクセス条件は、Offerwallの画面で案内します/);
   assert.match(privacy, /Drawでは作品を選ぶ画面、出力では新規利用、保存済み作業の再開、Draw・カメラ・音楽からの新しい端末内受け渡しについて、対象画面の準備後に表示を許可する場合があります/);
   assert.match(privacy, /Drawの開始時と出力時の表示は12時間に1回を上限とします/);
-  assert.match(privacy, /出力ツールでは、設定の変更やダウンロード操作をきっかけに、Offerwallの新たな表示許可や再要求を行いません/);
-  assert.match(privacy, /その他のツールでは、作業の再開、制作・プレイの途中や保存時に、新たな表示を許可しない制御を行います/);
+  assert.match(privacy, /広告の配信状況はGoogleの在庫や設定等により異なり、表示を保証するものではありません/);
+  assert.match(privacy, /OfferwallはDrawの開始前または出力画面の準備が整ったときだけ表示を許可し/);
   assert.match(privacy, /広告用スクリプトがページ内の作品情報や同じサイトのブラウザー内保存領域へ技術上アクセスできない構成ではありません/);
-  assert.match(privacy, /配信元がすでに受け付けた案内の表示時点まではサイト側で保証できず/);
+  assert.match(privacy, /同意確認など、ほかのメッセージはこの抑止の対象に含めません/);
   assert.doesNotMatch(privacy, /期間限定で特典対象の全機能|開放期間中は、報酬型広告/);
   assert.doesNotMatch(privacy, /広告視聴で60分間のリワード記録を受け取れます/);
   assert.doesNotMatch(privacy, /広告を.*1時間追加|残り時間の上限は2時間/);

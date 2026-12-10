@@ -1,5 +1,5 @@
 import { CASE_LIBRARY_STATUS, getVisiblePixelArtCases } from './pixel-art-cases.mjs?v=20261117-case-library-24';
-import { encodePixelArt } from './pixel-art-contract.mjs';
+import { encodePixelArt } from './pixel-art-contract.mjs?rev=20261114-mcp-1';
 import { TECHNIQUES } from './pixel-art-techniques.mjs';
 const techniqueTitles=Object.fromEntries(TECHNIQUES.map(t=>[t.id,t.title]));
 const families={character:'人物',animal:'動物',food:'食物',object:'道具',machine:'機械',scene:'風景',transparent:'透明物',effect:'エフェクト'};

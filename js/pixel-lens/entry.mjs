@@ -12,6 +12,6 @@ if (sharedEntry) {
 if (params.get('to') === 'draw' || params.has('drawRequest')) {
   await import('./draw-camera-page.mjs?rev=20261117-normal-apply-1');
 } else {
-  await import('./app.mjs?rev=20261205-smart-camera-audio-ui-1').then(({ mountPixelLensMode }) => mountPixelLensMode());
+  await import('./app.mjs?rev=20261207-selection-camera-layout-1').then(({ mountPixelLensMode }) => mountPixelLensMode());
 }
 }

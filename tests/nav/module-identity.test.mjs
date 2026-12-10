@@ -104,6 +104,11 @@ const canonical = new Map([
   ['js/tool-help-data.mjs', 'rev=20261116-normal-release-2'],
   ['js/tool-help-bootstrap.mjs', 'rev=20261116-normal-release-2'],
 ]);
+const cacheRevisions = JSON.parse(await readFile(new URL('tests/runtime-cache-revisions.json', root), 'utf8'));
+for (const [target, query] of canonical) {
+  if (!cacheRevisions[target]) continue;
+  canonical.set(target, query.replace(/(^|&)rev=[^&]*/, `$1rev=${cacheRevisions[target]}`));
+}
 const templates = new Set(['scripts/generate-books-catalog.mjs', 'scripts/generate-event-pages.mjs', 'scripts/generate-conversion-guides.mjs']);
 const skippedDirectories = new Set(['.git', '.agents', '.codex', 'assets', 'docs', 'tests', 'work', 'vendor', 'node_modules']);
 

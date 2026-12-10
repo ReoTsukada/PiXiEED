@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SHOP_AD_MARKER, shopAdConfig } from '../../data/shop-ad-config.mjs';
+import { OFFERWALL_ENTRY_POLICY_SCRIPT } from '../../scripts/offerwall-entry-policy.mjs';
 import {
   isShopAdEligible, mountShopAd, resolveShopAdUnit,
   SHOP_AD_MIN_PRODUCTS, SHOP_AD_MIN_SAFE_WIDTH,
@@ -346,7 +347,7 @@ test('generated production catalog has one labelled ad and preview has none', as
   assert.equal((catalog.match(/data-shop-display-ad/g) || []).length, 1);
   assert.match(catalog, /<aside class="shop-ad" data-shop-display-ad aria-label="広告" hidden>/);
   assert.ok(catalog.indexOf('data-shop-display-ad') > catalog.indexOf('data-product-id="product-famicom"'));
-  assert.match(catalog, /adsense-offerwall-policy\.js\?rev=20261118-draw-display-ad-1/);
+  assert.ok(catalog.includes(OFFERWALL_ENTRY_POLICY_SCRIPT));
   assert.match(catalog, /js\/ads\/shop-ad\.mjs\?rev=20261128-growing-catalog-1/);
   assert.doesNotMatch(catalog, /<script[^>]*src="https:\/\/pagead2/);
   assert.doesNotMatch(preview, /data-shop-display-ad|data-shop-ad="catalog-v1"|js\/ads\/shop-ad\.mjs/);

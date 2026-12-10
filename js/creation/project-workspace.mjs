@@ -13,7 +13,7 @@ import { mountProjectGallery, drawProjectThumbnail, createProjectPanelAd } from 
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { findPxdOriginalBackup } from './pxd-original-backup.mjs';
 import { mountProjectManagerAd, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
-import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261108-gallery-canvas-viewport-1';
+import { projectManagerAdConfig } from '../../data/project-gallery-ad-config.mjs?rev=20261206-chooser-empty-ad-1';
 
 const icons = {
   folder: '<path d="M3 7h7l2-3h9v16H3z"/>',

@@ -7,6 +7,7 @@ import { getToolStartRoute } from '../../js/tool-start-routes.mjs';
 const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const explore = readFileSync(new URL('../../explore/index.html', import.meta.url), 'utf8');
 const homeCss = readFileSync(new URL('../../css/home-portal.css', import.meta.url), 'utf8');
+const cacheRevisions = JSON.parse(readFileSync(new URL('../runtime-cache-revisions.json', import.meta.url), 'utf8'));
 
 test('every primary home entrance has a real source document', () => {
   const actions = home.match(/<div class="portal-actions"[\s\S]*?<\/div>/)?.[0];
@@ -150,7 +151,7 @@ test('the home shelf defers its local preview reader until the shelf is visible'
   assert.match(homeModule, /IntersectionObserver/);
   assert.match(homeModule, /entry.isIntersecting/);
   assert.match(homeModule, /rootMargin:'0px'/);
-  assert.match(homeModule, /await import\('\.\/home-recent-projects\.mjs\?rev=20261128-work-shelf-1'\)/);
+  assert.ok(homeModule.includes(`await import('./home-recent-projects.mjs?rev=${cacheRevisions['js/home-recent-projects.mjs']}')`));
   assert.doesNotMatch(homeModule, /from .*pxd-store|from .*pxd-codec|from .*draw-page|cloneAsToolProject|forkProject/);
 });
 

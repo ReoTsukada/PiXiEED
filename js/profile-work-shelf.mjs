@@ -1,4 +1,4 @@
-import { initHomeRecentProjects } from './home-recent-projects.mjs?rev=20261128-work-shelf-1';
+import { initHomeRecentProjects } from './home-recent-projects.mjs?rev=20261117-home-pageshow-1';
 import { createFeedDraftStore } from './social/drafts.mjs?rev=20261128-explore-puzzle-posts-1';
 
 const shelf = document.querySelector('[data-profile-work-shelf]');

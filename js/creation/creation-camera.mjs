@@ -1,7 +1,7 @@
 import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountProjectWorkspace } from './project-workspace.mjs?rev=20261128-gallery-three-rows-1';
-import { createCameraPlacementMapping, createCameraPlacementRenderer, drawCameraPlacementBoundary, sampleCameraFrameToPlacement, cameraPlacementOverlaySize, planCameraPlacementMemory } from './camera-placement-preview.mjs?rev=20261209-camera-instant-switch-1';
+import { createCameraPlacementMapping, createCameraPlacementRenderer, drawCameraPlacementBoundary, sampleCameraFrameToPlacement, cameraPlacementOverlaySize, planCameraPlacementMemory } from './camera-placement-preview.mjs?rev=20261210-camera-placement-overlay-16px-1';
 
 // Scope the original camera styles rather than maintaining a second, reduced camera UI.
 function scopedRules(rules) {
@@ -103,7 +103,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   // Scope their visibility to camera so retained Draw/Audio tools stay intact.
   style.textContent = `${scoped}\n${cameraActionIcons}\nbody.creation-suite[data-creation-mode="camera"] :is(.draw-feature-actions, #main > .draw-size) { display:none !important; }`;
   style.media = 'all';
-  document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261205-smart-camera-audio-ui-2"]'));
+  document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261210-bottom-nav-fixed-1"]'));
   surface.dataset.modeOwner = 'camera';
   const imageStatus = template.querySelector('#cameraImageStatus'), saveDialog = template.querySelector('#cameraSaveDialog');
   if (imageStatus) imageStatus.dataset.modeOwner = 'camera';

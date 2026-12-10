@@ -3,7 +3,7 @@ import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=2
 export { projectGalleryAdPositions };
 import { getAdsenseLoader } from '../display-ads.mjs?rev=20261205-display-ad-boundary-1';
 import { claimProjectGalleryAdRequest, hasProjectGalleryAdRequest,
-  PROJECT_GALLERY_AD_PATHS, PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit } from './project-gallery-ad.mjs?rev=20261205-display-ad-boundary-1';
+  PROJECT_GALLERY_AD_PATHS, PROJECT_GALLERY_AD_MIN_GAP, resolveProjectGalleryAdUnit } from './project-gallery-ad.mjs?rev=20261118-draw-display-ad-1';
 
 const origins = new Set(['https://pixieed.jp', 'https://www.pixieed.jp']);
 const allowedQuery = { workspace: ['1'], social: ['1'], runtime: ['direct'], mode: ['draw', 'audio', 'camera'] };

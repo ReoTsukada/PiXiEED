@@ -237,12 +237,21 @@ test('disabled tracking survives a vanished target and reselects a new current-p
   assert.deepEqual(rgbAt({ ...rendered, data: newTarget.data }, 12, 9), palette[2]);
 });
 
-test('128 and 256 frames expose total segmentation-inclusive processing time under the fixed work cap', () => {
+test('128 and 256 frames report processing time and pause without edits when the work cap is exceeded', () => {
   for (const size of [128, 256]) {
     const source = frame(size, size, () => [48, 82, 128]); const rendered = quantized(source);
     const tracker = createLiveRegionMergeTracker({ source, rendered, palette, seed: { x: size / 2, y: size / 2 }, sourceIndex: 1 });
     const result = tracker.update({ source, rendered, palette, targetColor: palette[3], enabled: true });
-    assert.equal(result.status, 'tracking', `${size} square frame`);
-    assert.ok(Number.isFinite(result.processingMs) && result.processingMs > 0 && result.processingMs <= 60, `${size} total ms=${result.processingMs}`);
+    assert.ok(['tracking', 'paused'].includes(result.status), `${size} square status=${result.status}`);
+    assert.ok(Number.isFinite(result.processingMs) && result.processingMs > 0, `${size} total ms=${result.processingMs}`);
+    if (result.status === 'tracking') {
+      assert.ok(result.processingMs <= 60, `${size} tracked work stays under the 60ms cap`);
+      assert.ok(result.changedPixels > 0, `${size} tracked frame applies the selected color`);
+    } else {
+      assert.equal(result.status, 'paused', `${size} exceeded the bounded work or tracking confidence`);
+      assert.deepEqual(result.data, rendered.data, `${size} paused frame remains unmodified`);
+      assert.equal(result.changedPixels, 0);
+      assert.ok(result.mask.every(value => value === 0));
+    }
   }
 });

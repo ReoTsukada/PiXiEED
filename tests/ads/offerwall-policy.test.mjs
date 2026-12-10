@@ -7,8 +7,9 @@ import { maybeLoadOfferwallSDK } from '../../js/tool-offerwall-entry.mjs';
 import { addOfferwallEntryPolicy, OFFERWALL_ENTRY_LOADER_SCRIPT, OFFERWALL_ENTRY_POLICY_SCRIPT, OFFERWALL_ENTRY_POLICY_VERSION, OFFERWALL_TOOL_PATHS, OFFERWALL_OUTPUT_PATHS } from '../../scripts/offerwall-entry-policy.mjs';
 
 const source = await readFile(new URL('../../js/adsense-offerwall-policy.js', import.meta.url), 'utf8');
-const enabledSource = source.replace('const OFFERWALL_ENABLED = false;', 'const OFFERWALL_ENABLED = true;');
-assert.notEqual(enabledSource, source);
+const disabledSource = source.replace('const OFFERWALL_ENABLED = true;', 'const OFFERWALL_ENABLED = false;');
+assert.notEqual(disabledSource, source);
+const enabledSource = source;
 const STARTS = TOOL_START_ROUTES.map(route => route.startPath);
 const OLD_PATHS = TOOL_START_ROUTES.map(route => route.legacyPath);
 const freshHistory = { pixieedWorkspace: false, projectWorkspaceSelection: false, toolStartActive: false };
@@ -28,7 +29,7 @@ function setup({ url = `https://pixieed.jp${STARTS[0]}`, frame = false, enumValu
     addEventListener(type, callback) { listeners.set(`window:${type}`, { callback }); },
   };
   if (!frame) window.top = window.self;
-  vm.runInContext(offerwallEnabled ? enabledSource : source, vm.createContext({ window, document, URL, URLSearchParams }));
+  vm.runInContext(offerwallEnabled ? enabledSource : disabledSource, vm.createContext({ window, document, URL, URLSearchParams }));
   const invoke = () => {
     let args;
     window.googlefc.controlledMessagingFunction({ proceed: (...value) => { args = value; } });
@@ -38,24 +39,32 @@ function setup({ url = `https://pixieed.jp${STARTS[0]}`, frame = false, enumValu
   return { window, document, listeners, invoke, event };
 }
 
-test('Offerwall registry exactly matches the seven common start routes, all pending until fresh runtime readiness', () => {
-  assert.deepEqual(OFFERWALL_TOOL_PATHS, STARTS);
-  assert.equal(OFFERWALL_ENTRY_POLICY_VERSION, '20261118-draw-display-ad-1');
+test('Offerwall registry matches only the disclosed Draw and converter entries', () => {
+  const eligibleStarts = ['/tools/start/convert/', '/tools/start/draw/'];
+  assert.deepEqual(OFFERWALL_TOOL_PATHS, eligibleStarts);
+  assert.equal(OFFERWALL_ENTRY_POLICY_VERSION, '20261209-draw-entry-offerwall-1');
   assert.match(OFFERWALL_ENTRY_LOADER_SCRIPT, /20261111-output-offerwall-1/);
   for (const path of STARTS) {
     const state = setup({ url: `https://pixieed.jp${path}` });
     assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), false, path);
-    assert.equal(state.invoke()[0], false, path);
-    assert.deepEqual(Array.from(state.invoke()[1]), [3], path);
-    assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, path);
-    assert.equal(state.invoke()[0], true, path);
+    if (eligibleStarts.includes(path)) {
+      if (path.endsWith('/draw/')) {
+        assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawChooser(), true, path);
+      } else {
+        assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, path);
+      }
+      assert.equal(state.invoke()[0], true, path);
+    } else {
+      assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), false, path);
+      assert.equal(state.invoke()[0], false, path);
+    }
   }
 });
 
 test('only workspace=1 and social=1 fresh-search combinations are accepted; old routes and unknown search are denied', () => {
   for (const search of ['', '?workspace=1', '?social=1', '?workspace=1&social=1']) {
     assert.equal(isFreshStartSearch(new URLSearchParams(search)), true, search);
-    for (const path of STARTS) {
+    for (const path of ['/tools/start/convert/']) {
       const state = setup({ url: `https://pixieed.jp${path}${search}` });
       assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, `${path}${search}`);
     }
@@ -103,24 +112,24 @@ test('converter referrer query/hash and malformed values deny; empty/origin/path
     const state = setup({ url: `https://pixieed.jp${convert}`, referrer });
     assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, referrer);
   }
-  const draw = setup({ url: `https://pixieed.jp${STARTS[0]}`, referrer: 'https://pixieed.jp/draw/?id=ignored' });
-  assert.equal(draw.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, 'new referrer guard is converter-only');
+  const draw = setup({ url: 'https://pixieed.jp/draw/intro/', referrer: 'https://pixieed.jp/draw/?id=ignored' });
+  assert.equal(draw.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawIntro(), false, 'private referrer query denies the isolated Draw prompt');
 });
 
 test('internal direct-host mode parameters are accepted only after a captured fresh start; pointers and hashes retire', () => {
-  const state = setup({ url: `https://pixieed.jp${STARTS[0]}?social=1` });
-  state.window.location.search = '?workspace=1&runtime=direct&mode=draw&modeProjectTool=draw';
+  const state = setup({ url: 'https://pixieed.jp/tools/start/convert/?social=1' });
+  state.window.location.search = '?workspace=1&runtime=direct&mode=convert&modeProjectTool=convert';
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true);
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), true);
   state.window.location.search += '&modePxd=project-id';
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), false);
-  state.window.location.search = '?workspace=1&runtime=direct&mode=draw';
+  state.window.location.search = '?workspace=1&runtime=direct&mode=convert';
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), false, 'cannot rearm after a pointer is observed');
 
-  const badMode = setup({ url: `https://pixieed.jp${STARTS[1]}` });
+  const badMode = setup({ url: 'https://pixieed.jp/tools/start/convert/' });
   badMode.window.location.search = '?runtime=direct&mode=draw';
   assert.equal(badMode.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), false);
-  const hash = setup({ url: `https://pixieed.jp${STARTS[5]}` });
+  const hash = setup({ url: 'https://pixieed.jp/tools/start/convert/' });
   hash.window.location.hash = '#resume';
   assert.equal(hash.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), false);
 });
@@ -135,8 +144,8 @@ test('initial history flags, iframe, origins, and malformed readiness fail close
     const state = setup({ url: `https://pixieed.jp${convert}`, historyState: { [flag]: flag === 'pixieedConversionRecoveryPaused' ? false : 'saved' } });
     assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, flag);
   }
-  const drawWithRecovery = setup({ url: `https://pixieed.jp${STARTS[0]}`, historyState: { pixieedConversionRecovery: 'saved' } });
-  assert.equal(drawWithRecovery.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), true, 'converter-specific history guard does not change other tools');
+  const drawWithRecovery = setup({ url: 'https://pixieed.jp/draw/intro/', historyState: { pixieedConversionRecovery: 'saved' } });
+  assert.equal(drawWithRecovery.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawIntro(), true, 'converter-specific history guard does not change Draw');
   for (const url of [
     `http://pixieed.jp${STARTS[0]}`, `https://www.pixieed.jp${STARTS[0]}`,
     `https://example.org${STARTS[0]}`, `https://pixieed.jp${STARTS[0]}#intro`,
@@ -153,8 +162,8 @@ test('initial history flags, iframe, origins, and malformed readiness fail close
 });
 
 test('first tool operation, pagehide, and popstate retire permanently before normal handlers', () => {
-  const state = setup();
-  state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true });
+  const state = setup({ url: 'https://pixieed.jp/tools/start/draw/' });
+  state.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawChooser();
   for (const type of ['pointerdown', 'click', 'keydown', 'beforeinput', 'input', 'change', 'paste', 'drop']) {
     assert.equal(state.listeners.get(type).capture, true, type);
   }
@@ -163,12 +172,12 @@ test('first tool operation, pagehide, and popstate retire permanently before nor
   state.event('pointerdown', { closest(selector) { return selector.startsWith('main,') || selector.startsWith('[data-tool-operation]') ? {} : null; } });
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), false);
   assert.equal(state.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true }), false);
-  const fresh = setup();
-  fresh.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true });
+  const fresh = setup({ url: 'https://pixieed.jp/tools/start/draw/' });
+  fresh.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawChooser();
   fresh.listeners.get('window:popstate').callback();
   assert.equal(fresh.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), false);
-  const leaving = setup();
-  leaving.window.__PIXIEED_OFFERWALL_ENTRY__.ready({ fresh: true, output: true });
+  const leaving = setup({ url: 'https://pixieed.jp/tools/start/draw/' });
+  leaving.window.__PIXIEED_OFFERWALL_ENTRY__.allowIsolatedDrawChooser();
   leaving.listeners.get('window:pagehide').callback();
   assert.equal(leaving.window.__PIXIEED_OFFERWALL_ENTRY__.isEligible(), false);
 });
@@ -201,7 +210,7 @@ test('ineligible policy and synthetic SDK failure never block or retry the outpu
   assert.equal(await maybeLoadOfferwallSDK({ window: windowFor(true), document: documentFor() }), false, 'failed SDK does not auto-retry');
 });
 
-test('build helper versions one synchronous policy before unrelated CMP and preserves the seven entry registry', () => {
+test('build helper versions one synchronous policy before unrelated CMP and preserves the explicit registry', () => {
   const page = '<html><head><script src="/other-cmp.js"></script><script src="/js/adsense-offerwall-policy.js?rev=old"></script></head><body></body></html>';
   const first = addOfferwallEntryPolicy(page);
   assert.equal(first.skipped, false);
@@ -210,7 +219,7 @@ test('build helper versions one synchronous policy before unrelated CMP and pres
   assert.ok(first.html.indexOf(OFFERWALL_ENTRY_POLICY_SCRIPT) < first.html.indexOf('/other-cmp.js'));
   assert.ok(first.html.includes('/other-cmp.js'));
   assert.equal((addOfferwallEntryPolicy(first.html).html.match(/adsense-offerwall-policy\.js/g) || []).length, 1);
-  assert.deepEqual(OFFERWALL_TOOL_PATHS, TOOL_START_ROUTES.map(route => route.startPath));
+  assert.deepEqual(OFFERWALL_TOOL_PATHS, ['/tools/start/convert/', '/tools/start/draw/']);
 });
 
 const OUTPUTS = ['/tools/start/convert/', ...OFFERWALL_OUTPUT_PATHS];
@@ -315,7 +324,7 @@ test('successful output SDK loading is shared once across repeated eligible upda
 });
 
 
-test('published Offerwall policy refuses all tool entries, preserves consent, and never loads its SDK', async () => {
+test('disabled Offerwall fixture refuses every tool entry, preserves consent, and never loads its SDK', async () => {
   for (const path of STARTS) {
     const state = setup({url: `https://pixieed.jp${path}`, offerwallEnabled: false});
     const policy = state.window.__PIXIEED_OFFERWALL_ENTRY__;

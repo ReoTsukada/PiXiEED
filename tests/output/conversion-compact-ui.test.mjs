@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import cacheRevisions from '../runtime-cache-revisions.json' with { type: 'json' };
+import { posix } from 'node:path';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const stage = read('js/creation/conversion-stage.mjs');
@@ -56,7 +58,12 @@ test('the output entry refreshes the complete changed module and CSS chain', () 
     ['js/creation/conversion-smart-ui.mjs', ['conversion-stage.mjs'], '20261105-video-size-1'],
     ['js/creation/conversion-smart-ui.mjs', ['conversion-workspace.mjs'], '20261209-output-no-placeholders-1'],
     ['js/creation/conversion-workspace.mjs', ['conversion-stage.mjs'], '20261105-video-size-1'],
-  ]) for (const dependency of dependencies) assert.ok(read(file).includes(`${dependency}?rev=${revision}`), `${file}: ${dependency}`);
+  ]) for (const dependency of dependencies) {
+    const target = Object.keys(cacheRevisions).find(path => path === dependency || path.endsWith(`/${dependency}`));
+    const expected = target && cacheRevisions[target];
+    assert.ok(expected, `cache manifest includes ${target}`);
+    assert.ok(read(file).includes(`${dependency}?rev=${expected}`), `${file}: ${dependency} must use ${expected}`);
+  }
 });
 
 test('output guidance is progressive, warnings stay inline, and add actions retain accessible names', () => {

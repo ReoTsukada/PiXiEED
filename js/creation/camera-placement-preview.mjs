@@ -31,7 +31,7 @@ export function planCameraPlacementMemory({width,height,sourceWidth=width,source
 export function cameraPlacementOverlaySize(width,height) {
   positiveInteger(width,'width');positiveInteger(height,'height');
   const side=Math.max(width,height);
-  const scale=side<=256?Math.max(4,512/side):Math.min(4,512/side);
+  const scale=side<=256?4:Math.min(4,512/side);
   return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
 }
 function requireCameraPlacementBudget(options) {

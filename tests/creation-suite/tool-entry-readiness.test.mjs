@@ -81,6 +81,7 @@ test('output readiness is granted by successful full startup, including restored
 
 test('privacy disclosure describes a general tool-start entry without implying a new user step', async () => {
   const html = await source('privacy/index.html');
-  assert.match(html, /ツールの利用開始前の入口では、GoogleのOfferwallを表示する場合があります/);
+  assert.match(html, /GoogleのOfferwallは、Drawの開始前画面または出力画面で表示する場合があります/);
+  assert.match(html, /Drawの開始時と出力時の表示は12時間に1回を上限とします/);
   assert.doesNotMatch(html, /描画・カメラ・音楽ツールの紹介ページでは、制作を始める前に/);
 });
