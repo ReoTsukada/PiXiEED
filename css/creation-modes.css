@@ -457,23 +457,5 @@ body.creation-suite .draw-music-panel .draw-music-sample-actions button { displa
 body.creation-suite .draw-music-panel #draw-music-sample-hear[aria-pressed="true"] { border-color:#f6cf71; color:#ffe49a; }
 body.creation-suite .draw-music-panel #draw-music-sample-add { border-color:#d6aa31; background:#ffd35a; color:#17232d; }
 body.creation-suite .draw-music-panel #draw-music-sample-status { min-height:1.5em; color:#cbd5d9; overflow-wrap:anywhere; }
-/* Wide workspaces put frequent actions on the right edge and reserve their
-   own gutter, keeping the drawing/music surface and ad area unobstructed. */
-@media (min-width: 1100px) and (min-height: 700px) {
-  html body.creation-suite { --creation-editor-bottom: 12px; }
-  html body.creation-suite #main { inset-inline-end: 72px; width: auto; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations {
-    top: 50% !important; right: 8px !important; bottom: auto !important; left: auto !important;
-    transform: translateY(-50%) !important;
-    grid-template-columns: 58px !important; grid-template-rows: repeat(5, 52px) !important;
-    width: 64px !important; height: auto !important; padding: 4px 2px !important;
-    border: 1px solid #ffffff1f; border-radius: 18px;
-    background: #202a33f2; box-shadow: 0 8px 28px #0005;
-  }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-slot="1"] { grid-column:1; grid-row:1; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-slot="2"] { grid-column:1; grid-row:2; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-slot="3"] { grid-column:1; grid-row:3; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-slot="4"] { grid-column:1; grid-row:4; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-slot="5"] { grid-column:1; grid-row:5; }
-  html body.creation-suite .app-tabs.app-tabs--tool-operations > [data-nav-primary] { place-self:center; }
-}
+/* Keep the contextual operation bar fixed to the bottom in every orientation.
+   Moving it to the right edge reserved a gutter and displaced the workspace. */
