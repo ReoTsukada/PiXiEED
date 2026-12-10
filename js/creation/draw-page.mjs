@@ -34,7 +34,7 @@ import { drawShapePixels, sprayPixels, selectionBounds, moveSelectionPixels } fr
 import { createToolStartTracker } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';
 import { sendToolOutputAfterSaving } from './output-handoff.mjs?rev=20261111-output-offerwall-1';
 import { prepareCameraTarget } from './draw-camera-core.mjs?rev=20261116-normal-release-2';
-import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261209-workspace-height-guard-1';
+import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261210-draw-responsive-workspace-1';
 import { createSiteRewardDrawPolicy, getDrawBonusColorKeys, preservesDrawBonusColorPixels } from './site-reward-draw-policy.mjs?rev=20261016-color-capability-1';
 import { REWARD_LIMITS } from '../ads/site-reward-config.mjs?rev=20261016-color-capability-1';
 import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=20261117-chat-connect-1';

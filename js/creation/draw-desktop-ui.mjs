@@ -57,10 +57,11 @@ export function dispatchDesktopToggle(doc, command) {
 }
 
 export function shouldActivateDesktopWorkspace({ rootHidden = false, width = 0, height = 0, creationMode = 'draw', toolResultOpen = false } = {}) {
-  // The shared editor starts below two persistent rows (tool header and the
-  // in-flow ad) plus the bottom operation bar. Wait until enough vertical
-  // room remains for the complete desktop shell instead of clipping its frame lane.
-  return !rootHidden && width >= 1100 && height >= 680
+  // Use the editor's actual box, not the browser viewport: fixed headers,
+  // tool chrome, and the bottom dock all reduce the space the workspace gets.
+  // The shell can compact its frame lane on short screens, so only require its
+  // minimum viable canvas and the three desktop columns.
+  return !rootHidden && width >= 820 && height >= 280
     && ['draw', 'audio'].includes(creationMode) && !toolResultOpen;
 }
 
@@ -99,7 +100,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
   if (!scope || !root || !drawShortcuts || typeof assignDrawInput !== 'function') throw new TypeError('Desktop draw UI requires a scope, root, shortcuts, and input assignment callback');
   const doc = root.ownerDocument, win = doc.defaultView;
   const style = doc.createElement('link');
-  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261209-workspace-height-guard-1'; style.dataset.drawDesktopUi = 'true';
+  style.rel = 'stylesheet'; style.href = '/css/draw-desktop-ui.css?rev=20261210-draw-responsive-workspace-1'; style.dataset.drawDesktopUi = 'true';
   doc.head.append(style);
 
   const viewport = root.querySelector('.draw-viewport');
@@ -415,8 +416,9 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
       const heading = paletteHeading.querySelector('h2');
       if (heading && heading.textContent !== labels.palette) heading.textContent = labels.palette;
     }
+    const rootRect = root.getBoundingClientRect();
     const allowed = shouldActivateDesktopWorkspace({
-      rootHidden: root.hidden, width: win.innerWidth, height: win.innerHeight,
+      rootHidden: root.hidden, width: rootRect.width, height: rootRect.height,
       creationMode, toolResultOpen: doc.body.hasAttribute('data-tool-result-open')
     });
     const wasActive = active, nextActive = Boolean(allowed);
@@ -442,7 +444,7 @@ export function mountDrawDesktopUi({ scope, root, drawShortcuts, animationContro
     const entry = entries.find(item => item.target === root);
     if (!entry) return;
     const { width, height } = entry.contentRect; const size = `${Math.round(width)}x${Math.round(height)}`;
-    if (size !== lastSize) { lastSize = size; if (active) applyLayout(preferences); }
+    if (size !== lastSize) { lastSize = size; updateActive(); if (active) applyLayout(preferences); }
   });
   ro.observe(root); scope.add(() => ro.disconnect());
   const bodyObserver = new win.MutationObserver(updateActive);
