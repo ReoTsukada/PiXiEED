@@ -126,20 +126,23 @@ try {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await open('/explore/');
-    await page.locator('.explore-hero').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#socialApp')?.dataset.ready === 'true');
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('#feedViews [data-action="view"]').count(), 3);
-    assert.equal(await page.locator('#feedViews [data-action="mine"]').count(), 1);
+    assert.equal(await page.locator('#feedViews [data-action="view"]').count(), 2);
+    assert.equal(await page.locator('#feedViews [data-action="filter"]').count(), 1);
+    assert.equal(await page.locator('#feedViews [data-action="mine"]').count(), 0);
     assert.equal(await page.locator('#socialSearch').count(), 1);
-    assert.ok(await page.locator('#pageTitle').isVisible(), 'The community heading must be visible, including on mobile');
-    assert.ok(await page.locator('.prompt-open').isVisible(), 'The post composer entrance must be visible');
+    assert.equal(await page.locator('#pageTitle').isVisible(), false, 'The heading stays available to assistive technology without duplicating visible copy');
+    assert.ok(await page.locator('.explore-search-toggle').isVisible(), 'The search action stays visible on narrow and wide layouts');
+    assert.equal(await page.locator('#exploreSearchPanel').isVisible(), false, 'Search controls remain collapsed until requested');
     assert.equal(await page.locator('#composerDialog').count(), 1);
+    assert.equal(await page.locator('#composerDialog').isVisible(), false, 'The composer opens from its dedicated route or a tool handoff');
     assert.deepEqual(await page.locator('#socialApp').evaluate(element =>
       [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).map(node => node.textContent.trim())
     ), [], 'No stray markup fragments may be visible outside SNS sections');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    if (width >= 1191) assert.ok(await page.locator('.explore-maker-feature').isVisible());
-    pass('Explore at '+width+'px: responsive SNS hero, search, views, composer');
+    assert.ok(await page.locator('#feed').isVisible());
+    pass('Explore at '+width+'px: feed, accessible heading, search action, and view controls');
     if ([390,1440].includes(width)) await page.screenshot({ path: output+'/explore-'+width+'.png', fullPage: true });
   }
   await page.setViewportSize({ width: 390, height: 950 });
@@ -148,18 +151,21 @@ try {
   await page.locator('#feedViews [data-view="saved"]').click();
   await page.waitForFunction(() => document.body.dataset.exploreView === 'saved');
   assert.equal(await page.locator('#socialSearch').isVisible(), false);
-  await page.locator('#feedViews [data-view="local"]').click();
-  await page.waitForFunction(() => document.body.dataset.exploreView === 'local');
-  assert.ok(await page.locator('#draftsPanel').isVisible());
   await page.locator('#feedViews [data-view="feed"]').click();
   await page.waitForFunction(() => document.body.dataset.exploreView === 'feed');
-  assert.ok(await page.locator('#socialSearch').isVisible());
-  await page.locator('.prompt-open').click();
+  await page.locator('.explore-search-toggle').click();
+  assert.equal(await page.locator('#socialSearch').isVisible(), true);
+  await page.locator('.explore-search-toggle').click();
+  await page.waitForFunction(() => document.querySelector('#exploreSearchPanel')?.hidden === true);
+  await open('/explore/?view=drafts');
+  await page.waitForFunction(() => document.body.dataset.exploreView === 'local');
+  assert.ok(await page.locator('#draftsPanel').isVisible());
+  await open('/explore/?compose=new');
   await page.locator('#composerDialog').waitFor({ state: 'visible' });
   assert.ok(await page.locator('#composerForm').isVisible());
   await page.locator('#composerClose').click();
   await page.locator('#composerDialog').waitFor({ state: 'hidden' });
-  pass('Explore: real saved/draft/feed switching and existing composer dialog');
+  pass('Explore: saved/feed switch, collapsed search, local drafts route, and composer route');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 }); await open('/output/formats/qoi/');
     assert.equal(await page.locator('h1').count(), 1);
