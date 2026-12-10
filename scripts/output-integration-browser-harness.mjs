@@ -80,8 +80,8 @@ async function withVisibleControl(locator, operation) {
 }
 async function openSettingsRail() {
   const settingsRail = page.locator('[data-output-rail="settings"]');
-  if (await settingsRail.count() && await settingsRail.isVisible()
-    && await settingsRail.getAttribute('aria-pressed') !== 'true') {
+  if (await settingsRail.count() && await settingsRail.getAttribute('aria-pressed') !== 'true'
+    && await settingsRail.isVisible()) {
     await settingsRail.click();
     await page.waitForFunction(() => document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed') === 'true');
   }

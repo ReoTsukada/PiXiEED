@@ -40,7 +40,7 @@ try{
   });};
   const openSettingsRail=async()=>{
     const settingsRail=page.locator('[data-output-rail="settings"]');
-    if(await settingsRail.count()){
+    if(await settingsRail.count()&&await settingsRail.getAttribute('aria-pressed')!=='true'&&await settingsRail.isVisible()){
       await settingsRail.click();
       await page.waitForFunction(()=>document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed')==='true');
     }
