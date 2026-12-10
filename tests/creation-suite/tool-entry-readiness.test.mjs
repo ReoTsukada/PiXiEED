@@ -72,7 +72,9 @@ test('output readiness is granted by successful full startup, including restored
   assert.doesNotMatch(entry, /if \(!freshConverterEntry\)/);
   assert.match(entry, /await outputPageReady/);
   assert.match(entry, /await mountSharedOutput/);
-  assert.match(entry, /if \(result\?\.status === 'ready'\) \{[\s\S]*?notifyToolEntryReady\(outputEntry && recoveryReady, \{ output: true \}\);/);
+  assert.match(entry, /const hasTransferredOutput = query\.has\('id'\) \|\| query\.has\('file'\);/);
+  assert.match(entry, /const hasRecoveryHistory = \[[^\]]*pixieedConversionRecovery[^\]]*\][\s\S]*?\.some/);
+  assert.match(entry, /notifyToolEntryReady\(outputEntry && recoveryReady && !hasTransferredOutput && !hasRecoveryHistory, \{ output: true \}\);/);
   assert.equal((entry.match(/notifyToolEntryReady\(outputEntry/g) || []).length, 1, 'startup signals once, never per save');
   assert.ok(entry.lastIndexOf('notifyToolEntryReady(outputEntry') > entry.indexOf('result = await runConversionStartup'));
   assert.match(entry, /mountConversionDisplayAd\(\{ entryHistoryState \}\)/);

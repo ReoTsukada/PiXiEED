@@ -79,7 +79,7 @@ try {
     assert.deepEqual(await page.locator('.portal-action').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), ['/tools/start/draw/', '/tools/start/audio/', '/tools/start/camera/', '/explore/?content=events&layout=map', '/explore/#works', '/output/text/']);
     assert.equal(await page.locator('#portal-create .tool-feature').count(), 1);
     assert.equal(await page.locator('#portal-create .tool-preview-card').count(), 3);
-    assert.equal(await page.locator('#portal-create .tool-open').count(), 4);
+    assert.equal(await page.locator('#portal-create .tool-open').count(), 5);
     assert.equal(await page.locator('#portal-create .tool-screen-link').count(), 3);
     assert.equal(await page.locator('.trip-art, .tool-list').count(), 0);
     assert.equal(await page.locator('.trips .trip').count(), 3);

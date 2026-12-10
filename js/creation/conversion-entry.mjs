@@ -49,7 +49,10 @@ try {
 if (result?.status === 'ready') {
   // Do not let the provider load until the converter startup view has succeeded.
   const recoveryReady = await Promise.resolve(result.entryRecoveryReady ?? true).catch(() => false);
-  notifyToolEntryReady(outputEntry && recoveryReady, { output: true });
+  const hasTransferredOutput = query.has('id') || query.has('file');
+  const hasRecoveryHistory = ['pixieedConversionRecovery', 'pixieedConversionRecoveryPrevious', 'pixieedConversionRecoveryPaused']
+    .some(key => Object.prototype.hasOwnProperty.call(entryHistoryState || {}, key));
+  notifyToolEntryReady(outputEntry && recoveryReady && !hasTransferredOutput && !hasRecoveryHistory, { output: true });
   if (recoveryReady) void import('../ads/conversion-display-ad.mjs?rev=20261118-draw-display-ad-1')
     .then(({ mountConversionDisplayAd }) => mountConversionDisplayAd({ entryHistoryState }))
     .catch(() => { /* Conversion and download remain available without advertising. */ });

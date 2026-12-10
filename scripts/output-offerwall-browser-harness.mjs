@@ -78,9 +78,9 @@ try {
       try {
         const expected=await seed(page,role,kind,age);await page.click('#send');
         await page.waitForURL(origin+'/output/work/'); await ready(page);await page.waitForFunction(()=>window.__PIXIEED_OFFERWALL_ENTRY__?.isEligible() === false);
-        // Output pages may load the shared AdSense SDK for ordinary display ads.
-        // The same URL cannot identify Offerwall specifically; verify eligibility instead.
-        await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Output handoff must remain ineligible for Offerwall');
+        // Output pages can request ordinary display ads through the same SDK URL.
+        // A transferred file/recovery entry must remain ineligible for Offerwall.
+        await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Transferred output must remain ineligible for Offerwall');
         const state=await page.evaluate(()=>({pointer:history.state.pixieedOutputRequest,pending:sessionStorage.getItem('pixieed-output-entry-v1'),anchor:JSON.parse(sessionStorage.getItem('test-anchor')),referrer:document.referrer,sentinel:localStorage.getItem('synthetic-editor-sentinel')}));
         assert.equal(state.pending,null);assert.deepEqual(state.anchor,{rel:'noreferrer',policy:'no-referrer'});assert.equal(state.referrer,'');assert.equal(state.sentinel,'preserve-me');assert.equal(state.pointer.key,kind==='pxd'?'file':'id');
         assert(requests.some(r=>r.path==='/output/work/?entry=1'&&r.referrer===''));
@@ -125,7 +125,7 @@ try {
       await e.page.goto(origin+'/output/work/?mode=convert');
       if(scenario==='optional-text-unavailable'){await ready(e.page);await e.page.waitForFunction(()=>document.body.dataset.conversionStartup==='ready' && document.querySelector('#output-nav-export'));assert.equal(await e.page.locator('[data-text-tools]').count(),0,'Text module truly unavailable');}
       else {
-        await e.page.locator('.sc-handoff-aux > summary').click();
+        await e.page.locator('.sc-local-recovery > details > summary').click();
         await e.page.locator('.sc-local-recovery').waitFor();
         if(scenario==='cancel') {
           await e.page.waitForFunction(()=>document.querySelector('.sc-local-recovery')?.dataset.phase==='loading');

@@ -86,9 +86,18 @@ async function openSettingsRail() {
     await page.waitForFunction(() => document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed') === 'true');
   }
 }
+async function openSourceRail() {
+  const sourceRail = page.locator('[data-output-rail="source"]');
+  if (await sourceRail.count() && await sourceRail.getAttribute('aria-pressed') !== 'true'
+    && await sourceRail.isVisible()) {
+    await sourceRail.click();
+    await page.waitForFunction(() => document.querySelector('[data-output-rail="source"]')?.getAttribute('aria-pressed') === 'true');
+  }
+}
 async function selectMode(mode) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
+    await openSourceRail();
     const sourceKind = mode === 'input' ? 'text' : 'file';
     const sourceChoice = page.locator(`[data-ui-source="${sourceKind}"]`);
     if (await sourceChoice.isVisible()) {
@@ -107,6 +116,7 @@ async function selectMode(mode) {
       if (await control.getAttribute('aria-selected') !== 'true') await control.click();
     });
     await page.waitForFunction(expected => document.querySelector('#main')?.textConversion?.snapshot().mode === expected, mode);
+    if (mode === 'input') await openSourceRail();
     return;
   }
   const button = page.locator(`.text-mode-nav [data-text-mode="${mode}"]`);
@@ -117,6 +127,7 @@ async function selectMode(mode) {
 async function selectWorkspace(selector, value) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
+    await openSettingsRail();
     if (selector === '[data-sc-source]' || selector === '[data-sc-target]') {
       throw new Error(`Unified source/target routes use visible controls, not hidden native selects: ${selector}`);
     }
@@ -173,7 +184,7 @@ async function fillTextSource(value) {
   const source = page.locator('[data-tx-source]');
   const currentMode = await page.locator('#main').evaluate(node => node.textConversion.snapshot().mode);
   if (currentMode !== 'input') await selectMode('input');
-  await openSettingsRail();
+  await openSourceRail();
   if (!(await source.isVisible())) {
     const textChoice = page.locator('[data-ui-source="text"]');
     if (await textChoice.isVisible() && await textChoice.getAttribute('aria-pressed') !== 'true') await textChoice.click();
