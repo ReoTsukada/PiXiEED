@@ -78,21 +78,23 @@ try {
       try {
         const expected=await seed(page,role,kind,age);await page.click('#send');
         await page.waitForURL(origin+'/output/work/'); await ready(page);await page.waitForFunction(()=>window.__PIXIEED_OFFERWALL_ENTRY__?.isEligible() === false);
-        await page.waitForTimeout(300);assert.equal(sdk.length,0,'Retired Offerwall must not request its provider');
+        // Output pages may load the shared AdSense SDK for ordinary display ads.
+        // The same URL cannot identify Offerwall specifically; verify eligibility instead.
+        await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Output handoff must remain ineligible for Offerwall');
         const state=await page.evaluate(()=>({pointer:history.state.pixieedOutputRequest,pending:sessionStorage.getItem('pixieed-output-entry-v1'),anchor:JSON.parse(sessionStorage.getItem('test-anchor')),referrer:document.referrer,sentinel:localStorage.getItem('synthetic-editor-sentinel')}));
         assert.equal(state.pending,null);assert.deepEqual(state.anchor,{rel:'noreferrer',policy:'no-referrer'});assert.equal(state.referrer,'');assert.equal(state.sentinel,'preserve-me');assert.equal(state.pointer.key,kind==='pxd'?'file':'id');
-        assert(requests.some(r=>r.path==='/output/work/?entry=1'&&r.referrer===''));assert.equal(sdk.length,0);
+        assert(requests.some(r=>r.path==='/output/work/?entry=1'&&r.referrer===''));
         const original=await stored(page,state.pointer.key,state.pointer.id);
         assert.deepEqual(original.bytes,expected.bytes);assert.equal(original.filename,expected.filename);assert.equal(original.returnUrl,expected.returnUrl);if(kind!=='pxd')assert.deepEqual(original.metadata,expected.metadata);
         if(await page.locator('[data-width]').count()) await page.locator('[data-width]').evaluate(el=>{el.value='3';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
         const saveLink=page.locator('#main a[download][href^="blob:"]').last();
         await saveLink.waitFor({state:'attached'});
         assert.match(await saveLink.getAttribute('href'), /^blob:/, 'Wait for the hydrated file, never the static href=# placeholder');
-        await Promise.all([page.waitForEvent('download'),saveLink.evaluate(el=>el.click())]);await page.waitForTimeout(200);assert.equal(sdk.length,0,'Settings/save must not load the retired provider');
+        await Promise.all([page.waitForEvent('download'),saveLink.evaluate(el=>el.click())]);await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Settings/save must not make the handoff eligible for Offerwall');
         await page.reload();await ready(page);assert.equal(page.url(),origin+'/output/work/');assert.deepEqual((await stored(page,state.pointer.key,state.pointer.id)).bytes,expected.bytes);
         await page.goBack();assert(new URL(page.url()).pathname==='/'+role+'/');assert.equal(await page.evaluate(()=>localStorage.getItem('synthetic-editor-sentinel')),'preserve-me');
         await page.goForward();await ready(page);assert.equal(page.url(),origin+'/output/work/');assert.equal(await page.evaluate(()=>history.state.pixieedOutputRequest.id),state.pointer.id);
-        assert.equal(sdk.length,0,'Reload/history navigation must keep Offerwall disabled');const before=sdk.length;await page.goto(`${origin}/output/work/?${state.pointer.key}=${state.pointer.id}`);await ready(page);await page.waitForTimeout(300);assert.equal(sdk.length,before,'Legacy pointer must deny provider');assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false);assert.deepEqual((await stored(page,state.pointer.key,state.pointer.id)).bytes,expected.bytes);
+        assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Reload/history navigation must keep Offerwall disabled');await page.goto(`${origin}/output/work/?${state.pointer.key}=${state.pointer.id}`);await ready(page);await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Legacy pointer must remain ineligible');assert.deepEqual((await stored(page,state.pointer.key,state.pointer.id)).bytes,expected.bytes);
       } finally {await e.context.close();}
     });
   }
@@ -123,16 +125,17 @@ try {
       await e.page.goto(origin+'/output/work/?mode=convert');
       if(scenario==='optional-text-unavailable'){await ready(e.page);await e.page.waitForFunction(()=>document.body.dataset.conversionStartup==='ready' && document.querySelector('#output-nav-export'));assert.equal(await e.page.locator('[data-text-tools]').count(),0,'Text module truly unavailable');}
       else {
+        await e.page.locator('.sc-handoff-aux > summary').click();
         await e.page.locator('.sc-local-recovery').waitFor();
         if(scenario==='cancel') {
           await e.page.waitForFunction(()=>document.querySelector('.sc-local-recovery')?.dataset.phase==='loading');
-          assert.equal(e.sdk.length,0,'Provider must wait for recovery');
+          assert.equal(await e.page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false,'Provider policy must wait for recovery');
           await e.page.locator('[data-recovery-cancel]').evaluate(el=>el.click());
           await e.page.evaluate(()=>{window.__releaseRecoveryRead=true;});
           await e.page.waitForFunction(()=>document.querySelector('.sc-local-recovery')?.dataset.phase==='paused');
         } else await e.page.waitForFunction(()=>document.querySelector('.sc-local-recovery')?.dataset.phase==='restore-error');
       }
-      await e.page.waitForTimeout(500);assert.equal(e.sdk.length,0);assert.equal(await e.page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false);
+      await e.page.waitForTimeout(500);assert.equal(await e.page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false);
       assert.equal(await e.page.locator('[data-convert]').count(),1,'Converter remains available');
       const retained=await e.page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('pixieed-conversion-recovery-v1',1);r.onsuccess=()=>{const db=r.result,q=db.transaction('workspaces').objectStore('workspaces').get('synthetic-recovery');q.onsuccess=()=>{resolve(q.result.snapshot);db.close();};};}));
       assert.deepEqual(retained,{synthetic:'retained'});
@@ -142,7 +145,7 @@ try {
     const e=await environment();try {
       await seed(e.page,'draw');
       await e.page.evaluate(invalid=>{if(invalid==='expired')sessionStorage.setItem('pixieed-output-entry-v1',JSON.stringify({version:1,path:'/output/work/',key:'id',id:crypto.randomUUID(),advanced:false,createdAt:Date.now()-8*24*60*60*1000}));if(invalid==='malformed')sessionStorage.setItem('pixieed-output-entry-v1','{broken');},invalid);
-      await e.page.goto(origin+'/output/work/?entry=1');await e.page.waitForTimeout(700);assert.equal(e.sdk.length,0);assert.equal(await e.page.evaluate(()=>localStorage.getItem('synthetic-editor-sentinel')),'preserve-me');assert.equal(await e.page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false);
+      await e.page.goto(origin+'/output/work/?entry=1');await e.page.waitForTimeout(700);assert.equal(await e.page.evaluate(()=>localStorage.getItem('synthetic-editor-sentinel')),'preserve-me');assert.equal(await e.page.evaluate(()=>window.__PIXIEED_OFFERWALL_ENTRY__.isEligible()),false);
       const draft=await e.page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open('synthetic-editor-draft',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,q=db.transaction('drafts').objectStore('drafts').get('draft');q.onsuccess=()=>{resolve(q.result);db.close();};};}));assert.deepEqual(draft,{layers:[1,2,3]});
     }finally{await e.context.close();}
   });

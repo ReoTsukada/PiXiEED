@@ -715,6 +715,29 @@ body.has-smart-conversion .sc-save-bar :is([data-sc-copy], [data-sc-post]) {
   [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails][data-awaiting-source="true"] .sc-source-rail { grid-row: 2; }
   [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails][data-awaiting-source="true"] .sc-result-surface { grid-row: 3; }
 }
+/* Landscape phones have room for a side-by-side workspace. Keep the preview
+   and the selected rail separate so the short-height layout never overlays controls. */
+@media (min-width: 600px) and (max-width: 959px) and (max-height: 600px) and (orientation: landscape) {
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+    grid-template-rows: auto minmax(0,1fr) auto !important;
+  }
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] .sc-result-surface {
+    grid-area: 2 / 1;
+    min-height: 0;
+  }
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] :is(.sc-source-rail,.sc-unified-composer) {
+    grid-area: 2 / 2;
+    min-height: 0;
+  }
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] .sc-result-body,
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] .sc-result-content {
+    min-height: 0;
+  }
+  [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] .sc-rail-switcher {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+}
 [data-output-rails][data-awaiting-source="true"] :is(.sc-unified-composer,.sc-rail-switcher) { display: none !important; }
 @media (min-width: 960px) {
   [data-smart-conversion][data-unified-input="true"][data-unified-result="true"][data-output-rails] .sc-source-rail .sc-unified-sources {

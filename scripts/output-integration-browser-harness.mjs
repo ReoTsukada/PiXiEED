@@ -78,6 +78,14 @@ async function withVisibleControl(locator, operation) {
     }
   }
 }
+async function openSettingsRail() {
+  const settingsRail = page.locator('[data-output-rail="settings"]');
+  if (await settingsRail.count() && await settingsRail.isVisible()
+    && await settingsRail.getAttribute('aria-pressed') !== 'true') {
+    await settingsRail.click();
+    await page.waitForFunction(() => document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed') === 'true');
+  }
+}
 async function selectMode(mode) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
@@ -93,6 +101,7 @@ async function selectMode(mode) {
       throw new Error('The file-source control is unavailable; the UI has no loaded file to select.');
     }
     await page.waitForFunction(expected => document.querySelector('.sc-unified-composer')?.dataset.source === expected, sourceKind);
+    await openSettingsRail();
     const tab = page.locator(`#sc-output-tab-${mode === 'output' ? 'text' : 'image'}`);
     await withVisibleControl(tab, async control => {
       if (await control.getAttribute('aria-selected') !== 'true') await control.click();
@@ -164,6 +173,7 @@ async function fillTextSource(value) {
   const source = page.locator('[data-tx-source]');
   const currentMode = await page.locator('#main').evaluate(node => node.textConversion.snapshot().mode);
   if (currentMode !== 'input') await selectMode('input');
+  await openSettingsRail();
   if (!(await source.isVisible())) {
     const textChoice = page.locator('[data-ui-source="text"]');
     if (await textChoice.isVisible() && await textChoice.getAttribute('aria-pressed') !== 'true') await textChoice.click();
