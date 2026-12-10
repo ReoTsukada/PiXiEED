@@ -87,7 +87,7 @@ try {
     assert.ok((await page.locator('.endline').innerText()).includes('価格・在庫・購入は販売先で'));
     // Decode real-screen previews and navigation icons; reviewed artwork is covered separately with consent-aware fixtures.
     const homeImages = page.locator('.brand img, .portal-action img, #portal-create img');
-    assert.equal(await homeImages.count(), 13);
+    assert.equal(await homeImages.count(), 14);
     for (const image of await homeImages.all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(element => element.decode());

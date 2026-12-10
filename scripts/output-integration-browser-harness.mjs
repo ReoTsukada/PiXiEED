@@ -187,11 +187,14 @@ async function fillTextSource(value) {
   await openSourceRail();
   if (!(await source.isVisible())) {
     const textChoice = page.locator('[data-ui-source="text"]');
-    if (await textChoice.isVisible() && await textChoice.getAttribute('aria-pressed') !== 'true') await textChoice.click();
+    // On a fresh workspace the selected text source is still an activation
+    // action: clicking it opens the editor even when aria-pressed is already true.
+    if (await textChoice.isVisible()) await textChoice.click();
     const edit = page.locator('[data-sc-edit-source]');
     if (await edit.isVisible() && await edit.getAttribute('aria-controls') === 'tx-source'
       && await edit.getAttribute('aria-expanded') !== 'true') await edit.click();
   }
+  await source.waitFor({ state: 'visible' });
   await withVisibleControl(source, control => control.fill(value));
   assert.equal(await source.inputValue(), value, 'visible source editor retains the requested text');
   await page.waitForFunction(() => document.querySelector('#main')?.textConversion?.snapshot().mode === 'input');

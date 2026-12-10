@@ -567,7 +567,7 @@ export function mountUnifiedConversionInput({ main, toolbar, doc = document, win
       const resultAux = composer.querySelector('.sc-result-aux');
       const auxContent = handoffAux.querySelector('.sc-handoff-aux-content');
       if (resultAux && auxContent && resultAux.closest('.sc-handoff-aux') !== handoffAux) auxContent.append(resultAux);
-      const recovery = composer.querySelector('.sc-local-recovery');
+      const recovery = main.querySelector('.sc-local-recovery');
       if (recovery && auxContent && recovery.closest('.sc-handoff-aux') !== handoffAux) {
         auxContent.append(recovery);
         if (recovery.querySelector('details[open]')) handoffAux.open = true;

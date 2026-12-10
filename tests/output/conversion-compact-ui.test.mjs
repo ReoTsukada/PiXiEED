@@ -79,6 +79,8 @@ test('output guidance is progressive, warnings stay inline, and add actions reta
   assert.match(input, /編集後のコマ順は反映しません/);
   assert.match(recovery, /conversionRecoveryStatusLabel\(\{ \.\.\.state, message: stateMessage \}\)/);
   assert.match(recovery, /data-sc-local-recovery-message role="status"/);
+  assert.match(recovery, /\(main\.querySelector\('\.sc-source-rail'\) \|\| main\.querySelector\('\.sc-unified-composer'\)\)\.append\(localRecoveryHost\)/,
+    'local recovery remains available while a fresh empty composer is awaiting its first source');
   assert.match(result, /現在の設定でまだ出力が生成されていません。/);
   assert.match(result, /更新中です。前回の出力があれば、その内容と形式を表示します。/);
   assert.match(result, /素材を追加すると、ここに結果が表示されます。/);
