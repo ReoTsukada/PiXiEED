@@ -29,6 +29,13 @@ body.draw-desktop-active .draw-desktop-shell {
   --desktop-muted: #bac7cc;
   --desktop-accent: #ffd35a;
 }
+/* At short desktop heights, prioritize the canvas and keep the frame strip
+   compact. Its own content remains scrollable instead of being cut off. */
+@media (max-height: 640px) {
+  body.draw-desktop-active .draw-desktop-shell {
+    grid-template-rows: minmax(0, 1fr) 8px minmax(96px, min(var(--draw-desktop-frame, 152px), 28dvh));
+  }
+}
 body.draw-desktop-active .draw-desktop-tools,
 body.draw-desktop-active .draw-desktop-dock,
 body.draw-desktop-active .draw-desktop-stage,

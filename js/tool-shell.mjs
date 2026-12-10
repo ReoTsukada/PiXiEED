@@ -76,7 +76,7 @@ if (forwarded) {
 if ((isAudioRoute || isCameraRoute) && !forwarded.has('mode')) forwarded.append('mode', mode);
 
 if (directCandidate) {
-  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261209-workspace-height-guard-1');
+  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261210-draw-responsive-workspace-1');
   installDirectToolShell({ section, mode, search: forwarded });
 } else {
 
