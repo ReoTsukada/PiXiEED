@@ -595,14 +595,21 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
         const cameraSwitch = previous === 'camera' || next === 'camera';
         const leaving = skipStartupTransition || cameraSwitch ? Promise.resolve() : motion.leave(previous, next);
         try {
-          // The retained project was already restored by Draw startup. It has
-          // no user edits to save before the first camera mode is shown.
-          // Capture and persist edits before changing modes, but avoid the full
-          // project snapshot/conflict check when the retained workspace is clean.
-          if (!skipStartupTransition && draw.workspace?.dirty !== false) await draw.workspace.save();
+          // Save the shared project and prepare a lazily loaded mode together.
+          // Both must finish before the mode is revealed, but neither depends
+          // on the other. This removes their former serial wait without
+          // weakening the save-before-switch guarantee.
+          const prerequisites = [];
+          if (!skipStartupTransition && draw.workspace?.dirty !== false) {
+            prerequisites.push(Promise.resolve().then(() => draw.workspace.save()));
+          }
+          if (next === 'audio') prerequisites.push(ensureAudio(version));
+          if (next === 'camera') prerequisites.push(ensureCamera(version));
+          const results = await Promise.allSettled(prerequisites);
           if (!currentRequest(version)) continue;
-          if (next === 'audio') await ensureAudio(version);
-          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView, { direct:directCameraStartup && startupSwitchPending }); }
+          const failed = results.find(result => result.status === 'rejected');
+          if (failed) throw failed.reason;
+          if (next === 'camera') await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView, { direct:directCameraStartup && startupSwitchPending });
           await leaving;
           if (!currentRequest(version)) continue;
           mode = next; startupSwitchPending = false; show(mode); draw.refreshModeLayout?.(); setModeMenu(false);
