@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 15326)
+Total output lines: 827
+
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountSharedProjectSettings } from './shared-project-settings.mjs?rev=20261118-draw-button-label-1';
 import { mountCameraCanvasSettings } from './camera-canvas-settings.mjs?rev=20261116-normal-release-2';
@@ -329,21 +332,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   function updateProjectCameraStatus() {
     if (appliedCameraTimeline) {
       let position = 'missing';
-      try { position = draw.getTimelineHistoryPosition?.(appliedCameraTimeline) || 'missing'; } catch {}
-      cameraProjectState = position === 'current' || position === 'past' ? 'applied' : position === 'future' ? 'undone' : 'unknown';
-    }
-    const message = (cameraProjectCopy[cameraProjectState] || cameraProjectCopy.unknown)
-      .replace('撮影画像を作品へ反映済みです。', document.querySelector('#pixelStudio')?.dataset.mode === 'captured' ? '撮影画像を作品へ反映済みです。' : '前の撮影画像は作品へ反映済みです。');
-    if (cameraProjectNote.textContent !== message) cameraProjectNote.textContent = message;
-    cameraProjectNote.hidden = cameraProjectState === 'none';
-  }
-  function receiveCameraProjectStatus(event) {
-    if (event?.type === 'captured') { cameraProjectState = 'pending'; appliedCameraTimeline = null; }
-    else if (event?.type === 'idle' && !appliedCameraTimeline) cameraProjectState = 'none';
-    else if (event?.type === 'unknown' && !event.timeline) { cameraProjectState = 'unknown'; appliedCameraTimeline = null; }
-    else if (event?.type === 'apply-failed') {
-      if (cameraProjectState !== 'applied' && cameraProjectState !== 'undone' && cameraProjectState !== 'unknown') cameraProjectState = 'pending';
-    } else if (event?.type === 'applied' && event.timeline) {
+      try { po…326 tokens truncated…=== 'applied' && event.timeline) {
       appliedCameraTimeline = event.timeline; cameraProjectState = 'applied';
     }
     updateProjectCameraStatus();
@@ -575,14 +564,21 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
         const cameraSwitch = previous === 'camera' || next === 'camera';
         const leaving = skipStartupTransition || cameraSwitch ? Promise.resolve() : motion.leave(previous, next);
         try {
-          // The retained project was already restored by Draw startup. It has
-          // no user edits to save before the first camera mode is shown.
-          // Capture and persist edits before changing modes, but avoid the full
-          // project snapshot/conflict check when the retained workspace is clean.
-          if (!skipStartupTransition && draw.workspace?.dirty !== false) await draw.workspace.save();
+          // Save the shared project and prepare a lazily loaded mode together.
+          // Both must finish before the mode is revealed, but neither depends
+          // on the other. This removes their former serial wait without
+          // weakening the save-before-switch guarantee.
+          const prerequisites = [];
+          if (!skipStartupTransition && draw.workspace?.dirty !== false) {
+            prerequisites.push(Promise.resolve().then(() => draw.workspace.save()));
+          }
+          if (next === 'audio') prerequisites.push(ensureAudio(version));
+          if (next === 'camera') prerequisites.push(ensureCamera(version));
+          const results = await Promise.allSettled(prerequisites);
           if (!currentRequest(version)) continue;
-          if (next === 'audio') await ensureAudio(version);
-          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView); }
+          const failed = results.find(result => result.status === 'rejected');
+          if (failed) throw failed.reason;
+          if (next === 'camera') await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView);
           await leaving;
           if (!currentRequest(version)) continue;
           mode = next; startupSwitchPending = false; show(mode); draw.refreshModeLayout?.(); setModeMenu(false);
