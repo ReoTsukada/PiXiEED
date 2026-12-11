@@ -159,7 +159,8 @@ for (const viewport of viewports) {
     await switchMode('camera');
     assert.equal(await page.locator('#cameraPaletteFixed').count(), 1, 'integrated fixed-palette control is mounted');
     assert.equal(await page.locator('#cameraPaletteFixed').isChecked(), false, 'camera defaults to its own look');
-    await loadCameraFixture({ variant: 0 }); // idle intentionally hides the original camera toolbar
+    assert.equal(await page.locator('#toolbar').isVisible(), true, 'camera controls remain available before media is loaded');
+    await loadCameraFixture({ variant: 0 });
     const capturedLooks = [];
     for (const look of ['gb', 'mono', 'gray', 'photo', 'c8', 'c16', 'my-qa-old']) {
       await chooseLook(look);

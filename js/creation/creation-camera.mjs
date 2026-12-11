@@ -101,7 +101,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   `;
   // These Draw controls are mounted lazily after mode ownership is recorded.
   // Scope their visibility to camera so retained Draw/Audio tools stay intact.
-  style.textContent = `${scoped}\n${cameraActionIcons}\nbody.creation-suite[data-creation-mode="camera"] :is(.draw-feature-actions, #main > .draw-size) { display:none !important; }`;
+  style.textContent = `${scoped}\n${cameraActionIcons}\nbody.creation-suite[data-creation-mode="camera"] :is(.draw-feature-actions, #main > .draw-size) { display:none !important; }\nbody.creation-suite[data-creation-mode="camera"] #pixelStudio[data-mode="idle"] :is(.lc-settings-wrap,#toolbar) { display:block !important; visibility:visible !important; }\nbody.creation-suite[data-creation-mode="camera"] #pixelStudio[data-mode="idle"] #toolbar { display:flex !important; }\nbody.creation-suite[data-creation-mode="camera"]:has(#pixelStudio[data-mode="idle"]) .draw-control-dock { height:120px !important; min-height:120px !important; }`;
   style.media = 'all';
   document.head.insertBefore(style, document.querySelector('link[href*="/css/creation-modes.css?rev=20261205-smart-camera-audio-ui-2"]'));
   surface.dataset.modeOwner = 'camera';
@@ -499,12 +499,24 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
       stage.style.setProperty('--selection-camera-' + key, `${value}px`);
     }
   }
+  const setLayout = layout => {
+    const value = layout === 'large' ? 'large' : 'draw';
+    surface.dataset.cameraLayout = value;
+    stage.dataset.cameraLayout = value;
+    fit();
+    return value;
+  };
   function fit() {
     if (!isActive()) return;
-    // Align camera and canvas preview to the current shared canvas geometry.
+    // Draw layout follows the live canvas bounds. Large layout extends into the
+    // existing control dock, using the same editor frame without moving Draw.
     const rect = board.getBoundingClientRect();
+    const dockRect = dock.getBoundingClientRect();
+    const height = stage.dataset.cameraLayout === 'large'
+      ? Math.max(board.clientHeight, dockRect.bottom - rect.top)
+      : board.clientHeight;
     stage.style.left = `${rect.left + board.clientLeft}px`; stage.style.top = `${rect.top + board.clientTop}px`;
-    stage.style.width = `${board.clientWidth}px`; stage.style.height = `${board.clientHeight}px`;
+    stage.style.width = `${board.clientWidth}px`; stage.style.height = `${height}px`;
     updateSelectionCameraView();
   }
   observer = new ResizeObserver(fit); observer.observe(board); observer.observe(dock);
@@ -514,7 +526,10 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   scope.add(() => { enterEpoch++; setInteractive(false); unsubscribeDraw?.(); observer?.disconnect(); controlStateObserver?.disconnect(); resultPreviewObserver?.disconnect(); discardResultPreview(); controlHost.remove(); instance?.dispose(); style?.remove(); });
   return {
     surface, controls, controlHost, shutter, headerControls, extraNodes, workspace: instance.workspace,
-    async enter(from = 'draw', selectionView = null) {
+    setLayout,
+    getLayout: () => stage.dataset.cameraLayout || 'draw',
+    async enter(from = 'draw', selectionView = null, { direct = false } = {}) {
+      setLayout(direct ? 'large' : 'draw');
       entryArtwork?.remove(); entryArtwork = null;
       stage.toggleAttribute('data-selection-camera', Boolean(selectionView));
       selectionCameraView = selectionView;
