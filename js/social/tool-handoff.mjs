@@ -42,7 +42,12 @@ export async function adoptSocialHandoff(kind, { windowRef = globalThis.window, 
   const serialized = readRaw(windowRef, spec);
   if (!serialized) return null;
   const meta = readMetadata(windowRef, spec);
-  const receipt = { key: spec.key, metaKey: spec.metaKey || null, storage: spec.storage, serialized, metadataSerialized: meta.raw };
+  const serializedDigest = await digestHandoff(serialized);
+  const receipt = {
+    key: spec.key, metaKey: spec.metaKey || null, storage: spec.storage,
+    ...(serializedDigest ? { serializedDigest } : { serialized }),
+    metadataSerialized: meta.raw
+  };
 
   if (kind === 'draw' || kind === 'pixel-camera') {
     const { decodePngHandoff } = await import('../creation/draw-handoff.mjs');
@@ -88,18 +93,36 @@ function blobToDataUrl(blob) {
   });
 }
 
-export function consumeSocialHandoff(receipt, windowRef = globalThis.window) {
+async function digestHandoff(value) {
+  const subtle = globalThis.crypto?.subtle, Encoder = globalThis.TextEncoder;
+  if (!subtle || typeof Encoder !== 'function') return null;
+  try {
+    const digest = await subtle.digest('SHA-256', new Encoder().encode(value));
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+
+export async function consumeSocialHandoff(receipt, windowRef = globalThis.window) {
   if (!receipt || typeof receipt !== 'object') return false;
-  const ownKeys = Object.keys(receipt).sort();
-  if (ownKeys.join(',') !== 'key,metaKey,metadataSerialized,serialized,storage') return false;
+  const keys = Object.keys(receipt).sort().join(',');
+  const compact = keys === 'key,metaKey,metadataSerialized,serializedDigest,storage';
+  const legacy = keys === 'key,metaKey,metadataSerialized,serialized,storage';
+  if (!compact && !legacy) return false;
+  if (compact && !/^[a-f0-9]{64}$/.test(String(receipt.serializedDigest || ''))) return false;
   const allowed = Object.values(HANDOFF_KEYS).find((spec) =>
     spec.key === receipt.key && spec.storage === receipt.storage
       && (spec.metaKey || null) === receipt.metaKey);
-  if (!allowed || typeof receipt.serialized !== 'string'
-    || (allowed.metaKey ? !(receipt.metadataSerialized === null || typeof receipt.metadataSerialized === 'string') : receipt.metadataSerialized !== null)) return false;
+  if (!allowed || (allowed.metaKey
+    ? !(receipt.metadataSerialized === null || typeof receipt.metadataSerialized === 'string')
+    : receipt.metadataSerialized !== null)) return false;
   try {
     const storage = windowRef?.[receipt.storage];
-    if (!storage || storage.getItem(receipt.key) !== receipt.serialized) return false;
+    if (!storage) return false;
+    const current = storage.getItem(receipt.key);
+    if (typeof current !== 'string') return false;
+    if (compact) {
+      if (await digestHandoff(current) !== receipt.serializedDigest) return false;
+    } else if (current !== receipt.serialized) return false;
     if (receipt.metaKey && storage.getItem(receipt.metaKey) !== receipt.metadataSerialized) return false;
     storage.removeItem(receipt.key);
     if (receipt.metaKey) storage.removeItem(receipt.metaKey);
