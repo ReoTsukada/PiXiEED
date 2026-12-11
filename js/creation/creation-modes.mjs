@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 15326)
-Total output lines: 827
-
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { mountSharedProjectSettings } from './shared-project-settings.mjs?rev=20261118-draw-button-label-1';
 import { mountCameraCanvasSettings } from './camera-canvas-settings.mjs?rev=20261116-normal-release-2';
@@ -332,7 +329,21 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   function updateProjectCameraStatus() {
     if (appliedCameraTimeline) {
       let position = 'missing';
-      try { po…326 tokens truncated…=== 'applied' && event.timeline) {
+      try { position = draw.getTimelineHistoryPosition?.(appliedCameraTimeline) || 'missing'; } catch {}
+      cameraProjectState = position === 'current' || position === 'past' ? 'applied' : position === 'future' ? 'undone' : 'unknown';
+    }
+    const message = (cameraProjectCopy[cameraProjectState] || cameraProjectCopy.unknown)
+      .replace('撮影画像を作品へ反映済みです。', document.querySelector('#pixelStudio')?.dataset.mode === 'captured' ? '撮影画像を作品へ反映済みです。' : '前の撮影画像は作品へ反映済みです。');
+    if (cameraProjectNote.textContent !== message) cameraProjectNote.textContent = message;
+    cameraProjectNote.hidden = cameraProjectState === 'none';
+  }
+  function receiveCameraProjectStatus(event) {
+    if (event?.type === 'captured') { cameraProjectState = 'pending'; appliedCameraTimeline = null; }
+    else if (event?.type === 'idle' && !appliedCameraTimeline) cameraProjectState = 'none';
+    else if (event?.type === 'unknown' && !event.timeline) { cameraProjectState = 'unknown'; appliedCameraTimeline = null; }
+    else if (event?.type === 'apply-failed') {
+      if (cameraProjectState !== 'applied' && cameraProjectState !== 'undone' && cameraProjectState !== 'unknown') cameraProjectState = 'pending';
+    } else if (event?.type === 'applied' && event.timeline) {
       appliedCameraTimeline = event.timeline; cameraProjectState = 'applied';
     }
     updateProjectCameraStatus();
