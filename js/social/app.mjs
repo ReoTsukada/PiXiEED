@@ -928,7 +928,7 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
     const generation = state.composerGeneration;
     if (state.busy || state.submitted) return;
     try {
-      const { loadSocialOutput } = await import('./tool-handoff.mjs?rev=20261116-normal-release-2');
+      const { loadSocialOutput } = await import('./tool-handoff.mjs?rev=20261211-compact-social-handoff-1');
       const output = await loadSocialOutput(id);
       if (generation !== state.composerGeneration || state.pageHidden) return;
       if (!output || !output.mime.startsWith('audio/')) { tell('この音声出力を端末から読み込めません。元の制作ツールから開き直してください。'); return; }
@@ -1080,7 +1080,7 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
         throw new Error('送信結果を確認できませんでした。下書きと送信番号を保持しています。');
       }
       if (state.receipt) {
-        try { const { consumeSocialHandoff } = await import('./tool-handoff.mjs?rev=20261116-normal-release-2'); state.receiptConsumed = consumeSocialHandoff(state.receipt); }
+        try { const { consumeSocialHandoff } = await import('./tool-handoff.mjs?rev=20261116-normal-release-2'); state.receiptConsumed = await consumeSocialHandoff(state.receipt); }
         catch { /* Receipt remains recoverable if the handoff store cannot be read. */ }
       }
       state.submitted = true; lockComposer(false); freezeComposer();
