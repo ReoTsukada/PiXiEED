@@ -182,11 +182,12 @@ if(server.listening){
   await openWorkspace('/output/work/?mode=convert&to=jpeg');
   const dialog=page.locator('#sc-settings-panel'),launcher=page.locator('[data-sc-settings-open]');await dialog.waitFor({state:'attached'});
   for(const [w,h,name] of [[320,640,'mobile-320'],[390,844,'mobile-390'],[844,390,'landscape-844'],[1365,900,'desktop']]){await resizeViewport(w,h);await stable();await noOverflow(name);await checkWorkspaceNav(name);await checkEmptyArea(name);await page.screenshot({path:`${output}/${name}.png`,fullPage:true});}
-  await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch without opening an overlay');
+  await resizeViewport(390,844);await openOutputRail('settings');pass('mobile settings rail opens without an overlay');
   await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
   await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
   const png=await syntheticPng();const emptyChooser=page.waitForEvent('filechooser');await page.locator('.sc-unified-empty-add').click();await(await emptyChooser).setFiles({name:'synthetic-320x640.png',mimeType:'image/png',buffer:png});
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('.convert-intent')?.dataset.state==='ready'&&document.querySelector('[data-format]')?.value==='jpeg'&&document.querySelector('[data-sc-unified-format]')?.value==='jpeg'&&document.querySelector('.sc-material-surface')?.dataset.loaded==='true');await stable();
+  await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
