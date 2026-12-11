@@ -602,7 +602,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
           if (!skipStartupTransition && draw.workspace?.dirty !== false) await draw.workspace.save();
           if (!currentRequest(version)) continue;
           if (next === 'audio') await ensureAudio(version);
-          if (next === 'camera') { await ensureCamera(version); await camera.enter(directCameraStartup && startupSwitchPending ? 'direct' : previous === 'audio' ? 'audio' : 'draw', requestedSelectionView); }
+          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView, { direct:directCameraStartup && startupSwitchPending }); }
           await leaving;
           if (!currentRequest(version)) continue;
           mode = next; startupSwitchPending = false; show(mode); draw.refreshModeLayout?.(); setModeMenu(false);
