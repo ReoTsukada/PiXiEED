@@ -528,8 +528,8 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     surface, controls, controlHost, shutter, headerControls, extraNodes, workspace: instance.workspace,
     setLayout,
     getLayout: () => stage.dataset.cameraLayout || 'draw',
-    async enter(from = 'draw', selectionView = null) {
-      setLayout(from === 'direct' ? 'large' : 'draw');
+    async enter(from = 'draw', selectionView = null, { direct = false } = {}) {
+      setLayout(direct ? 'large' : 'draw');
       entryArtwork?.remove(); entryArtwork = null;
       stage.toggleAttribute('data-selection-camera', Boolean(selectionView));
       selectionCameraView = selectionView;
