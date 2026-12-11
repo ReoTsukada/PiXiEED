@@ -144,7 +144,9 @@ try {
       [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).map(node => node.textContent.trim())
     ), [], 'No stray markup fragments may be visible outside SNS sections');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    assert.ok(await page.locator('#feed').isVisible());
+    await page.locator('#feedViews [data-action="view"][data-view="feed"]').click();
+    await page.waitForFunction(() => document.body.dataset.exploreView === 'feed');
+    assert.ok(await page.locator('#feed').isVisible(), 'The feed is visible after selecting the feed view');
     pass('Explore at '+width+'px: feed, accessible heading, search action, and view controls');
     if ([390,1440].includes(width)) await page.screenshot({ path: output+'/explore-'+width+'.png', fullPage: true });
   }
