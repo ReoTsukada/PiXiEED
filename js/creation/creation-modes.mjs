@@ -28,9 +28,11 @@ export function assertCreationModeCompatible(next, animation) {
 export async function mountCreationModes({ draw, scope, isActive = () => true, requestedMode: initialRequestedMode = null, deferInitialMode = false }) {
   const body = document.body, main = document.querySelector('#main'), board = main.querySelector('.draw-board'), dock = main.querySelector('.draw-control-dock'), nav = document.querySelector('.app-tabs');
   const startupMode = !deferInitialMode && document.documentElement.dataset.creationStartup === 'camera' ? 'camera' : null;
+  const requestedStartupMode = initialRequestedMode || new URLSearchParams(location.search).get('mode');
+  const directCameraStartup = !deferInitialMode && (startupMode === 'camera' || requestedStartupMode === 'camera');
   let mode = 'draw', requestedMode = 'draw', switching = false, audio = null, camera = null;
   let cameraProjectState = 'none', appliedCameraTimeline = null;
-  let requestVersion = 0, running = null, initializingScope = null, cameraInitialization = null, startupSwitchPending = Boolean(startupMode || (deferInitialMode && ['camera', 'audio'].includes(initialRequestedMode))), focusModeAfterSwitch = null;
+  let requestVersion = 0, running = null, initializingScope = null, cameraInitialization = null, startupSwitchPending = Boolean(startupMode || directCameraStartup || (deferInitialMode && ['camera', 'audio'].includes(initialRequestedMode))), focusModeAfterSwitch = null;
   let audioLoadAttempt = 0;
   body.classList.add('creation-suite'); body.dataset.creationMode = mode;
   for (const node of main.querySelectorAll('#draw-undo,#draw-redo,#draw-tool-summary')) node.classList.add('creation-control-button');
@@ -86,6 +88,23 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
   launcher.replaceWith(menu);
   const modeButtons = [...menu.querySelectorAll('[data-creation-mode]')];
   const errorNode = menu.querySelector('.creation-mode-error');
+  const cameraLayoutButton = document.createElement('button');
+  cameraLayoutButton.type = 'button'; cameraLayoutButton.id = 'camera-layout-toggle';
+  cameraLayoutButton.hidden = true; cameraLayoutButton.setAttribute('aria-label', 'カメラ表示を切り替え');
+  cameraLayoutButton.setAttribute('aria-pressed', 'false');
+  menu.querySelector('.creation-mode-menu__panel').insertBefore(cameraLayoutButton, errorNode);
+  const syncCameraLayoutButton = () => {
+    cameraLayoutButton.hidden = mode !== 'camera';
+    const large = camera?.getLayout?.() === 'large';
+    cameraLayoutButton.textContent = large ? 'Drawと同じ配置' : '画面いっぱいに表示';
+    cameraLayoutButton.title = large ? 'キャンバスをDrawと同じ配置にする' : 'カメラ映像を画面に拡大する';
+    cameraLayoutButton.setAttribute('aria-pressed', String(large));
+  };
+  scope.listen(cameraLayoutButton, 'click', () => {
+    if (!camera) return;
+    camera.setLayout(camera.getLayout() === 'large' ? 'draw' : 'large');
+    syncCameraLayoutButton();
+  });
   // The header scrolls horizontally; keep its popup in the viewport layer.
   const modePanel = menu.querySelector('.creation-mode-menu__panel');
   modePanel.id = 'creation-mode-panel'; modePanel.hidden = true;
@@ -418,6 +437,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     if (summary.querySelector('img').getAttribute('src') !== iconSrc) summary.querySelector('img').setAttribute('src', iconSrc);
     placeSettings(owner);
     updateCameraActionState();
+    syncCameraLayoutButton();
   }
   async function ensureAudio(version) {
     if (audio) return audio;
@@ -498,7 +518,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     let accepted = false;
     const initialize = (async () => {
       try {
-        const { mountCreationCamera } = await import(`./creation-camera.mjs?rev=20261209-camera-instant-switch-1&attempt=${version}&ui=20261205-smart-camera-audio-ui-1`);
+        const { mountCreationCamera } = await import(`./creation-camera.mjs?rev=20261212-camera-layout-1&attempt=${version}&ui=20261212-camera-layout-1`);
         if (!cameraRequestCurrent(version, warm)) throw interrupted();
         const candidate = await mountCreationCamera({ scope:candidateScope, board, dock, nav, draw, onProjectSettings: () => settings.open(), onProjectStatus: receiveCameraProjectStatus, isCurrent: () => isActive() && !candidateScope.disposed && (accepted ? requestedMode === 'camera' : cameraRequestCurrent(version, warm)), getAudio: () => audio, onReturn: switchMode, onNavigate: navigate, isActive: () => isActive() && mode === 'camera' });
         if (!cameraRequestCurrent(version, warm)) { candidateScope.dispose(); throw interrupted(); }
@@ -582,7 +602,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
           if (!skipStartupTransition && draw.workspace?.dirty !== false) await draw.workspace.save();
           if (!currentRequest(version)) continue;
           if (next === 'audio') await ensureAudio(version);
-          if (next === 'camera') { await ensureCamera(version); await camera.enter(previous === 'audio' ? 'audio' : 'draw', requestedSelectionView); }
+          if (next === 'camera') { await ensureCamera(version); await camera.enter(directCameraStartup && startupSwitchPending ? 'direct' : previous === 'audio' ? 'audio' : 'draw', requestedSelectionView); }
           await leaving;
           if (!currentRequest(version)) continue;
           mode = next; startupSwitchPending = false; show(mode); draw.refreshModeLayout?.(); setModeMenu(false);
