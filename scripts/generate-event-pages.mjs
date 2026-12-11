@@ -329,7 +329,7 @@ ${yearSections}
 <p class="event-globe-link"><a href="/globe/">世界地図でイベントの地域を見る</a></p>
 </main><footer><a href="/">PiXiEEDホーム</a> · <a href="/privacy/">プライバシー</a></footer>
 <script type="module" src="/js/event-page-analytics.mjs?rev=20261017-analytics-integrity-1"></script>
-<script type="module" src="/js/event-history.mjs?rev=20261021-event-compact-1"></script>
+<script type="module" src="/js/event-history.mjs?rev=20261016-tool-shell-1"></script>
 <script type="module" src="/js/site-header.mjs?rev=20261128-explore-shop-1"></script>
 </body>
 </html>

@@ -78,9 +78,26 @@ async function withVisibleControl(locator, operation) {
     }
   }
 }
+async function openSettingsRail() {
+  const settingsRail = page.locator('[data-output-rail="settings"]');
+  if (await settingsRail.count() && await settingsRail.getAttribute('aria-pressed') !== 'true'
+    && await settingsRail.isVisible()) {
+    await settingsRail.click();
+    await page.waitForFunction(() => document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed') === 'true');
+  }
+}
+async function openSourceRail() {
+  const sourceRail = page.locator('[data-output-rail="source"]');
+  if (await sourceRail.count() && await sourceRail.getAttribute('aria-pressed') !== 'true'
+    && await sourceRail.isVisible()) {
+    await sourceRail.click();
+    await page.waitForFunction(() => document.querySelector('[data-output-rail="source"]')?.getAttribute('aria-pressed') === 'true');
+  }
+}
 async function selectMode(mode) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
+    await openSourceRail();
     const sourceKind = mode === 'input' ? 'text' : 'file';
     const sourceChoice = page.locator(`[data-ui-source="${sourceKind}"]`);
     if (await sourceChoice.isVisible()) {
@@ -93,11 +110,13 @@ async function selectMode(mode) {
       throw new Error('The file-source control is unavailable; the UI has no loaded file to select.');
     }
     await page.waitForFunction(expected => document.querySelector('.sc-unified-composer')?.dataset.source === expected, sourceKind);
+    await openSettingsRail();
     const tab = page.locator(`#sc-output-tab-${mode === 'output' ? 'text' : 'image'}`);
     await withVisibleControl(tab, async control => {
       if (await control.getAttribute('aria-selected') !== 'true') await control.click();
     });
     await page.waitForFunction(expected => document.querySelector('#main')?.textConversion?.snapshot().mode === expected, mode);
+    if (mode === 'input') await openSourceRail();
     return;
   }
   const button = page.locator(`.text-mode-nav [data-text-mode="${mode}"]`);
@@ -108,6 +127,7 @@ async function selectMode(mode) {
 async function selectWorkspace(selector, value) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
+    await openSettingsRail();
     if (selector === '[data-sc-source]' || selector === '[data-sc-target]') {
       throw new Error(`Unified source/target routes use visible controls, not hidden native selects: ${selector}`);
     }
@@ -164,13 +184,17 @@ async function fillTextSource(value) {
   const source = page.locator('[data-tx-source]');
   const currentMode = await page.locator('#main').evaluate(node => node.textConversion.snapshot().mode);
   if (currentMode !== 'input') await selectMode('input');
+  await openSourceRail();
   if (!(await source.isVisible())) {
     const textChoice = page.locator('[data-ui-source="text"]');
-    if (await textChoice.isVisible() && await textChoice.getAttribute('aria-pressed') !== 'true') await textChoice.click();
+    // On a fresh workspace the selected text source is still an activation
+    // action: clicking it opens the editor even when aria-pressed is already true.
+    if (await textChoice.isVisible()) await textChoice.click();
     const edit = page.locator('[data-sc-edit-source]');
     if (await edit.isVisible() && await edit.getAttribute('aria-controls') === 'tx-source'
       && await edit.getAttribute('aria-expanded') !== 'true') await edit.click();
   }
+  await source.waitFor({ state: 'visible' });
   await withVisibleControl(source, control => control.fill(value));
   assert.equal(await source.inputValue(), value, 'visible source editor retains the requested text');
   await page.waitForFunction(() => document.querySelector('#main')?.textConversion?.snapshot().mode === 'input');
@@ -250,8 +274,8 @@ try {
   const jpeg = await exportFromVisibleAction();
   assert.equal(jpeg.bytes.subarray(0, 2).toString('hex'), 'ffd8');
   pass('Text-generated PNG enters the existing media converter and saves a real JPEG');
-  await selectMode('output');
   await page.locator('[data-tx-file]').setInputFiles({ name: 'pixels.png', mimeType: 'image/png', buffer: png.bytes });
+  await selectMode('output');
   for (const style of ['ascii', 'block', 'braille', 'emoji', 'custom']) {
     await selectWorkspace('[data-sc-format]',style);
     await run();

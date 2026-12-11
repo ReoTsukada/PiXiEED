@@ -9,6 +9,7 @@ const catalog = JSON.parse(await readFile(new URL('../../data/pixel-art-events.j
 const events = eligibleEvents(catalog);
 const idSet = new Set(events.map((event) => event.id));
 const allIds = new Set(catalog.events.map((event) => event.id));
+const cacheRevisions = JSON.parse(await readFile(new URL('../../tests/runtime-cache-revisions.json', import.meta.url), 'utf8'));
 
 test('indexable events have a checked source and unique, substantive dated edition', () => {
   assert.equal(allIds.size, catalog.events.length, 'each catalog record has a unique source ID');
@@ -219,7 +220,7 @@ test('event history stays fully available without JavaScript and is grouped with
   assert.match(hub, /value="in-person">現地開催（明記）/);
   assert.match(hub, /href="#event-year-2026"/);
   assert.match(hub, /id="event-year-2026" data-event-year-section="2026"/);
-  assert.match(hub, /src="\/js\/event-history\.mjs\?rev=20261021-event-compact-1"/);
+  assert.ok(hub.includes(`src="/js/event-history.mjs?rev=${cacheRevisions['js/event-history.mjs']}"`));
   assert.doesNotMatch(hub, /<meta name="robots"/);
   const locationWithCountry = catalog.events.find((event) => event.country);
   assert.ok(hub.includes(`data-region="${locationWithCountry.country}"`));

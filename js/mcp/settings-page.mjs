@@ -8,7 +8,7 @@ import { getPixelArtGuide } from "./pixel-art-guide.mjs";
 import { EXPRESSION_FIELDS, normalizeExpression } from "./pixel-art-expression.mjs";
 import { selectPixelArtTechniques } from "./pixel-art-techniques.mjs";
 import { reviewPixelArt } from "./pixel-art-review.mjs";
-import { pixelArtToRgba } from "./pixel-art-contract.mjs";
+import { pixelArtToRgba } from "./pixel-art-contract.mjs?rev=20261114-mcp-1";
 
 const STORAGE_KEY = "pixieed:ai-production-settings:v1";
 const MAX_JSON_BYTES = 32 * 1024;

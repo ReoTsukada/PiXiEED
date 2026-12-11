@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const checkOnly = process.argv.includes('--check');
+const cacheRevisions = JSON.parse(await readFile(join(root, 'tests/runtime-cache-revisions.json'), 'utf8'));
 const generatedTemplates = new Set([
   'scripts/generate-books-catalog.mjs',
   'scripts/generate-event-pages.mjs',
@@ -377,6 +378,16 @@ function normalize(source, file) {
     const next = /[?&]rev=/.test(query)
       ? query.replace(/([?&])rev=[^&]*/, `$1rev=${audioDesktopWorkspaceRevision}`)
       : query + (query ? '&' : '?') + `rev=${audioDesktopWorkspaceRevision}`;
+    return `${quote}${path}${next}${quote}`;
+  });
+  // Final canonical pass reads the repository manifest so older historical
+  // release groups above cannot overwrite a newer module revision.
+  changed = changed.replace(/([\"'`])([^\"'`\s<>]+\.(?:mjs|js|css))(\?[^\"'`\s<>]*)?\1/g, (whole, quote, path, query = '') => {
+    if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
+    const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
+    const revision = cacheRevisions[target];
+    if (!revision || /[?&]attempt=/.test(query)) return whole;
+    const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, `$1rev=${revision}`) : query + (query ? '&' : '?') + `rev=${revision}`;
     return `${quote}${path}${next}${quote}`;
   });
   return changed;

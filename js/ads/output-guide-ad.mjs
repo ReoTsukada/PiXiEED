@@ -182,6 +182,6 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined'
   void import('../../data/output-guide-ad-config.mjs?rev=20261027-guide-loader-1')
     .then(({ outputGuideAdConfig }) => mountOutputGuideAd({ config: outputGuideAdConfig }))
     .catch(() => {});
-  void import('../site-analytics.mjs?rev=20261007-safe-analytics-1')
+  void import('../site-analytics.mjs?rev=20261017-analytics-integrity-1')
     .then(module => { track = module.trackSiteEvent; }).catch(() => {});
 }

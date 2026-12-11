@@ -1,4 +1,4 @@
-import { normalizePixelArt, pixelArtToRgba, PIXEL_ART_INPUT_SCHEMA } from './pixel-art-contract.mjs';
+import { normalizePixelArt, pixelArtToRgba, PIXEL_ART_INPUT_SCHEMA } from './pixel-art-contract.mjs?rev=20261114-mcp-1';
 import { getPixelArtGuide, PIXEL_ART_GUIDE_INPUT_SCHEMA } from './pixel-art-guide.mjs';
 
 export const REVIEW_VERSION = '1.0.0';

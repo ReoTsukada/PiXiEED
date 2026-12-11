@@ -72,7 +72,9 @@ test('output readiness is granted by successful full startup, including restored
   assert.doesNotMatch(entry, /if \(!freshConverterEntry\)/);
   assert.match(entry, /await outputPageReady/);
   assert.match(entry, /await mountSharedOutput/);
-  assert.match(entry, /if \(result\?\.status === 'ready'\) \{[\s\S]*?notifyToolEntryReady\(outputEntry && recoveryReady, \{ output: true \}\);/);
+  assert.match(entry, /const hasTransferredOutput = query\.has\('id'\) \|\| query\.has\('file'\);/);
+  assert.match(entry, /const hasRecoveryHistory = \[[^\]]*pixieedConversionRecovery[^\]]*\][\s\S]*?\.some/);
+  assert.match(entry, /notifyToolEntryReady\(outputEntry && recoveryReady && !hasTransferredOutput && !hasRecoveryHistory, \{ output: true \}\);/);
   assert.equal((entry.match(/notifyToolEntryReady\(outputEntry/g) || []).length, 1, 'startup signals once, never per save');
   assert.ok(entry.lastIndexOf('notifyToolEntryReady(outputEntry') > entry.indexOf('result = await runConversionStartup'));
   assert.match(entry, /mountConversionDisplayAd\(\{ entryHistoryState \}\)/);
@@ -81,6 +83,7 @@ test('output readiness is granted by successful full startup, including restored
 
 test('privacy disclosure describes a general tool-start entry without implying a new user step', async () => {
   const html = await source('privacy/index.html');
-  assert.match(html, /ツールの利用開始前の入口では、GoogleのOfferwallを表示する場合があります/);
+  assert.match(html, /GoogleのOfferwallは、Drawの開始前画面または出力画面で表示する場合があります/);
+  assert.match(html, /Drawの開始時と出力時の表示は12時間に1回を上限とします/);
   assert.doesNotMatch(html, /描画・カメラ・音楽ツールの紹介ページでは、制作を始める前に/);
 });

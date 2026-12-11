@@ -5,7 +5,7 @@ import { createConversionRecoveryStore, createIndexedDbConversionRecoveryAdapter
 import { createConversionRecoveryController, conversionRecoveryIdentity } from './conversion-recovery-controller.mjs?rev=20261128-output-post-draft-1';
 import { createConversionRecoveryWorkspace } from './conversion-recovery-workspace.mjs?rev=20261111-output-offerwall-1';
 import { activateRetainedConversionInput } from './conversion-input-receipts.mjs?rev=20261105-video-size-1';
-import { mountUnifiedConversionInput, writeUnifiedProperty, conversionRecoveryStatusLabel, associateCommittedMaterialFiles } from './conversion-unified-input.mjs?rev=20261128-output-compact-rails-1';
+import { mountUnifiedConversionInput, writeUnifiedProperty, conversionRecoveryStatusLabel, associateCommittedMaterialFiles } from './conversion-unified-input.mjs?rev=20261210-recovery-accessibility-1';
 import { createUnifiedImportController, importUnifiedMediaFiles } from './conversion-unified-import.mjs?rev=20261105-video-size-1';
 import { createConversionSaveIntent } from './conversion-save-controller.mjs?rev=20261104-controllers-2';
 import { downloadConversionResult } from './conversion-save-bridge.mjs?rev=20261104-controllers-2';
@@ -15,7 +15,7 @@ import { createNativeFormatBridge } from './conversion-format-bridge.mjs?rev=202
 import { mountConversionRouteChoices } from './conversion-route-choice.mjs?rev=20261101-route-choice-1';
 import { conversionSaveMessage, batchSaveActionLabel } from './conversion-clarity.mjs?rev=20261101-direct-material-1';
 import { mountConversionWorkspace } from './conversion-workspace.mjs?rev=20261209-output-null-guard-1';
-import { saveActionLabel, materialChangeInvalidatesSave, createDeferredFocusGuard } from './conversion-stage.mjs?rev=20261105-video-size-1';
+import { saveActionLabel, materialChangeInvalidatesSave, createDeferredFocusGuard } from './conversion-stage.mjs?rev=20261209-output-null-guard-1';
 import { mountPublicNavigation } from '../public-navigation.mjs?rev=20261128-explore-shop-1';
 
 /** Use the same navigation DOM as other pages, once, retaining existing nodes. */
@@ -604,7 +604,9 @@ export function mountSmartConversion(doc = document, win = window) {
   if (unified && main.textConversion) {
     localRecoveryHost = doc.createElement('section'); localRecoveryHost.className = 'sc-local-recovery';
     localRecoveryHost.innerHTML = '<details><summary><span data-sc-local-recovery-status role="status">保存内容を確認中</span></summary><p data-sc-local-recovery-message role="status" aria-live="polite"></p><p>このブラウザーの端末内だけに保存します。共有端末ではデータが残ります。保存停止や取消でも前回保存版は消しません。合計256MBまで。ブラウザーのデータ消去では失われます。</p><button type="button" data-recovery-save>端末内に保存</button><button type="button" data-recovery-cancel>保存を停止</button><button type="button" data-recovery-fork hidden>今の内容を別の復元版として保存</button><button type="button" data-recovery-previous hidden>今の内容を保存して前の復元版を開く</button></details>';
-    main.querySelector('.sc-unified-composer').append(localRecoveryHost);
+    // Recovery must remain reachable even while the fresh-workspace composer is
+    // intentionally hidden behind the initial source picker.
+    (main.querySelector('.sc-source-rail') || main.querySelector('.sc-unified-composer')).append(localRecoveryHost);
     const updateRecovery = state => {
       localRecoveryHost.dataset.phase = state.phase;
       localRecoveryHost.dataset.dirty = String(state.dirty);

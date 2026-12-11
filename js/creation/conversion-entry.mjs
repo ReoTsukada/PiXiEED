@@ -40,7 +40,7 @@ try {
     },
     loadText: () => import('./text-tools.mjs?rev=20261117-normal-apply-1'),
     loadIntent: () => import('./conversion-intent.mjs?rev=20261028-discovery-1'),
-    loadUI: () => import('./conversion-smart-ui.mjs?rev=20261209-output-null-guard-1'),
+    loadUI: () => import('./conversion-smart-ui.mjs?rev=20261210-recovery-accessibility-1'),
     onWarning(error) { console.warn('Optional conversion module unavailable; media conversion remains available.', error); },
   });
 } catch (error) { view.fail(error); }
@@ -49,8 +49,11 @@ try {
 if (result?.status === 'ready') {
   // Do not let the provider load until the converter startup view has succeeded.
   const recoveryReady = await Promise.resolve(result.entryRecoveryReady ?? true).catch(() => false);
-  notifyToolEntryReady(outputEntry && recoveryReady, { output: true });
-  if (recoveryReady) void import('../ads/conversion-display-ad.mjs?rev=20261205-display-ad-boundary-1')
+  const hasTransferredOutput = query.has('id') || query.has('file');
+  const hasRecoveryHistory = ['pixieedConversionRecovery', 'pixieedConversionRecoveryPrevious', 'pixieedConversionRecoveryPaused']
+    .some(key => Object.prototype.hasOwnProperty.call(entryHistoryState || {}, key));
+  notifyToolEntryReady(outputEntry && recoveryReady && !hasTransferredOutput && !hasRecoveryHistory, { output: true });
+  if (recoveryReady) void import('../ads/conversion-display-ad.mjs?rev=20261118-draw-display-ad-1')
     .then(({ mountConversionDisplayAd }) => mountConversionDisplayAd({ entryHistoryState }))
     .catch(() => { /* Conversion and download remain available without advertising. */ });
 } else notifyToolEntryReady(false);

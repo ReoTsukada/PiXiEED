@@ -38,7 +38,15 @@ try{
     const main=document.querySelector('#main'),recovery=main?.querySelector('.sc-local-recovery');
     return document.body.dataset.conversionStartup==='ready'&&main?.dataset.unifiedInput==='true'&&recovery?.getAttribute('aria-busy')==='false'&&['idle','saved'].includes(recovery.dataset.phase);
   });};
+  const openSettingsRail=async()=>{
+    const settingsRail=page.locator('[data-output-rail="settings"]');
+    if(await settingsRail.count()&&await settingsRail.getAttribute('aria-pressed')!=='true'&&await settingsRail.isVisible()){
+      await settingsRail.click();
+      await page.waitForFunction(()=>document.querySelector('[data-output-rail="settings"]')?.getAttribute('aria-pressed')==='true');
+    }
+  };
   const selectOutputFormat=async value=>{
+    await openSettingsRail();
     const handoffSettings=page.locator('.sc-handoff-settings');
     if(await handoffSettings.count()&&!(await handoffSettings.evaluate(node=>node.open)))await handoffSettings.locator(':scope > summary').click();
     const select=page.locator('[data-sc-unified-format]');await select.waitFor({state:'visible'});await select.selectOption(value);
@@ -48,6 +56,7 @@ try{
   const bytes=async download=>{assert.equal(await download.failure(),null);return readFile(await download.path());};
   const hash=value=>createHash('sha256').update(value).digest('hex');
   const art=async style=>{
+    await openSettingsRail();
     await page.locator('[data-sc-unified-format]').selectOption('text-art');
     await page.locator('[data-sc-unified-art-style]').waitFor({state:'visible'});
     await page.locator('[data-sc-unified-art-style]').selectOption(style);await ready();

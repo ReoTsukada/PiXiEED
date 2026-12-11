@@ -1,4 +1,4 @@
-import { normalizePixelArt, pixelArtToRgba } from './pixel-art-contract.mjs';
+import { normalizePixelArt, pixelArtToRgba } from './pixel-art-contract.mjs?rev=20261114-mcp-1';
 
 const BACKGROUNDS = Object.freeze(['#F7F2E6', '#899790', '#24263D']);
 const MAX_REVIEW_EDGE = 192;

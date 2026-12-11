@@ -159,6 +159,31 @@ if(server.listening){
     for(const link of shape.links){assert.equal(link.height,44,label);assert.equal(link.radius,'10px',label);assert.equal(link.direction,'column',label);assert.equal(link.icon,24,label);}
     if(shape.gap!==null) assert.ok(shape.gap>=7,`${label}: save/nav overlap ${JSON.stringify(shape)}`);
   };
+  const checkWorkspaceNav = async label => {
+    const shape=await page.evaluate(()=>{
+      const nav=document.querySelector('.public-destination-nav');
+      return {links:[...nav.querySelectorAll('[data-public-nav]')].map(node=>node.dataset.publicNav),save:nav.querySelector('#output-nav-export')?.getBoundingClientRect().height,back:nav.querySelector('.sc-back')?.getBoundingClientRect().height};
+    });
+    assert.deepEqual(shape.links,['home','shop','me'],`${label}: workspace retains only destination links`);
+    assert.ok(shape.save>=44,`${label}: save action remains touch sized ${JSON.stringify(shape)}`);
+    assert.ok(shape.back>=44,`${label}: return action remains touch sized ${JSON.stringify(shape)}`);
+  };
+  const openOutputRail=async name=>{
+    const rail=page.locator(`[data-output-rail="${name}"]`);
+    assert.ok(await rail.count(),`${name} output rail exists`);
+    if(await rail.isVisible()&&await rail.getAttribute('aria-pressed')!=='true')await rail.click();
+    try {
+      await page.waitForFunction(expected=>document.querySelector(`[data-output-rail="${expected}"]`)?.getAttribute('aria-pressed')==='true',name,{timeout:5000});
+    } catch (error) {
+      const state = await page.locator('.sc-rail-switcher').evaluate(node => ({
+        html: node.outerHTML, display: getComputedStyle(node).display, rect: node.getBoundingClientRect().toJSON(),
+        rails: [...node.querySelectorAll('[data-output-rail]')].map(button => ({ name: button.dataset.outputRail, pressed: button.getAttribute('aria-pressed'), display: getComputedStyle(button).display, rect: button.getBoundingClientRect().toJSON() })),
+        main: { outputRails: document.querySelector('#main')?.dataset.outputRails, awaitingSource: document.querySelector('[data-output-rails]')?.dataset.awaitingSource }
+      }));
+      console.error(`OUTPUT_RAIL_STATE ${name} ${JSON.stringify(state)}`);
+      throw error;
+    }
+  };
   await page.goto(base+'/output/',{waitUntil:'domcontentloaded'});await page.locator('.public-destination-nav').waitFor({state:'visible'});await checkCommonNav('guide common navigation');
   await page.locator('[data-public-nav="home"]').focus();await page.keyboard.press('Tab');
   assert.equal(await page.locator('[data-public-nav="explore"]').evaluate(node=>node===document.activeElement),true);
@@ -166,14 +191,15 @@ if(server.listening){
   pass('guide uses the shared 56/44px navigation, icon placement and keyboard focus');
   await openWorkspace('/output/work/?mode=convert&to=jpeg');
   const dialog=page.locator('#sc-settings-panel'),launcher=page.locator('[data-sc-settings-open]');await dialog.waitFor({state:'attached'});
-  for(const [w,h,name] of [[320,640,'mobile-320'],[390,844,'mobile-390'],[1365,900,'desktop']]){await resizeViewport(w,h);await stable();await noOverflow(name);await checkCommonNav(name);await checkEmptyArea(name);await page.screenshot({path:`${output}/${name}.png`,fullPage:true});}
-  await resizeViewport(390,844);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true);assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'phone settings is modal');await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await dialog.evaluate(e=>e.open),false);assert.equal(await launcher.evaluate(e=>e===document.activeElement),true);pass('mobile settings closes and restores focus');
-  await launcher.click();await page.keyboard.press('Escape');await closed();assert.equal(await dialog.evaluate(e=>e.open),false);assert.equal(await launcher.evaluate(e=>e===document.activeElement),true);pass('Escape closes settings and restores focus');
-  await launcher.click();await page.goBack();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true);pass('browser Back closes settings and restores focus');
+  for(const [w,h,name] of [[320,640,'mobile-320'],[390,844,'mobile-390'],[844,390,'landscape-844'],[1365,900,'desktop']]){await resizeViewport(w,h);await stable();await noOverflow(name);await checkWorkspaceNav(name);await checkEmptyArea(name);await page.screenshot({path:`${output}/${name}.png`,fullPage:true});}
+  await resizeViewport(390,844);
+  const png=await syntheticPng();const emptyChooser=page.waitForEvent('filechooser');await page.locator('.sc-unified-empty-add').click();await(await emptyChooser).setFiles({name:'synthetic-320x640.png',mimeType:'image/png',buffer:png});
+  await page.waitForFunction(()=>document.querySelector('.convert-intent')?.dataset.state==='ready'&&document.querySelector('[data-format]')?.value==='jpeg'&&document.querySelector('[data-sc-unified-format]')?.value==='jpeg'&&document.querySelector('.sc-material-surface')?.dataset.loaded==='true');await stable();
+  await resizeViewport(390,844);await openOutputRail('settings');
+  await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});
+  await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
   await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
   await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
-  const png=await syntheticPng();const emptyChooser=page.waitForEvent('filechooser');await page.locator('.sc-unified-empty-add').click();await(await emptyChooser).setFiles({name:'synthetic-320x640.png',mimeType:'image/png',buffer:png});
-  await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('.convert-intent')?.dataset.state==='ready'&&document.querySelector('[data-format]')?.value==='jpeg'&&document.querySelector('[data-sc-unified-format]')?.value==='jpeg'&&document.querySelector('.sc-material-surface')?.dataset.loaded==='true');await stable();
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
@@ -249,11 +275,9 @@ if(server.listening){
   assert.equal(await page.locator('[data-tx-source]').inputValue(),'Synthetic route retention');
   pass('unified source buttons retain the text draft, media inputs, pending dimensions and format');
 
-  for(const [w,h] of [[320,640],[390,844],[1365,900]]) { await resizeViewport(w,h);await stable();await noOverflow(`loaded ${w}x${h}`);await checkCommonNav(`loaded ${w}x${h}`);await page.screenshot({path:`${output}/preview-${w}x${h}.png`,fullPage:false}); }
-  await resizeViewport(390,844);await launcher.click();assert.equal(await dialog.evaluate(node=>node.matches(':modal')),true,'mobile settings uses the native modal');await withVisibleControl('[data-width]',async control=>assert.equal(await control.inputValue(),'20','pending width remains in disclosed native settings'));await page.keyboard.press('Escape');await closed();
-  await launcher.click();
-  const [panelSave]=await Promise.all([page.waitForEvent('download'),page.locator('[data-sc-panel-save]').click()]);assert.equal(await panelSave.failure(),null);assert.equal(await dialog.evaluate(e=>e.open),true,'mobile save keeps settings panel open');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'mobile save keeps the modal open');pass('mobile settings panel saves while remaining open');await page.keyboard.press('Escape');await closed();
-  await resizeViewport(844,390);await stable();await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true);assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true);await page.keyboard.press('Escape');await closed();
+  for(const [w,h] of [[320,640],[390,844],[844,390],[1365,900]]) { await resizeViewport(w,h);await stable();await noOverflow(`loaded ${w}x${h}`);await checkWorkspaceNav(`loaded ${w}x${h}`);await page.screenshot({path:`${output}/preview-${w}x${h}.png`,fullPage:false}); }
+  await resizeViewport(390,844);await openOutputRail('settings');await withVisibleControl('[data-width]',async control=>assert.equal(await control.inputValue(),'20','pending width remains available in the settings rail'));await openOutputRail('source');
+  await resizeViewport(844,390);await stable();await openOutputRail('settings');await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});await openOutputRail('source');pass('short landscape keeps settings and source controls reachable in their rails');
   await resizeViewport(1365,900);await stable();
   await noOverflow('loaded preview');await page.screenshot({path:output+'/preview.png',fullPage:true});
   const touchContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,acceptDownloads:true});

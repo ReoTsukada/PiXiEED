@@ -1,5 +1,5 @@
 import { ANIMATION_MAX_DIMENSION } from '../creation/animation-core.mjs?rev=20261116-normal-release-2';
-import { planCameraPlacementMemory } from '../creation/camera-placement-preview.mjs?rev=20261116-normal-release-2';
+import { planCameraPlacementMemory } from '../creation/camera-placement-preview.mjs?rev=20261210-camera-placement-overlay-16px-1';
 import { createFrameLoop } from '../pixel-studio/frame-loop.mjs';
 import { createToolStartTracker, trackSiteEvent } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';
 import { encodeCameraPng, pngExportGeometry } from '../pixel-studio/png-export.mjs?rev=20261024-free-tools-1';
