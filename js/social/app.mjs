@@ -946,7 +946,7 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
     const token = ++state.handoffToken;
     const generation = state.composerGeneration;
     try {
-      const { adoptSocialHandoff } = await import('./tool-handoff.mjs?rev=20261116-normal-release-2');
+      const { adoptSocialHandoff } = await import('./tool-handoff.mjs?rev=20261211-compact-social-handoff-1');
       const handoff = await adoptSocialHandoff(kind);
       if (token !== state.handoffToken || generation !== state.composerGeneration || state.pageHidden || !composer.open || !handoff) { if (token === state.handoffToken && composer.open) tell('ツールの引き継ぎデータが見つかりません。元のツールからもう一度戻ってください。'); return; }
       const { inspectPixelImage } = await import('../globe/post-image.mjs');
@@ -1080,7 +1080,7 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
         throw new Error('送信結果を確認できませんでした。下書きと送信番号を保持しています。');
       }
       if (state.receipt) {
-        try { const { consumeSocialHandoff } = await import('./tool-handoff.mjs?rev=20261116-normal-release-2'); state.receiptConsumed = await consumeSocialHandoff(state.receipt); }
+        try { const { consumeSocialHandoff } = await import('./tool-handoff.mjs?rev=20261211-compact-social-handoff-1'); state.receiptConsumed = await consumeSocialHandoff(state.receipt); }
         catch { /* Receipt remains recoverable if the handoff store cannot be read. */ }
       }
       state.submitted = true; lockComposer(false); freezeComposer();
