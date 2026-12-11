@@ -195,6 +195,7 @@ if(server.listening){
   await resizeViewport(390,844);
   const png=await syntheticPng();const emptyChooser=page.waitForEvent('filechooser');await page.locator('.sc-unified-empty-add').click();await(await emptyChooser).setFiles({name:'synthetic-320x640.png',mimeType:'image/png',buffer:png});
   await page.waitForFunction(()=>document.querySelector('.convert-intent')?.dataset.state==='ready'&&document.querySelector('[data-format]')?.value==='jpeg'&&document.querySelector('[data-sc-unified-format]')?.value==='jpeg'&&document.querySelector('.sc-material-surface')?.dataset.loaded==='true');await stable();
+  await resizeViewport(390,844);await openOutputRail('settings');
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});
   await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
   await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
