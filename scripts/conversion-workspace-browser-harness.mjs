@@ -187,7 +187,7 @@ if(server.listening){
   await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
   const png=await syntheticPng();const emptyChooser=page.waitForEvent('filechooser');await page.locator('.sc-unified-empty-add').click();await(await emptyChooser).setFiles({name:'synthetic-320x640.png',mimeType:'image/png',buffer:png});
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('.convert-intent')?.dataset.state==='ready'&&document.querySelector('[data-format]')?.value==='jpeg'&&document.querySelector('[data-sc-unified-format]')?.value==='jpeg'&&document.querySelector('.sc-material-surface')?.dataset.loaded==='true');await stable();
-  await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
+  await resizeViewport(390,844);await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
