@@ -108,7 +108,7 @@ export async function consumeSocialHandoff(receipt, windowRef = globalThis.windo
   const compact = keys === 'key,metaKey,metadataSerialized,serializedDigest,storage';
   const legacy = keys === 'key,metaKey,metadataSerialized,serialized,storage';
   if (!compact && !legacy) return false;
-  if (compact && !/^[a-f\\d]{64}$/.test(String(receipt.serializedDigest || ''))) return false;
+  if (compact && !/^[a-f0-9]{64}$/.test(String(receipt.serializedDigest || ''))) return false;
   const allowed = Object.values(HANDOFF_KEYS).find((spec) =>
     spec.key === receipt.key && spec.storage === receipt.storage
       && (spec.metaKey || null) === receipt.metaKey);
