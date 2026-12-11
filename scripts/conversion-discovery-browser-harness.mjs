@@ -132,7 +132,10 @@ try {
     assert.equal(await page.locator('#feedViews [data-action="filter"]').count(), 1);
     assert.equal(await page.locator('#feedViews [data-action="mine"]').count(), 0);
     assert.equal(await page.locator('#socialSearch').count(), 1);
-    assert.equal(await page.locator('#pageTitle').isVisible(), false, 'The heading stays available to assistive technology without duplicating visible copy');
+    assert.ok(await page.locator('#pageTitle').evaluate(node => node.classList.contains('sr-only')
+      && getComputedStyle(node).position === 'absolute'
+      && getComputedStyle(node).clipPath === 'inset(50%)'),
+    'The heading stays available to assistive technology without duplicating visible copy');
     assert.ok(await page.locator('.explore-search-toggle').isVisible(), 'The search action stays visible on narrow and wide layouts');
     assert.equal(await page.locator('#exploreSearchPanel').isVisible(), false, 'Search controls remain collapsed until requested');
     assert.equal(await page.locator('#composerDialog').count(), 1);
