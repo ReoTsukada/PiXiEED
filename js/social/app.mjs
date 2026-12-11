@@ -1187,6 +1187,11 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
     const actions = node('p', {});
     if (post.mapHref) actions.append(node('a', { href: post.mapHref }, '地図で作品を見る'));
     if (post.kind === 'puzzle') actions.append(documentRef.createTextNode(' · '), node('a', { href: post.href }, 'パズルで遊ぶ'));
+    if ((post.source === 'map' && post.kind !== 'puzzle' || post.source === 'showcase') && post.visibility !== 'private') {
+      const share = node('button', { type: 'button', class: 'detail-action' }, 'この作品を共有');
+      share.addEventListener('click', () => { void sharePublicWork(post); });
+      actions.append(documentRef.createTextNode(actions.childNodes.length ? ' · ' : ''), share);
+    }
     if (post.source === 'sns' && post.owned === true) actions.append(node('span', { class: 'owner-label' }, '自分の投稿'));
     work.push(actions);
     if (post.source === 'sns' && post.owned === true) {
@@ -1210,6 +1215,25 @@ function initSocialFeed({ api = createSocialApi(), drafts = createFeedDraftStore
     const disclosure = node('details'); disclosure.append(node('summary', {}, 'この投稿を通報'), node('label', { class: 'composer-label' }, '理由'), reason, node('label', { class: 'composer-label' }, '補足'), node('textarea', { name: 'details', 'aria-label': '通報の補足', maxlength: '500', rows: '2', placeholder: '任意・500文字まで' }), node('button', { type: 'submit', class: 'detail-action' }, '通報を送信'), node('p', { class: 'report-status', 'data-report-status': 'true', role: 'status', 'aria-live': 'polite' }));
     report.append(disclosure); report.dataset.reportTarget = post.id; if (post.source !== 'pixfind') info.push(report);
     detailBody.replaceChildren(workPane, infoPane); applyDetailPane();
+  }
+  async function sharePublicWork(post) {
+    const source = post?.source === 'map' ? 'map' : post?.source === 'showcase' ? 'showcase' : '';
+    if (!source || !/^[0-9a-f-]{36}$/i.test(String(post?.postId || ''))) return;
+    const url = new URL(`/works/community/${source}/${post.postId.toLowerCase()}/`, windowRef.location.origin).href;
+    const title = String(post.title || 'PiXiEEDの作品');
+    try {
+      if (typeof windowRef.navigator?.share === 'function') {
+        await windowRef.navigator.share({ title, text: post.caption || 'PiXiEEDで公開された作品です。', url });
+        toast('共有リンクを開きました。');
+      } else if (typeof windowRef.navigator?.clipboard?.writeText === 'function') {
+        await windowRef.navigator.clipboard.writeText(url);
+        toast('共有リンクをコピーしました。');
+      } else {
+        windowRef.prompt('この作品の共有リンク', url);
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') toast('共有リンクを用意できませんでした。');
+    }
   }
   function applyDetailPane() {
     const wide = windowRef.matchMedia?.('(min-width: 761px)').matches || false;
