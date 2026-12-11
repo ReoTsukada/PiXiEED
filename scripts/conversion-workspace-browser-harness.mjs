@@ -172,7 +172,17 @@ if(server.listening){
     const rail=page.locator(`[data-output-rail="${name}"]`);
     assert.ok(await rail.count(),`${name} output rail exists`);
     if(await rail.isVisible()&&await rail.getAttribute('aria-pressed')!=='true')await rail.click();
-    await page.waitForFunction(expected=>document.querySelector(`[data-output-rail="${expected}"]`)?.getAttribute('aria-pressed')==='true',name);
+    try {
+      await page.waitForFunction(expected=>document.querySelector(`[data-output-rail="${expected}"]`)?.getAttribute('aria-pressed')==='true',name,{timeout:5000});
+    } catch (error) {
+      const state = await page.locator('.sc-rail-switcher').evaluate(node => ({
+        html: node.outerHTML, display: getComputedStyle(node).display, rect: node.getBoundingClientRect().toJSON(),
+        rails: [...node.querySelectorAll('[data-output-rail]')].map(button => ({ name: button.dataset.outputRail, pressed: button.getAttribute('aria-pressed'), display: getComputedStyle(button).display, rect: button.getBoundingClientRect().toJSON() })),
+        main: { outputRails: document.querySelector('#main')?.dataset.outputRails, awaitingSource: document.querySelector('[data-output-rails]')?.dataset.awaitingSource }
+      }));
+      console.error(`OUTPUT_RAIL_STATE ${name} ${JSON.stringify(state)}`);
+      throw error;
+    }
   };
   await page.goto(base+'/output/',{waitUntil:'domcontentloaded'});await page.locator('.public-destination-nav').waitFor({state:'visible'});await checkCommonNav('guide common navigation');
   await page.locator('[data-public-nav="home"]').focus();await page.keyboard.press('Tab');
