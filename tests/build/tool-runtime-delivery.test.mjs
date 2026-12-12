@@ -30,10 +30,11 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // The shared SDK loader reuses the same Draw config across the external boundary.
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
   // Result screens load the shared AdSense mount only after a safe result opens.
+  // The camera's display-resolution budget stays in its lazy mode graph.
   assert.equal(plan.runtimeGraph.modules.size, 127);
   assert.equal(plan.runtimeGraph.edges.length, 257);
   assert.equal(plan.dynamicRoots.length, 26);
-  assert.equal(plan.dynamicGraph.modules.size, 125);
+  assert.equal(plan.dynamicGraph.modules.size, 126);
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261118-draw-button-label-1'), 'Live-session UI is loaded only on demand.');
   assert.equal(plan.externalUrls.size, 72);
   assert.equal(plan.internalizedUrls.length, 55);
