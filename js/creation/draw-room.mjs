@@ -335,6 +335,7 @@ export function projects(editor){
       });
       plus.title='共有枠を追加';plus.setAttribute('aria-label',plus.title);
       el(body,'small','招待された作品は枠を使いません');
+      if(used>=data.slots)el(body,'small','既存の作品は引き続き開けます。新規作成には空き枠が必要です。');
       el(body,'p','あなたの参加者ID　'+session.user.id.slice(0,8));
       if(live){
         el(body,'p',badge.textContent);
@@ -343,7 +344,7 @@ export function projects(editor){
           stop();await list();
         });
       }else{
-        button(body,'今の作品を共有する',async()=>{
+        if(used<data.slots)button(body,'今の作品を共有する',async()=>{
           if(!editor.ready())throw Error('操作を完了してください');
           const title=prompt('全レイヤー・全コマとパレットを共有します。作品名を入力してください','共同制作')?.trim();
           if(!title)return;

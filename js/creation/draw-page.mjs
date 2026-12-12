@@ -1648,7 +1648,7 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-sync-tiles-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-pro-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
@@ -3397,6 +3397,57 @@ function drawAgentCommitAnimation(next, selection = null, target = {}) {
   installAnimationDocument(doc);
   return true;
 }
+let proTarget=null;
+async function enableProTarget(){
+  const binding=drawAgentProjectBinding(), snapshot=animationSession.animation;
+  const proModule='/js/pixieed-pro.mjs?rev=20261212-pro-1';
+  const {proUntil,memberId}=await import(proModule);
+  const until=await proUntil();
+  if(!(until>Date.now()))throw Error('Proの契約状況を確認してください。');
+  if(drawAgentIsBusy()||snapshot!==animationSession.animation||binding.openEpoch!==drawAgentOpenEpoch||binding.projectId!==drawAgentProjectBinding().projectId)throw Error('作品の操作を終えてから再度お試しください。');
+  const mask=selectionMask()?.slice()||null;
+  if(mask&&!mask.some(Boolean))throw Error('選択範囲に画素がありません。');
+  const next=addAnimationLayer(snapshot,{name:'AI · '+(snapshot.layers.length+1)});
+  const layer=next.layers.at(-1);
+  drawAgentCommitAnimation(next,{frameId:animationSession.frameId,layerId:animationSession.layerId});
+  proTarget={layer:layer.id,name:layer.name,until,member:memberId(),memberId,mask,width:next.width,height:next.height,binding,history:[]};
+}
+function proTargetStatus(){
+  const t=proTarget;
+  if(!t)return null;
+  return {name:t.name,limited:!!t.mask,undo:t.history.at(-1)?.after===animationSession.animation,count:t.history.length};
+}
+function checkPro(t){
+  const binding=drawAgentProjectBinding(),a=animationSession.animation;
+  if(t!==proTarget||t.until<=Date.now()||!t.member||t.member!==t.memberId()||binding.projectId!==t.binding.projectId||binding.openEpoch!==t.binding.openEpoch||
+     a.width!==t.width||a.height!==t.height||!a.layers.some(l=>l.id===t.layer&&!l.locked))throw Error('AI専用レイヤーを再設定してください。');
+}
+function undoPro(){
+  const t=proTarget;if(!t||drawAgentIsBusy()||!proTargetStatus().undo)throw Error('別の編集があるため復元できません。');
+  checkPro(t);
+  const item=t.history.at(-1);
+  drawAgentCommitAnimation(item.before,{frameId:animationSession.frameId,layerId:animationSession.layerId});
+  t.history.pop();
+}
+function scopedPlan(t,raw){
+  if(!t)return raw;
+  checkPro(t);
+  function scoped(op){
+    if(!['pixel.set','pixels.set','stroke','spray','shape','fill','cel.clear'].includes(op.type))throw Error('AI専用モードでは描画命令のみ利用できます。');
+    return {...op,layerId:t.layer};
+  }
+  if(raw.save)throw Error('AI専用モードでは端末保存を指定できません。');
+  return raw.type==='batch'?{...raw,operations:raw.operations.map(scoped)}:scoped(raw);
+}
+function verifyProPixels(t,before,next,operation){
+  checkPro(t);
+  if(!t.mask)return;
+  const frames=new Set((operation.operations||[operation]).map(op=>!op.frameId||op.frameId==='$active'?animationSession.frameId:op.frameId));
+  for(const id of frames){
+    const a=getAnimationCelDocument(before,id,t.layer),b=getAnimationCelDocument(next,id,t.layer);
+    for(let i=0;i<a.pixels.length;i++)if(!t.mask[i]&&a.pixels[i]!==b.pixels[i])throw Error('選択範囲外の変更を含むため適用しませんでした。');
+  }
+}
 async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('Operation envelope is invalid');
   if (isAuthorized !== undefined && typeof isAuthorized !== 'function') throw new TypeError('isAuthorized must be a function');
@@ -3420,7 +3471,8 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
       assertDrawAgentPrecondition(precondition, getDrawAgentState({ includePixels: false }));
       if (drawAgentIsBusy({ includePending: false })) { const error = new Error('Draw became busy'); error.code = 'DRAW_AGENT_BUSY'; throw error; }
     };
-    const operation = envelope.operation;
+    const target=proTarget;
+    const operation = scopedPlan(target,envelope.operation);
     if (!operation || typeof operation !== 'object' || Array.isArray(operation)) throw new TypeError('operation is invalid');
     const shouldSave = operation.type === 'save' || operation.type === 'batch' && operation.save === true;
     if (shouldSave) {
@@ -3460,7 +3512,14 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
           return prepareDrawAgentExtraOperation(...args);
         } });
       ensureFresh();
-      if (prepared.animation !== beforeAnimation) drawAgentCommitAnimation(prepared.animation, prepared.active);
+      if(target){
+        verifyProPixels(target,beforeAnimation,prepared.animation,operation);
+        if(prepared.animation!==beforeAnimation){
+          drawAgentCommitAnimation(prepared.animation,{frameId:beforeFrameId,layerId:beforeLayerId});
+          target.history.push({before:beforeAnimation,after:animationSession.animation});
+          if(target.history.length>5)target.history.shift();
+        }
+      }else if (prepared.animation !== beforeAnimation) drawAgentCommitAnimation(prepared.animation, prepared.active);
       else if (prepared.active.frameId !== beforeFrameId || prepared.active.layerId !== beforeLayerId) {
         installAnimationDocument(animationSession.select(prepared.active.frameId, prepared.active.layerId));
       }
@@ -3540,6 +3599,9 @@ return {
     return 'missing';
   },
   getEditorState: () => getDrawEditorState(),
+  isSharedCanvas:()=>Boolean(projectSharing?.connected()),
+  proTargetStatus,enableProTarget,undoPro,
+  disableProTarget(){if(!drawAgentOperationPending)proTarget=null;},
   getAgentState: getDrawAgentState,
   executeAgentOperation: executeDrawAgentOperation,
   setAudioTimbreApi(api) { audioTimbreApi = api || null; drawAudioTimbrePanel?.setEnabled(Boolean(audioTimbreApi)); drawAudioTimbrePanel?.setAudioApi(audioTimbreApi); for (const swatch of document.querySelectorAll('#draw-palette [data-color-index]')) renderAudioPaletteIcon(swatch, Number(swatch.dataset.colorIndex), documentData.palette[Number(swatch.dataset.colorIndex)]); },

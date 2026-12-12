@@ -1,6 +1,6 @@
 /** Site-owned entry gate for Google's provider-controlled Offerwall. */
 (() => {
-  const OFFERWALL_ENABLED = true;
+  const OFFERWALL_ENABLED = !globalThis.document?.documentElement?.hasAttribute?.('data-pixieed-pro');
   const OFFERWALL_COOLDOWN_KEY = 'pixieed:offerwall:last-opportunity:v1';
   const OFFERWALL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
   const OUTPUT_PATHS = ['/tools/start/convert/', '/output/work/', '/output/work/index.html'];

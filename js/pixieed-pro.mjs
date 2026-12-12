@@ -1,0 +1,80 @@
+import {supabaseConfig as config} from '../data/site-config.js?rev=20261004-puzzle-share-1';
+import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs';
+const cacheKey='pixieed:pro:v1';
+export function memberId(){
+ try{for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token']){
+ const s=JSON.parse(localStorage.getItem(key)||'null');if(s?.user_id||s?.user?.id)return s.user_id||s.user.id;
+ }}catch{}return null;
+}
+async function session(){
+ if(!memberId())throw Error('先にPiXiEEDにログインしてください。');
+ const s=await createGuestAuthAdapter().getSession();
+ if(!s||s.user.is_anonymous||s.user.id!==memberId())throw Error('再ログインしてください。');
+ return s;
+}
+function remember(id,until){
+ if(memberId()!==id)return;
+ try{localStorage.setItem(cacheKey,JSON.stringify({id,until:Date.parse(until)||0,checked:Date.now()}));}catch{}
+ document.documentElement.toggleAttribute('data-pixieed-pro',Date.parse(until)>Date.now());
+}
+async function billing(action,currency){
+ const s=await session();
+ const res=await fetch(config.url+'/functions/v1/pixieed-pro',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,currency}),signal:AbortSignal.timeout(28000)});
+ const data=await res.json();
+ if(!res.ok)throw Error(data.pending?'手続き中の通貨を選択してください。':'契約情報を確認できません。時間をおいて再確認してください。');
+ remember(s.user.id,data.until);return data;
+}
+export async function proUntil(){
+ if(!memberId())return 0;
+ const s=await session();
+ const r=await fetch(config.url+'/rest/v1/rpc/pixieed_pro_until',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error('会員情報を取得できませんでした。');
+ const until=await r.json();
+ if(memberId()!==s.user.id)return 0;
+ if(!until){
+  let old;try{old=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch{}
+  if(old?.id===s.user.id&&old.until>0)return Date.parse((await billing('status')).until)||0;
+ }
+ remember(s.user.id,until);return Date.parse(until)||0;
+}
+export function mountPro(root){
+ root.innerHTML=`<style>
+ #pro{border:1px solid #47877f;border-radius:16px;background:#122a30;color:#f3ffff;padding:16px;margin:14px 0;font:14px/1.65 system-ui}
+ #pro summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ #pro strong{font-size:17px}#pro small{color:#9ce7cf}#pro button,#pro select{border:1px solid #609c93;color:white;background:#20424a;border-radius:10px;padding:10px 13px;margin:4px;font:inherit;cursor:pointer}
+ #pro button.primary{background:#8ae8cf;color:#12312e;font-weight:bold}#pro a{color:#a6f2de}#pro button:disabled{opacity:.55}
+ </style><details><summary><strong>PiXiEED Pro</strong><small>プランを確認 ＋</small></summary>
+ <p>共有キャンバス合計5枠 ＋ 購入済みの枠<br>通常広告の非表示・GPT専用レイヤー・範囲指定・AI編集の復元</p>
+ <p>ChatGPTは別途接続が必要です。接続時間や回数の上限は無料版と共通です。AIの利用料金は含まれません。</p>
+ <div role="status"></div><div data-actions></div></details>`;
+ const details=root.querySelector('details'),status=root.querySelector('[role=status]'),actions=root.querySelector('[data-actions]'),label=root.querySelector('small');
+ let busy=false;
+ function button(name,fn,primary=false){
+  const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;if(primary)b.className='primary';actions.append(b);
+ }
+ async function refresh(action='status',currency){
+  if(busy)return;busy=true;actions.replaceChildren();status.textContent='確認中…';
+  try{
+   const s=await billing(action,currency);
+   if(s.url&&new URL(s.url).origin==='https://checkout.stripe.com'){location.assign(s.url);return;}
+   const date=s.until?new Date(s.until).toLocaleString('ja-JP'):'';
+   const price=c=>c==='jpy'?'月額500円':'月額 US$4.99';
+   label.textContent=s.active?'Pro 会員 ✓':'プランを確認 ＋';
+   if(s.managed){
+    status.textContent=price(s.currency)+' ｜ '+(s.active?(s.ending?'利用期限 ':'次回更新 ')+date:'支払い状態を確認してください。');
+    button(s.ending?'自動更新を再開':'次回の自動更新を停止',()=>{if(confirm(s.ending?price(s.currency)+'で自動更新を再開しますか？':'次回の更新を停止しますか？ 支払済み期間の終了後も作品は残ります。'))void refresh(s.ending?'resume':'cancel');});
+   }else if(s.available){
+    const select=document.createElement('select');select.setAttribute('aria-label','決済通貨');
+    for(const c of ['jpy','usd'])select.add(new Option(price(c),c));
+    select.value=s.currency||(navigator.language.startsWith('ja')?'jpy':'usd');select.disabled=!!s.pending;
+    actions.append(select);
+    status.textContent='初回は申込時にカード決済し、決済確認後に利用開始。毎月自動更新。次回更新前にここで解約できます。期間終了後も作品と買い切り枠は残り、上限以上の場合は新規作成が制限されます。';
+    const link=document.createElement('a');link.href=s.disclosure;link.textContent='特定商取引法に基づく表記・返金条件';actions.append(link);
+    button('Stripeで申込内容を確認',()=>refresh('checkout',select.value),true);
+   }else status.textContent='月額500円 ／ US$4.99 ・ 販売準備中';
+  }catch(e){status.textContent=e.message;}
+  finally{busy=false;button('契約状況を再確認',()=>refresh());}
+ }
+ details.ontoggle=()=>{if(details.open)void refresh();};
+ if(location.hash==='#pro'||new URLSearchParams(location.search).has('pro')){details.open=true;root.scrollIntoView();}
+}

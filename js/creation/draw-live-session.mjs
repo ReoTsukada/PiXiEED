@@ -171,7 +171,7 @@ export function createDrawLiveSession({
       if (ticket !== generation) return;
       let state = draw.getAgentState({ includePixels: false });
       if (!isActive() || state.busy) throw error('DRAW_BUSY', '描画やプレビューを終えてから接続してください。');
-      if (!state.projectBinding || state.projectPersisted === false) { await draw.workspace.save(); state = draw.getAgentState({ includePixels: false }); }
+      if (!state.projectBinding || (state.projectPersisted === false && !draw.isSharedCanvas?.())) { await draw.workspace.save(); state = draw.getAgentState({ includePixels: false }); }
       if (!state.projectBinding) throw error('NO_PROJECT', '先に作品を保存してください。');
       if (ticket !== generation || !isActive()) return;
       const binding = state.projectBinding;

@@ -52,7 +52,7 @@ export function createAdSenseDisplayProvider({ doc = globalThis.document, win = 
     const allowed = doc?.createElement && doc.head && win && expectedPlacement
       && ordinaryAdUnitIsConfigured(unit) && unit.placement === placement
       && eligibility.productionOrigin === true && eligibility.topLevel === true
-      && topLevel && ['https://pixieed.jp', 'https://www.pixieed.jp'].includes(origin)
+      && !doc?.documentElement?.hasAttribute?.('data-pixieed-pro') && topLevel && ['https://pixieed.jp', 'https://www.pixieed.jp'].includes(origin)
       && contextAllowed && eligibility.fullscreen !== true && eligibility.editor !== true
       && slot?.isConnected === true;
     if (!allowed) { onStatus('failed'); return () => {}; }

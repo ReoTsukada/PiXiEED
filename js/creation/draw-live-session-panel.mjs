@@ -1,4 +1,4 @@
-import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261117-chat-connect-1';
+import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261212-pro-1';
 import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, isPluginReviewEstimateCurrent, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261117-chat-connect-1';
 
 /** Small opt-in connection control; artistic instructions stay in the user's chat. */
@@ -208,7 +208,28 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     button.dataset.connected = String(state.phase === 'connected');
   }});
   client = clientView;
-  scope.listen(button, 'click', () => { dialog.showModal(); refreshUsageIfStale(); startTicker(); });
+  const pro=document.createElement('section');
+  pro.style.cssText='border:1px solid #549d95;background:#143538;color:white;padding:12px;border-radius:12px;margin:10px 0';
+  pro.innerHTML='<strong>Pro ｜ AI専用レイヤー</strong><p></p><button type="button" data-create>専用レイヤーを追加</button> <button type="button" data-undo>直前のAI編集を戻す</button> <button type="button" data-end>専用モード終了</button>';
+  const info=pro.querySelector('p'),create=pro.querySelector('[data-create]'),undo=pro.querySelector('[data-undo]'),end=pro.querySelector('[data-end]');
+  dialog.querySelector('h2').after(pro);
+  function paintPro(){
+    const t=draw.proTargetStatus?.();
+    create.hidden=!!t;end.hidden=undo.hidden=!t;undo.disabled=!t?.undo;
+    info.textContent=t?t.name+' ／ '+(t.limited?'指定範囲だけ':'全範囲')+' ／ 復元履歴 '+t.count+'件。既存コマへの描画のみ許可。専用モードを終了すると復元履歴を破棄します。':'先に範囲を選ぶと、AIの描画をその範囲に限定できます。選択がなければ全範囲です。作成後に接続コードを発行してください。';
+  }
+  async function proAction(fn){
+    create.disabled=end.disabled=undo.disabled=true;
+    try{await fn();paintPro();}catch(e){paintPro();info.textContent=e.message;}
+    finally{create.disabled=end.disabled=false;}
+  }
+  scope.listen(create,'click',()=>proAction(async()=>{
+    await client.stop('専用レイヤーへ切り替えます。');
+    await draw.enableProTarget();
+  }));
+  scope.listen(end,'click',()=>proAction(async()=>{await client.stop('専用モードを終了しました。');draw.disableProTarget();}));
+  scope.listen(undo,'click',()=>proAction(()=>draw.undoPro()));
+  scope.listen(button, 'click', () => { paintPro();dialog.showModal(); refreshUsageIfStale(); startTicker(); });
   scope.listen(dialog, 'close', stopTicker);
   scope.listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopTicker();
