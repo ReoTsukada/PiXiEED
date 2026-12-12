@@ -1572,6 +1572,8 @@ function installShared(a,opening=false){
   const frameId=!opening&&a.frames.some(f=>f.id===animationSession.frameId)?animationSession.frameId:a.frames[0].id;
   const layerId=!opening&&a.layers.some(l=>l.id===animationSession.layerId)?animationSession.layerId:
     a.layers.findLast(l=>l.role!=='normal'&&l.role!=='music')?.id||a.layers.at(-1).id;
+  if(!opening&&selection&&a.width===documentData.width&&a.height===documentData.height)
+    selectionViewStates.set(a,{...selection});
   const doc=animationSession.load(a,{frameId,layerId});
   for(const side of ['left','right'])inputSettings.bindings[side].color=Math.min(inputSettings.bindings[side].color,doc.palette.length-1);
   installAnimationDocument(doc,{preserveTimelapse:!opening});

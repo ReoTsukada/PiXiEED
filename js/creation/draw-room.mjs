@@ -84,7 +84,7 @@ export function projects(editor){
       body:JSON.stringify({action,pid,payload,expected})});
     if(res.status===401)session=null;
     const data=await res.json();
-    if(!res.ok)throw Error(({capacity:'空き枠がありません',denied:'参加権限がありません',size:'共有データの上限を超えました',registered:'登録済みアカウントが必要です'})[data.message]||'接続できません');
+    if(!res.ok)throw Error(({stale:'更新が多いため競合しました。端末に保存して開き直してください',capacity:'空き枠がありません',denied:'参加権限がありません',size:'共有データの上限を超えました',registered:'登録済みアカウントが必要です'})[data.message]||'接続できません');
     return data;
   }
   function stop(){
@@ -116,7 +116,7 @@ export function projects(editor){
     try{
       if(!s.out&&current!==s.local){
         const doc=pack(current),delta=diff(s.base,doc);
-        if(delta)s.out={doc,delta,current};
+        if(delta)s.out={doc,delta:{...delta,op:crypto.randomUUID()},current};
         else s.local=current;
       }
       const out=s.out;
@@ -125,7 +125,7 @@ export function projects(editor){
       const r=await call(out?'push':'pull',s.id,out?.delta,s.rev);
       if(live!==s||!editor.same(s.binding))return;
       if(r.accepted){
-        s.local=out.current;s.base=out.doc;s.out=null;s.rev=r.revision;
+        s.local=out.current;s.base=out.doc;s.out=null;s.rev=r.revision;s.next=0;
       }else if(r.revision!==s.rev){
         if(!editor.ready()){s.next=0;return;}
         const remote=r.delta?patch(s.base,r.delta):r.document;
