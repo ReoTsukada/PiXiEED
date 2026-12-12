@@ -9,7 +9,7 @@ import { forkProject, sanitizeProjectTitle, summarizeProject } from './project-c
 import { pxdToolUrl, readPxdImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { assertOwnPublicSources, getPxdPublicSources } from './work-save-policy.mjs?rev=20261116-normal-release-2';
 import { componentImageRole, freezeProjectComponents } from './project-components.mjs?rev=20261116-normal-release-2';
-import { mountProjectGallery, drawProjectThumbnail, createProjectPanelAd } from './project-gallery.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectGallery, drawProjectThumbnail, createProjectPanelAd } from './project-gallery.mjs?rev=20261212-grid-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
 import { findPxdOriginalBackup } from './pxd-original-backup.mjs';
 import { mountProjectManagerAd, hasManagerArtwork } from '../ads/project-manager-ad.mjs?rev=20261128-gallery-three-rows-1';
@@ -296,19 +296,20 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   selectionActions.append(deleteSelected);
   const help = node('p', 'project-gallery-help', 'タップで開く · 長押しで複数選択');
   const retryList = button('もう一度読み込む', 'project-list-retry', () => void refreshList({ force: true })); retryList.hidden = true;
+  let sharedCount=0;
   const gallery = mountProjectGallery({ list, scroller: dialog, onOpen: openSavedProject,
     onContext: (item, card) => { retireManagerAd('context-menu'); showCardActions(item, card, () => openSavedProject(item)); },
     isLocked: () => locked, currentId: () => session.currentProject?.projectId,
     onSelection({ selecting, selected, total, visible, all }) {
       managerAdState.selecting = selecting; managerAdState.searching = Boolean(search.value);
       if (selecting || search.value) retireManagerAd('selection-or-search');
-      selectionToolbar.hidden = total === 0; selectionActions.hidden = !selecting;
+      selectionToolbar.hidden = total === sharedCount; selectionActions.hidden = !selecting;
       selectButton.hidden = selecting; selectAll.hidden = cancelSelection.hidden = !selecting;
       setButtonLabel(selectAll, all ? 'すべて解除' : search.value ? '検索結果を選択' : 'すべて選択');
       selectionCount.textContent = selecting ? `${selected}件選択` : `${total}作品`;
       setButtonLabel(deleteSelected, selected ? `${selected}件を削除` : '削除する作品を選択'); deleteSelected.disabled = !selected || locked;
       noMatches.hidden = total === 0 || visible > 0;
-      count.textContent = total ? `${search.value ? `${visible} / ${total}作品 · ` : ''}最近保存した順` : '';
+      count.textContent = total ? `${search.value ? `${visible} / ${total}作品 · ` : ''}${sharedCount?"共有作品 · 端末の作品":"最近保存した順"}` : '';
       libraryPane.dataset.empty = String(total === 0); search.hidden = count.hidden = help.hidden = total === 0;
     }
   });
@@ -337,7 +338,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       managerAdState.emptyState = projects.length === 0 && errors.length === 0;
       managerAdState.hasErrors = errors.length > 0 || failed || Boolean(operationError) || Boolean(initialRestoreError);
       listLoaded = true; list.querySelector('.project-list__empty')?.remove(); gallery.setItems(projects);
-      if (!projects.length && errors.length === 0) {
+      if (!sharedCount && !projects.length && errors.length === 0) {
         const empty = node('div', 'project-list__empty project-empty-state');
         const emptyNew = button('＋ 最初の作品を作る', 'project-empty-new', () => newButton.click());
         empty.append(node('p', '', '保存した作品はまだありません。'), emptyNew);
@@ -831,6 +832,11 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       }
     },
     async assertCanSave() { await assertOwnPublicSources([...getPxdPublicSources(session.currentProject), ...getPublicSources()]); return true; },
+    setSharedItems(items){
+      sharedCount=items.length;
+      if(sharedCount)list.querySelector('.project-empty-state')?.remove();
+      gallery.setShared(items);
+    },
     get currentProject() { return session.currentProject; }, get heldProject() { return null; }, get busy() { return locked; },
     get persistedProject() { return session.persistedProject; },
     get persisted() { return session.persisted; }, get dirty() { return session.dirty && editedSinceOpen; },

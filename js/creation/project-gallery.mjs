@@ -60,13 +60,13 @@ export function drawProjectThumbnail(canvas, sample) {
 /** Keep decoded thumbnails, DOM and gesture listeners bounded by the viewport. */
 export function mountProjectGallery({ list, scroller, onOpen, onContext = () => {}, onSelection = () => {}, isLocked = () => false, currentId = () => null, readOnly = false, actionLabel = '続きを開く', getBadge = () => '', onColumnsChange = () => {} }) {
   const selected = new Set(); const cards = new Map();
-  let items = [], filtered = [], indexes = new Map(), itemLocations = new Map(), query = '', selecting = false;
+  let shared=[],local=[],items = [], filtered = [], indexes = new Map(), itemLocations = new Map(), query = '', selecting = false;
   let frame = 0, layout = null, pendingFocus = null, disposed = false, ignoreReleaseClick = false, scrollEpoch = 0, pressScrollEpoch = 0;
   let breakSpecs = [], segments = [], segmentLayouts = [];
   let lastWidth = 0, lastHeight = 0, lastBreakSizes = '';
   let observer;
   list.classList.add('project-gallery'); list.setAttribute('role', 'group');
-  const notify = () => onSelection({ selecting, selected: selected.size, total: items.length, visible: filtered.length, all: filtered.length > 0 && filtered.every(item => selected.has(item.projectId)) });
+  const notify = () => onSelection({ selecting, selected: selected.size, total: items.length, visible: filtered.length, all: filtered.length > 0 && filtered.every(item => item.sharedRoom||selected.has(item.projectId)) });
   const findItem = event => { const card = event.target.closest?.('[data-project-id]'); return card && list.contains(card) ? filtered.find(item => item.projectId === card.dataset.projectId) : null; };
   const isSegmented = () => breakSpecs.length > 0 && segments.length > 0;
 
@@ -76,7 +76,11 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     card.setAttribute('aria-current', String(item.projectId === currentId()));
     card.dataset.selected = String(chosen);
     card.setAttribute('aria-label', `${item.summary.name || '無題の作品'}${item.summary.width ? `、${item.summary.width} × ${item.summary.height}px` : ''}${selecting ? chosen ? '、選択済み' : '、未選択' : `、${actionLabel}`}`);
-    card.title = item.summary.name || '無題の作品'; card.disabled = isLocked();
+    card.title = item.summary.name || '無題の作品'; card.disabled = isLocked()||Boolean(selecting&&item.sharedRoom);
+    if(item.sharedRoom){
+      card.title+=' · 共有キャンバス · '+(item.sharedRoom.owner?'自分の作品':'参加中')+(item.sharedRoom.active?' · 接続中':'');
+      card.setAttribute('aria-label',card.title);
+    }
   }
   function makeCard(item, parent) {
     const card = document.createElement('button'); card.type = 'button'; card.className = 'project-card project-gallery__tile'; card.dataset.projectId = item.projectId;
@@ -85,6 +89,26 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
     canvas.hidden = !item.summary.thumbnail;
     const fallback = document.createElement('span'); fallback.className = 'project-gallery__fallback'; fallback.setAttribute('aria-hidden', 'true'); fallback.textContent = item.summary.hasAudio ? '♪' : '作品'; fallback.hidden = Boolean(item.summary.thumbnail);
     const badge = document.createElement('span'); badge.className = 'project-gallery__badge'; badge.textContent = getBadge(item); badge.hidden = !badge.textContent;
+    if(item.sharedRoom){
+      const mark=document.createElement('span');
+      mark.setAttribute('aria-hidden','true');
+      mark.style.cssText='position:absolute;top:4px;left:4px;display:flex;align-items:center;gap:3px;padding:3px 6px;border-radius:12px;background:#075850;color:white;box-shadow:0 1px 4px #0006;font:600 10px sans-serif;pointer-events:none;z-index:1';
+      mark.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-7q7 0 7 7"/></svg>共有';
+      card.append(mark);
+      badge.hidden=false;badge.textContent=item.sharedRoom.active?'接続中':item.sharedRoom.owner?'自分の作品':'参加中';
+      fallback.textContent=item.summary.name;
+      if(!item.summary.thumbnail){
+        const paint=async()=>{
+          try{
+            const sample=await item.thumbnailFor(card);
+            if(!card.isConnected)return;
+            if(!sample){if(card.closest('dialog[open]'))queueMicrotask(paint);return;}
+            drawProjectThumbnail(canvas,sample);canvas.hidden=false;fallback.hidden=true;
+          }catch{fallback.textContent=item.summary.name;}
+        };
+        queueMicrotask(paint);
+      }
+    }
     card.append(canvas, fallback, badge, check); parent.append(card); cards.set(item.projectId, card);
     return card;
   }
@@ -270,13 +294,13 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
   }
   function schedule() { if (!frame && !disposed) frame = requestAnimationFrame(render); }
   function setSelection(value) { selecting = value; if (!value) selected.clear(); list.dataset.selecting = String(value); notify(); schedule(); }
-  function toggle(item) { if (isLocked()) return; selecting = true; selected.has(item.projectId) ? selected.delete(item.projectId) : selected.add(item.projectId); list.dataset.selecting = 'true'; notify(); schedule(); }
+  function toggle(item) { if (item.sharedRoom||isLocked()) return; selecting = true; selected.has(item.projectId) ? selected.delete(item.projectId) : selected.add(item.projectId); list.dataset.selecting = 'true'; notify(); schedule(); }
   const onClick = event => {
     const item = findItem(event); if (!item || isLocked()) return;
-    if (!readOnly && (selecting || event.ctrlKey || event.metaKey || event.shiftKey)) toggle(item); else onOpen(item);
+    if (!readOnly && (selecting || event.ctrlKey || event.metaKey || event.shiftKey)) toggle(item); else if(item.sharedRoom)item.openShared();else onOpen(item);
   };
   const unbind = readOnly ? () => {} : bindContextAction(list, ({ event, source }) => {
-    const item = findItem(event); if (!item || isLocked() || !scroller.open || !list.getClientRects().length || source === 'hold' && pressScrollEpoch !== scrollEpoch) return false;
+    const item = findItem(event); if (!item || item.sharedRoom || isLocked() || !scroller.open || !list.getClientRects().length || source === 'hold' && pressScrollEpoch !== scrollEpoch) return false;
     if (source === 'hold') { ignoreReleaseClick = true; if (!selected.has(item.projectId)) toggle(item); else setSelection(true); }
     else onContext(item, cards.get(item.projectId));
     return true;
@@ -303,7 +327,7 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
   }
   const onKey = event => {
     const item = findItem(event); if (!item || isLocked()) return;
-    if (!readOnly && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10')) { event.preventDefault(); onContext(item, cards.get(item.projectId)); return; }
+    if (!item.sharedRoom && !readOnly && (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10')) { event.preventDefault(); onContext(item, cards.get(item.projectId)); return; }
     if (!readOnly && event.key === ' ' && !selecting) { event.preventDefault(); toggle(item); return; }
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -346,7 +370,9 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
   });
   observer.observe(list); observer.observe(scroller);
   return {
+    setShared(next){shared=next;this.setItems(local);},
     setItems(next) {
+      local=next;next=shared.concat(local);
       if (list.contains(document.activeElement)) pendingFocus = document.activeElement.dataset.projectId;
       items = next; filtered = items.filter(item => !query || (item.summary.name || '').normalize('NFKC').toLocaleLowerCase('ja-JP').includes(query));
       buildIndexes();
@@ -359,10 +385,10 @@ export function mountProjectGallery({ list, scroller, onOpen, onContext = () => 
       buildIndexes(); if (pendingFocus && !indexes.has(pendingFocus)) pendingFocus = null;
       removeCards(); notify(); schedule();
     },
-    selectAll() { if (isLocked()) return; selecting = true; const all = filtered.every(item => selected.has(item.projectId)); for (const item of filtered) all ? selected.delete(item.projectId) : selected.add(item.projectId); list.dataset.selecting = 'true'; notify(); schedule(); },
+    selectAll() { if (isLocked()) return; selecting = true; const all = filtered.every(item => item.sharedRoom||selected.has(item.projectId)); for (const item of filtered) if(!item.sharedRoom) all ? selected.delete(item.projectId) : selected.add(item.projectId); list.dataset.selecting = 'true'; notify(); schedule(); },
     setSelection, refresh: schedule, setBreaks, clearBreaks,
     get columns() { return readColumns(); },
-    get selection() { return items.filter(item => selected.has(item.projectId)); },
+    get selection() { return items.filter(item => !item.sharedRoom&&selected.has(item.projectId)); },
     get selecting() { return selecting; },
     dispose() { disposed = true; cancelAnimationFrame(frame); clearBreaks(); unbind(); observer.disconnect(); scroller.removeEventListener('scroll', onScroll); list.removeEventListener('click', onClick); if (!readOnly) { list.removeEventListener('pointerdown', freshPress); list.removeEventListener('click', suppressRelease, true); } list.removeEventListener('keydown', onKey); removeCards(); items = []; filtered = []; selected.clear(); }
   };

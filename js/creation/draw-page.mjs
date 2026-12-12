@@ -1,4 +1,4 @@
-import {renderShared} from './shared-project-cards.mjs?rev=20261212-picker-share-1';
+import {sharedItems} from './shared-project-cards.mjs?rev=20261212-grid-1';
 import { planSharedProjectSettings } from './shared-project-core.mjs?rev=20261116-normal-release-2';
 import { readPxdAudioLink } from './pxd-audio-link.mjs?rev=20261006-draw-startup-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
@@ -21,7 +21,7 @@ import { DRAW_HANDOFF_KEY, encodeDrawPng, serializeDrawHandoff, validateDrawPixe
 import { navigateToSocialReturn } from '../social/tool-return.mjs?rev=20261021-jigsaw-public-1';
 import { createInteractionEffects } from './interaction-effects.mjs?rev=20260928-touch-motion-1';
 import { createPxdProject, encodePxd, decodePxd, setPxdBytes } from './pxd-codec.mjs';
-import { mountProjectWorkspace as mountPxdTools } from './project-workspace.mjs?rev=20261128-gallery-three-rows-1';
+import { mountProjectWorkspace as mountPxdTools } from './project-workspace.mjs?rev=20261212-grid-1';
 import { pxdImageRoles, readPxdImage, imageToDrawDocument, readPxdDrawDocument, putPxdDrawDocument, putPxdSharedImage, putPxdImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { evaluateSharedCanvasPolicy } from './shared-canvas-policy.mjs?rev=20261116-normal-release-2';
 import { countSharedImageColors, prepareSharedCanvasImage } from './shared-image.mjs?rev=20261116-normal-release-2';
@@ -1578,30 +1578,29 @@ function mountShareButton(){
   strip.setAttribute('aria-label','共有キャンバス');
   strip.style.cssText='margin:0 0 10px;min-width:0';
   pane.prepend(strip);
-  const search=pane.querySelector('input[type=search]');
-  let epoch=0,rooms=[];
-  function render(){renderShared(strip,rooms,search,p=>openSharing(p.active,p));}
+  let epoch=0;
   async function refreshShared(){
     const ticket=++epoch;
-    rooms=[];render();
+    strip.replaceChildren();strip.hidden=true;
+    pxdBridge?.setSharedItems?.([]);
     if(!sheet.open||pane.hidden)return;
     try{
       const controller=await sharedController();
       if(!controller||ticket!==epoch)return;
       const result=await controller.library();
       if(ticket!==epoch||scope.disposed)return;
-      rooms=result;render();
+      pxdBridge?.setSharedItems?.(sharedItems(result,p=>openSharing(p.active,p)));
     }catch(e){
       if(ticket!==epoch||scope.disposed||e.message?.includes('ログイン'))return;
       const retry=document.createElement('button');retry.type='button';
-      retry.textContent='共有作品を再読み込み';retry.onclick=refreshShared;strip.append(retry);
+      retry.textContent='共有作品を再読み込み';retry.onclick=refreshShared;strip.hidden=false;strip.append(retry);
     }
   }
   const watcher=new MutationObserver(refreshShared);
   watcher.observe(sheet,{attributes:true,attributeFilter:['open']});
   watcher.observe(pane,{attributes:true,attributeFilter:['hidden']});
-  search?.addEventListener('input',render);
-  scope.add(()=>{++epoch;watcher.disconnect();strip.remove();search?.removeEventListener('input',render);});
+
+  scope.add(()=>{++epoch;watcher.disconnect();strip.remove();});
   queueMicrotask(refreshShared);
   return true;
 }
@@ -1649,7 +1648,7 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-picker-share-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-grid-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
