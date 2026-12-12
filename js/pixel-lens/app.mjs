@@ -31,6 +31,7 @@ import { hasSiteReward, isSiteRewardPolicyEnabled, requireSiteReward } from '../
 import { REWARD_LIMITS } from '../ads/site-reward-config.mjs?rev=20261016-color-capability-1';
 import { STATIC_IMAGE_FREE_LONG_EDGE } from '../creation/static-output-policy.mjs?rev=20261024-free-tools-1';
 import { resolveCameraGifLimits } from '../creation/output-reward-policy.mjs?rev=20261016-color-capability-1';
+import { livePreviewSize } from './preview-size.mjs?rev=20261212-display-preview-budget-1';
 
 export async function mountPixelLensMode({ autoStart = true, isActive = () => true, mountWorkspace = mountPxdTools, onUseImage = null, draw = null, integratedShared = false, onProjectSettings = null, initialProjectSettings = null, onPreviewFrame = null, onPreviewError = null } = {}) {
   const lifecycle = new AbortController();
@@ -500,10 +501,15 @@ function paintPreviewFrame(frame) {
   // Keep the live canvas cheap to upload on large projects. The processed
   // full-resolution frame remains in state.result and is used for capture,
   // saving, merging, and applying to the shared artwork.
-  const longestSide = Math.max(frame.width, frame.height);
-  const scale = state.mode === 'live' && longestSide > 512 ? 512 / longestSide : 1;
-  const width = Math.max(1, Math.round(frame.width * scale));
-  const height = Math.max(1, Math.round(frame.height * scale));
+  const displayBounds = view.getBoundingClientRect();
+  const dimensions = state.mode === 'live'
+    ? livePreviewSize(frame.width, frame.height, {
+      viewportWidth: displayBounds.width,
+      viewportHeight: displayBounds.height,
+      devicePixelRatio: window.devicePixelRatio || 1,
+    })
+    : { width: frame.width, height: frame.height };
+  const { width, height } = dimensions;
   if (view.width !== width || view.height !== height) {
     view.width = width; view.height = height;
     viewImageData = viewContext.createImageData(width, height);
