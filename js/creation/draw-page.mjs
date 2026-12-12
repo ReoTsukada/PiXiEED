@@ -1562,31 +1562,49 @@ const roomButton=document.createElement('button');
 roomButton.type='button';roomButton.title='共同編集';roomButton.setAttribute('aria-label','共同編集');
 roomButton.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-7q7 0 7 7"/></svg><span class="draw-button-label">共同編集</span>';
 $('.draw-settings-panel').append(roomButton);
-let disposeRoom;
-scope.add(()=>{disposeRoom?.();roomButton.remove();});
+let projectSharing;
+scope.add(()=>{projectSharing?.dispose();roomButton.remove();});
+function sharedReady(){
+  return !scope.disposed && isActive() && !drawingInputBusy() && !selectionTransform && !colorEdit &&
+    !playing && !featureSession && !cameraOpening && !readOnlyImage && !pxdBridge?.busy && !drawAgentOperationPending;
+}
+function installShared(a,opening=false){
+  const frameId=!opening&&a.frames.some(f=>f.id===animationSession.frameId)?animationSession.frameId:a.frames[0].id;
+  const layerId=!opening&&a.layers.some(l=>l.id===animationSession.layerId)?animationSession.layerId:
+    a.layers.findLast(l=>l.role!=='normal'&&l.role!=='music')?.id||a.layers.at(-1).id;
+  const doc=animationSession.load(a,{frameId,layerId});
+  for(const side of ['left','right'])inputSettings.bindings[side].color=Math.min(inputSettings.bindings[side].color,doc.palette.length-1);
+  installAnimationDocument(doc,{preserveTimelapse:!opening});
+  pxdBridge?.markDirty();
+}
 scope.listen(roomButton,'click',async()=>{
-  if(!canEdit()||drawingInputBusy()||selectionTransform||animationSession.locked){toast('編集可能なレイヤーを選択してください');return;}
+  if(!sharedReady()||!canEdit()){toast('操作を完了してから共有してください');return;}
   $('#draw-settings-picker').open=false;
   roomButton.disabled=true;
   try{
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-room-1';
-    const {openRoom}=await import(roomUrl);
-    if(scope.disposed||!canEdit())return;
-    const doc=documentData, layer=animationSession.layerId, frame=animationSession.frameId;
-    const original={width:doc.width,height:doc.height,palette:[...doc.palette],pixels:[...doc.pixels]};
-    disposeRoom?.();
-    disposeRoom=openRoom(original,shared=>{
-      if(doc!==documentData||layer!==animationSession.layerId||frame!==animationSession.frameId||
-        shared.width!==doc.width||shared.height!==doc.height||animationSession.locked||!canEdit()||
-        original.pixels.some((v,i)=>doc.pixels[i]!==v))return false;
-      const mapping=shared.palette.map(c=>doc.palette.indexOf(c));
-      if(shared.pixels.some(v=>v>=0&&mapping[v]<0)){toast('共有色がパレットにありません');return false;}
-      const next={...doc,pixels:shared.pixels.map(v=>v<0?-1:mapping[v])};
-      try{validateDrawDocument(next);}catch{return false;}
-      if(!canEdit(next))return false;
-      if(history.commit(next)){trackDrawStart();saved=false;renderPalette();paint();return true;}
-      return false;
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-projects-2';
+    const {projects}=await import(roomUrl);
+    if(scope.disposed)return;
+    projectSharing??=projects({
+      ready:sharedReady, read:()=>animationSession.animation,
+      binding:()=>[animationSession,drawAgentOpenEpoch],
+      same:([s,id])=>s===animationSession&&id===drawAgentOpenEpoch,
+      install:installShared,
+      async open(a){
+        if(!pxdBridge?.beforeReplace)throw Error('作品の読み込みを待ってください');
+        const art=a.layers.findLast(l=>l.role!=='music'&&l.role!=='normal')||a.layers.at(-1);
+        const doc=getAnimationCelDocument(a,a.frames[0].id,art.id);
+        validateDrawDocument(doc);
+        let opened=false;
+        await pxdBridge.beforeReplace(async()=>{
+          advanceDrawAgentOpenEpoch();
+          replaceDocument(doc);
+          installShared(a,true);opened=true;
+        });
+        if(!opened)throw Error('元作品を保存できなかったため接続を中止しました');
+      }
     });
+    projectSharing.show();
   }catch{toast('共同編集を開けませんでした');}
   finally{roomButton.disabled=false;}
 });
