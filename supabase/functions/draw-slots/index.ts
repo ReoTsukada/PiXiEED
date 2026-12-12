@@ -1,6 +1,21 @@
 const api=Deno.env.get('SUPABASE_URL')!;
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const secret=Deno.env.get('PIXIEED_STRIPE_SECRET_KEY');
+const secret=[Deno.env.get('PIXIEED_STRIPE_SECRET_KEY'),Deno.env.get('STRIPE_SECRET_KEY')].map(v=>v?.trim().match(/^(?:sk|rk)_live_[A-Za-z0-9]{20,}/)?.[0]).find(Boolean);
+async function vault(token:string|null=null){
+ const r=await fetch(api+'/rest/v1/rpc/draw_checkout_hook_v1',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({token})});
+ if(!r.ok)throw Error('vault');
+ return token?null:await r.json();
+}
+async function signingKey(){return await vault()||Deno.env.get('PIXIEED_STRIPE_WEBHOOK_SECRET');}
+async function readiness(){
+ if(!secret||!/^([rs]k)_live_/.test(secret))return 'unavailable';
+ const r=await fetch('https://api.stripe.com/v1/webhook_endpoints?limit=100',{headers:{Authorization:'Bearer '+secret}});
+ if(!r.ok)return 'no-access';
+ const {data}=await r.json();
+ const url=api+'/functions/v1/draw-slots';
+ const hooked=data.some((v:any)=>v.url===url&&v.status==='enabled'&&v.livemode&&['checkout.session.completed','checkout.session.async_payment_succeeded'].every(n=>v.enabled_events.includes('*')||v.enabled_events.includes(n)));
+ return hooked&&await signingKey()?'ready':'no-route';
+}
 const headers={'Access-Control-Allow-Origin':'https://pixieed.jp','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
 async function stripe(path:string,params?:URLSearchParams){
@@ -12,7 +27,7 @@ async function fulfill(id:string,user?:string){
   if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id))return false;
   const s=await stripe('/'+id);
   const m=s.metadata;
-  if(m?.product!=='pixieed_draw_slots_v2'||(user&&m.buyer!==user)||s.payment_status!=='paid'||s.status!=='complete'||s.mode!=='payment')return false;
+  if(!s.livemode||m?.product!=='pixieed_draw_slots_v2'||(user&&m.buyer!==user)||s.payment_status!=='paid'||s.status!=='complete'||s.mode!=='payment')return false;
   const slots=Number(m.slots);
   if(![1,11].includes(slots)||!['usd','jpy'].includes(s.currency)||s.amount_total!==(slots===1?100:1000))return false;
   const r=await fetch(api+'/rest/v1/rpc/draw_slot_credit',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({sid:s.id,buyer:m.buyer,quantity:slots})});
@@ -20,13 +35,14 @@ async function fulfill(id:string,user?:string){
   return true;
 }
 Deno.serve(async req=>{
+  if(req.method==='GET')return reply({checkout:await readiness().catch(()=>"offline")});
   if(req.method==='OPTIONS')return new Response(null,{headers});
   if(req.method!=='POST')return reply({},405);
   try{
     const raw=await req.text();
     const sig=req.headers.get('stripe-signature');
     if(sig){
-      const signing=Deno.env.get('PIXIEED_STRIPE_WEBHOOK_SECRET');
+      const signing=await signingKey();
       if(!signing||!secret)return reply({},503);
       const items=sig.split(','),t=items.find(v=>v.startsWith('t='))?.slice(2);
       if(!t||!Number.isFinite(+t)||Math.abs(Date.now()/1000-Number(t))>300)return reply({},400);
@@ -38,6 +54,7 @@ Deno.serve(async req=>{
       }
       if(!ok)return reply({},400);
       const event=JSON.parse(raw);
+      if(!event.livemode)return reply({received:true});
       if(['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)&&event.data.object.metadata?.product==='pixieed_draw_slots_v2')await fulfill(event.data.object.id);
       return reply({received:true});
     }
@@ -46,11 +63,11 @@ Deno.serve(async req=>{
     const user=await auth.json();
     if(!user.id||user.is_anonymous!==false)return reply({},403);
     const data=JSON.parse(raw);
-    if(data.check)return reply({ready:!!secret&&!!Deno.env.get('PIXIEED_STRIPE_WEBHOOK_SECRET')});
+    if(data.check)return reply({ready:await readiness()==='ready'});
     if(!secret)return reply({},503);
     if(data.order)return reply({paid:await fulfill(data.order,user.id)});
     const {count,currency}=data;
-    if(![1,11].includes(count)||!['jpy','usd'].includes(currency)||!Deno.env.get('PIXIEED_STRIPE_WEBHOOK_SECRET'))return reply({},400);
+    if(![1,11].includes(count)||!['jpy','usd'].includes(currency)||await readiness()!=='ready')return reply({},400);
     const s=await stripe('',new URLSearchParams({mode:'payment',success_url:'https://pixieed.jp/draw/',cancel_url:'https://pixieed.jp/draw/',
       'metadata[buyer]':user.id,'metadata[product]':'pixieed_draw_slots_v2','metadata[slots]':String(count),
       'line_items[0][quantity]':'1','line_items[0][price_data][currency]':currency,
