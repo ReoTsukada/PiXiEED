@@ -611,17 +611,26 @@ function paintSurfaceFrame(display, changed) {
   const { width, height } = display;
   ensureDrawSurfaceTiles(width, height);
   const touched = drawSurfaceTouchedTiles;
-  let unionMinX = width, unionMinY = height, unionMaxX = -1, unionMaxY = -1, tileArea = 0;
+  let unionMinX = width, unionMinY = height, unionMaxX = -1, unionMaxY = -1, tileArea = 0, tooManyTiles = false;
   for (const index of changed) {
     if (!Number.isInteger(index) || index < 0 || index >= width * height) continue;
     const x = index % width, y = Math.floor(index / width);
     const tileId = Math.floor(y / 32) * drawSurfaceTileColumns + Math.floor(x / 32);
     const bucket = drawSurfaceTileBuckets[tileId];
-    if (!bucket.indices.length) { bucket.minX = bucket.maxX = x; bucket.minY = bucket.maxY = y; touched.push(tileId); }
-    else { bucket.minX = Math.min(bucket.minX, x); bucket.maxX = Math.max(bucket.maxX, x); bucket.minY = Math.min(bucket.minY, y); bucket.maxY = Math.max(bucket.maxY, y); }
+    if (!bucket.indices.length) {
+      if (touched.length === 64) { tooManyTiles = true; break; }
+      bucket.minX = bucket.maxX = x; bucket.minY = bucket.maxY = y; touched.push(tileId);
+    } else { bucket.minX = Math.min(bucket.minX, x); bucket.maxX = Math.max(bucket.maxX, x); bucket.minY = Math.min(bucket.minY, y); bucket.maxY = Math.max(bucket.maxY, y); }
     bucket.indices.push(index);
     unionMinX = Math.min(unionMinX, x); unionMaxX = Math.max(unionMaxX, x);
     unionMinY = Math.min(unionMinY, y); unionMaxY = Math.max(unionMaxY, y);
+  }
+  if (tooManyTiles) {
+    for (const tileId of touched) drawSurfaceTileBuckets[tileId].indices.length = 0;
+    touched.length = 0;
+    if (display.rgba) pixelSurface.paintRgba(display.rgba, changed);
+    else pixelSurface.paint(display.pixels, display.palette, changed);
+    return;
   }
   for (const tileId of touched) {
     const bucket = drawSurfaceTileBuckets[tileId];
