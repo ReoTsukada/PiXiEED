@@ -415,6 +415,8 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   dialog.addEventListener('cancel', (event) => { if (locked || gallery.selecting) { event.preventDefault(); if (!locked) gallery.setSelection(false); } });
   dialog.addEventListener('close', () => { closeManagerAd(); gallery.setSelection(false); libraryData.invalidate(); importData.invalidate(); ++importFileEpoch; importReading = false; stagedImport = null; selectImport(null); renderImportItems(); importStatus.textContent = ''; if (initialSelectionPending && !locked) { initialSelectionPending = false; update(); } });
   dialog.addEventListener('click', (event) => { if (event.target === dialog && !locked) { const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close(); } });
+  let sharedBinding=null;
+  const sharing=()=>sharedBinding!==null && sharedBinding.id===session.currentProject?.projectId;
   const session = createProjectSession({ store,
     async capture(base) {
       const state = structuredClone(getEditorState()); const safe = await freezeProjectComponents(base); const captured = getProject(safe);
@@ -423,6 +425,8 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
       });
     },
     async apply(project) {
+      if(!modeSwitching && sharing() && sharedBinding.pending())
+        throw new Error('共有の変更を同期中です。同期完了後にもう一度開いてください。');
       await assertOwnPublicSources(getPxdPublicSources(project));
       const previousState = structuredClone(getEditorState());
       const previous = !modeSwitching && session.currentProject ? await getProject(structuredClone(session.currentProject)) : null;
@@ -752,7 +756,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   })();
   function scheduleAutoSave() {
     clearTimeout(timer); timer = 0;
-    if (initialRestoreError || transientNavigation || !initialized || locked || initialSelectionPending || !session.dirty || !editedSinceOpen || failed || getPublicSources().length) return;
+    if (sharing() || initialRestoreError || transientNavigation || !initialized || locked || initialSelectionPending || !session.dirty || !editedSinceOpen || failed || getPublicSources().length) return;
     timer = setTimeout(() => {
       timer = 0;
       void save().then(() => { if (dialog.open) return refreshList(); })
@@ -760,6 +764,7 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
     }, 1000);
   }
   function markDirty() {
+    if(sharing())return;
     if (initialRestoreError || !initialized || locked || initialSelectionPending) return;
     if (getPublicSources().length) { update(); return; }
     editedSinceOpen = true;
@@ -808,6 +813,31 @@ export function mountProjectWorkspace({ tool, getProject, openProject, setStatus
   return Object.freeze({ get ready() { return ready; }, save, markDirty, showProjects, openRecovery, setModeAdapter, setModeTransitionActive, syncInputLock, activate: update,
     dispose() { closeManagerAd(); transientNavigation = true; clearTimeout(timer); timer = 0; lifecycle.abort(); observer.disconnect(); gallery.dispose(); importGallery.dispose(); libraryData.dispose(); importData.dispose(); ++importFileEpoch; stagedImport = selectedImport = null; importSources = []; dialog.close(); dialog.remove(); (bar.closest('.px-tool-header-slot') || bar).remove(); if (ownsCss) css?.remove(); },
     async importProject(project) { await ready; await transact(() => importCopy(project)); },
+    async enterShared(title,work,pending) {
+      await ready;
+      let entered=false;
+      await transact(async()=>{
+        if(initialRestoreError||sharing())throw Error('現在の作品を確認してください');
+        clearTimeout(timer);
+        await session.wait();
+        // Save real edits to the source once. A fresh picker canvas has no edits.
+        if(editedSinceOpen&&session.dirty)await save();
+        const draft=blankProject();
+        draft.manifest.title=title;
+        await work();
+        // Do not bind remote edits to the source project's saved revision.
+        await session.adopt(draft,{persisted:false,apply:false});
+        editedSinceOpen=false;
+        sharedBinding={id:session.currentProject.projectId,pending};
+        resetPointer();entered=true;
+      });
+      if(!entered)throw Error(operationError||'共有作品を開けませんでした');
+    },
+    leaveShared(unsynced){
+      const current=sharing();
+      sharedBinding=null;
+      if(current&&unsynced)markDirty();
+    },
     async beforeReplace(work) { await ready; await transact(async () => { await save(); await work(); }); markDirty(); }, reset() { clearTimeout(timer); session.reset(); resetPointer(); update(); },
     async pauseForNavigation() {
       await ready;

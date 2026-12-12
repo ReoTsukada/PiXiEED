@@ -21,7 +21,7 @@ import { DRAW_HANDOFF_KEY, encodeDrawPng, serializeDrawHandoff, validateDrawPixe
 import { navigateToSocialReturn } from '../social/tool-return.mjs?rev=20261021-jigsaw-public-1';
 import { createInteractionEffects } from './interaction-effects.mjs?rev=20260928-touch-motion-1';
 import { createPxdProject, encodePxd, decodePxd, setPxdBytes } from './pxd-codec.mjs';
-import { mountProjectWorkspace as mountPxdTools } from './project-workspace.mjs?rev=20261212-grid-1';
+import { mountProjectWorkspace as mountPxdTools } from './project-workspace.mjs?rev=20261212-share-original-1';
 import { pxdImageRoles, readPxdImage, imageToDrawDocument, readPxdDrawDocument, putPxdDrawDocument, putPxdSharedImage, putPxdImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { evaluateSharedCanvasPolicy } from './shared-canvas-policy.mjs?rev=20261116-normal-release-2';
 import { countSharedImageColors, prepareSharedCanvasImage } from './shared-image.mjs?rev=20261116-normal-release-2';
@@ -1648,7 +1648,7 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-grid-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-share-original-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
@@ -1656,18 +1656,18 @@ async function sharedController(){
       binding:()=>[animationSession,drawAgentOpenEpoch],
       same:([s,id])=>s===animationSession&&id===drawAgentOpenEpoch,
       install:installShared,
-      async open(a){
-        if(!pxdBridge?.beforeReplace)throw Error('作品の読み込みを待ってください');
-        const art=a.layers.findLast(l=>l.role!=='music'&&l.role!=='normal')||a.layers.at(-1);
-        const doc=getAnimationCelDocument(a,a.frames[0].id,art.id);
-        validateDrawDocument(doc);
-        let opened=false;
-        await pxdBridge.beforeReplace(async()=>{
+      leave:unsynced=>pxdBridge?.leaveShared(unsynced),
+      async open(a,title,pending){
+        if(!pxdBridge?.enterShared)throw Error('作品の読み込みを待ってください');
+        await pxdBridge.enterShared(title,async()=>{
+          if(!a)return;
+          const art=a.layers.findLast(l=>l.role!=='music'&&l.role!=='normal')||a.layers.at(-1);
+          const doc=getAnimationCelDocument(a,a.frames[0].id,art.id);
+          validateDrawDocument(doc);
           advanceDrawAgentOpenEpoch();
           replaceDocument(doc);
-          installShared(a,true);opened=true;
-        });
-        if(!opened)throw Error('元作品を保存できなかったため接続を中止しました');
+          installShared(a,true);
+        },pending);
       }
     });
     return projectSharing;

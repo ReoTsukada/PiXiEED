@@ -90,6 +90,7 @@ export function projects(editor){
   function stop(){
     const s=live;live=null;badge.hidden=true;if(s&&dialog?.open)dialog.close();
     if(!s)return;
+    if(!disposed)editor.leave(editor.same(s.binding)&&Boolean(s.out||s.local!==editor.read()));
     clearInterval(s.tick);clearInterval(s.beat);clearTimeout(s.retry);s.socket?.close();
   }
   function listen(s){
@@ -153,12 +154,10 @@ export function projects(editor){
     if(!editor.same(binding))throw Error('作品が切り替わりました');
     if(disposed||!editor.ready())throw Error('編集中の操作を完了してください');
     const a=unpack(r.document);
-    if(!created){
-      if(!confirm('今の作品を端末に保存し、共有プロジェクトを開きますか？'))return;
-      await editor.open(a);
-    }
-    if(disposed)return;
+    if(!created&&!confirm('共有作品を開きますか？ 現在の作品に未保存の編集があれば、先に端末に保存します。'))return;
     const title=projectTitle||'共有プロジェクト';
+    await editor.open(created?null:a,title,()=>Boolean(live&&(live.out||live.local!==editor.read())));
+    if(disposed)return;
     const s=live={id,title,account:session.user.id,topic:r.topic,rev:r.revision,base:r.document,local:created||editor.read(),binding:editor.binding(),next:0,backoff:0};
     badge.hidden=false;badge.textContent='共有中 · '+s.rev;
     dialog.close();
