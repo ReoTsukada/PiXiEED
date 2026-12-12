@@ -204,3 +204,21 @@ test('admission 429 triggers one forced usage refresh without another session cr
   assert.equal(creates, 1); assert.equal(reads, 1);
   assert.equal(r.client.getState().usageStatus, 'ready');
 });
+
+test('paused OAuth resumes once without a second code and never follows a different open epoch',async()=>{
+  const r=rig({fetch:async(url,options)=>{
+    if(url.includes('/commands'))return Response.json({connected:true,commands:[],expiresAt:100000,paused:options.method==='GET',idleAt:options.method==='GET'?1000:50000});
+  }});
+  await r.client.start({mode:'oauth'});await tick();
+  assert.equal(r.client.getState().paused,true);
+  r.setTime(12000);
+  r.client.resume();r.client.resume();await tick();
+  assert.equal(r.client.getState().paused,false);
+  assert.equal(r.calls.filter(c=>c.url.endsWith('?resume=1')).length,1);
+  await r.runPoll();
+  r.binding.openEpoch++;
+  r.client.resume();await tick();
+  assert.equal(r.client.getState().phase,'idle');
+  assert.equal(r.calls.filter(c=>c.url.endsWith('?resume=1')).length,1);
+  assert.equal(r.calls.filter(c=>c.url.endsWith('draw-store-sessions')).length,1);
+});

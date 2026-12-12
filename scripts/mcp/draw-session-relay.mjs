@@ -1,4 +1,4 @@
-import { checkDrawSessionAdmission, DRAW_ADMISSION_SESSION_TTL_MS } from './draw-session-admission.mjs';
+import { MAX_OPEN_DRAW_MS, checkDrawSessionAdmission, DRAW_ADMISSION_SESSION_TTL_MS } from './draw-session-admission.mjs';
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -330,6 +330,7 @@ export class DrawSessionRoom {
       if (url.pathname.startsWith('/_relay/command/') && request.method === 'GET') return await this.getRequest(request, decodeURIComponent(url.pathname.slice('/_relay/command/'.length)));
       if (url.pathname === '/_relay/disconnect' && request.method === 'POST') return await this.disconnect(request);
       if (url.pathname === '/_relay/revoke' && request.method === 'POST') return await this.revoke(request);
+      if (url.pathname === '/commands' && request.method === 'POST') return await this.poll(request,true);
       if (url.pathname === '/commands' && request.method === 'GET') return await this.poll(request);
       const resultMatch = url.pathname.match(/^\/commands\/([0-9a-f-]{36})\/result$/i);
       if (resultMatch && request.method === 'POST') return await this.ack(request, resultMatch[1], await readJson(request, DRAW_MAX_RESULT_BYTES));
@@ -397,12 +398,17 @@ export class DrawSessionRoom {
       const state = await this.load();
       if (!state || state.revoked || this.now() >= state.expiresAt) return errorResponse('Session expired or revoked.', 410);
       if ((state.mode || 'legacy') !== 'oauth') return errorResponse('Session mode does not permit this activation flow.', 403);
-      if (!exactKeys(body, ['claimBinding', 'authFingerprint'], ['claimBinding', 'authFingerprint']) || typeof body.claimBinding !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.claimBinding) || typeof body.authFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(body.authFingerprint)) return errorResponse('Invalid Store activation.', 400);
+      if (!exactKeys(body, ['claimBinding', 'authFingerprint','continuous'], ['claimBinding', 'authFingerprint']) || typeof body.claimBinding !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.claimBinding) || typeof body.authFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(body.authFingerprint)) return errorResponse('Invalid Store activation.', 400);
       if (!state.claimBindingHash || !Number.isFinite(state.claimExpiresAt) || this.now() >= state.claimExpiresAt || !constantTimeEqual(await hashToken(body.claimBinding), state.claimBindingHash) || !constantTimeEqual(state.authFingerprint, body.authFingerprint) || state.agentTokenHash) return errorResponse('Store claim is invalid, expired, or already used.', 403);
       const accessToken = randomToken();
       state.claimBindingHash = null;
       state.claimExpiresAt = null;
       state.authFingerprint = null;
+      if (body.continuous === true) {
+        state.idleAt = this.now() + DRAW_SESSION_TTL_MS;
+        state.expiresAt += MAX_OPEN_DRAW_MS - DRAW_SESSION_TTL_MS;
+        await this.storage.setAlarm?.(state.expiresAt);
+      }
       state.agentTokenHash = await hashToken(accessToken);
       await this.save(state);
       return response({ connectionId: state.sessionId, accessToken, projectBinding: state.projectBinding, expiresAt: state.expiresAt });
@@ -445,6 +451,7 @@ export class DrawSessionRoom {
       const state = await this.load();
       if (!await this.authorized(state, request, 'agent')) return errorResponse('Invalid or expired agent credential.', 401);
       if (!exactKeys(body, ['requestId', 'command'], ['requestId', 'command']) || typeof body.requestId !== 'string' || !requestIdPattern.test(body.requestId)) return errorResponse('Invalid Draw command.', 400);
+      if (state.idleAt && this.now() >= state.idleAt) return errorResponse('Resume this project in Draw first.', 409);
       const command = bindCommandToSession(body.command, state.projectBinding);
       if (!command) return errorResponse('Invalid Draw command.', 400);
       const commandDigest = await digest(command);
@@ -457,6 +464,7 @@ export class DrawSessionRoom {
       if (state.queue.length >= DRAW_MAX_QUEUE) return errorResponse('Draw command queue is full.', 429);
       const commandId = crypto.randomUUID();
       const now = this.now();
+      if (state.idleAt) state.idleAt = Math.min(state.expiresAt, now + DRAW_SESSION_TTL_MS);
       state.requests[body.requestId] = {
         commandId,
         requestId: body.requestId,
@@ -500,13 +508,18 @@ export class DrawSessionRoom {
     });
   }
 
-  async poll(request) {
+  async poll(request, resume = false) {
     return this.exclusive(async () => {
       const state = await this.load();
       if (!await this.authorized(state, request, 'browser')) return errorResponse('Invalid or expired browser credential.', 401);
       const now = this.now();
       const commands = [];
       let changed = false;
+      if (state.idleAt && now >= state.idleAt) {
+        if (!resume) return response({commands,connected:!!state.agentTokenHash,expiresAt:state.expiresAt,idleAt:state.idleAt,paused:true});
+        state.idleAt = Math.min(state.expiresAt, now + DRAW_SESSION_TTL_MS);
+        changed = true;
+      }
       while (state.queue.length) {
         const candidate = state.requests[state.queue[0]];
         if (!candidate) { state.queue.shift(); changed = true; continue; }
@@ -536,7 +549,7 @@ export class DrawSessionRoom {
         });
       }
       if (changed) await this.save(state);
-      return response({ commands, connected: !!state.agentTokenHash, expiresAt: state.expiresAt });
+      return response({ commands, connected: !!state.agentTokenHash, expiresAt: state.expiresAt, ...(state.idleAt ? {idleAt:state.idleAt} : {}) });
     });
   }
 
@@ -654,7 +667,11 @@ export class DrawSessionDO {
     const result = await this.room.route(request);
     return result;
   }
-  async alarm() { await this.room.expire(); }
+  async alarm() {
+    const state = await this.room.load();
+    if (state?.expiresAt > Date.now()) return this.state.storage.setAlarm(state.expiresAt);
+    await this.room.expire();
+  }
 }
 
 export class LocalDrawSessionRelay {
@@ -664,7 +681,15 @@ export class LocalDrawSessionRelay {
     if (!room) { room = new DrawSessionRoom(); this.rooms.set(sessionId, room); }
     const responseValue = await room.route(request);
     if (new URL(request.url).pathname === '/_relay/create' && responseValue.status === 200 && !this.timers.has(sessionId)) {
-      const timer = setTimeout(() => { void room.expire().then(() => this.rooms.delete(sessionId)); this.timers.delete(sessionId); }, DRAW_SESSION_TTL_MS);
+      const cleanup = async () => {
+        const state = await room.load();
+        if (state?.expiresAt > Date.now()) {
+          const next = setTimeout(cleanup,state.expiresAt-Date.now());
+          next.unref?.(); this.timers.set(sessionId,next); return;
+        }
+        await room.expire(); this.rooms.delete(sessionId); this.timers.delete(sessionId);
+      };
+      const timer = setTimeout(cleanup, DRAW_SESSION_TTL_MS);
       timer.unref?.();
       this.timers.set(sessionId, timer);
     }

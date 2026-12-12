@@ -1,6 +1,7 @@
 import { OAuthAuthorizationServer, OAuthResourceServer, OAuthError, insufficientScope } from '@cloudflare/workers-oauth-provider';
 import legacyWorker, { toolDefinitions, handleCall, readJson, jsonResponse, httpError, rpcError, isRecord, validId, allowedOrigin, protocolFor } from './worker.mjs';
 export { DrawSessionDO, DrawAdmissionDO } from './worker.mjs';
+import { MAX_OPEN_DRAW_MS } from './draw-session-admission.mjs';
 import { relayFetch } from './draw-session-relay.mjs';
 import { storeToolDefinitions, mapStoreToolCall, normalizeStoreToolResult } from './store-tool-catalog.mjs';
 import { STORE_ISSUER, STORE_RESOURCE, STORE_SCOPES, validStoreClient, authorizeDraw, storeSessionCreation, activeDrawDelegate, revokeDrawDelegate, revocationEnvironment, readStrictForm } from './store-authorization.mjs';
@@ -18,13 +19,13 @@ const STORE_INSTRUCTIONS = [
 const authorizationServer = new OAuthAuthorizationServer({
   issuer: STORE_ISSUER, resources:[STORE_RESOURCE], defaultResource:STORE_RESOURCE,
   authorizeEndpoint:'/authorize', tokenEndpoint:'/oauth/token',
-  scopesSupported:STORE_SCOPES, accessTokenTTL:1200, refreshTokenTTL:0,
+  scopesSupported:STORE_SCOPES, accessTokenTTL:MAX_OPEN_DRAW_MS/1000, refreshTokenTTL:0,
   clientIdMetadataDocumentEnabled:true, allowTokenExchangeGrant:false,
   async tokenExchangeCallback({grantType,clientId,resource,props,env,grantId,userId}) {
     if (grantType !== 'authorization_code' || !validStoreClient(clientId) || resource !== STORE_RESOURCE || !await activeDrawDelegate(env,props)) throw new OAuthError('invalid_grant',{description:'The Draw connection is no longer active.'});
     const ttl = Math.floor((props.expiresAt-Date.now())/1000);
     if (ttl < 60) throw new OAuthError('invalid_grant',{description:'Start a new Draw connection.'});
-    return {accessTokenTTL:Math.min(1200,ttl),refreshTokenTTL:0,accessTokenProps:{...props,grantId,userId}};
+    return {accessTokenTTL:Math.min(MAX_OPEN_DRAW_MS/1000,ttl),refreshTokenTTL:0,accessTokenProps:{...props,grantId,userId}};
   }
 });
 function publicTools() {

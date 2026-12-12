@@ -1,4 +1,4 @@
-import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261212-pro-1';
+import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261213-resume-1';
 import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261213-unified-1';
 
 /** Small opt-in connection control; artistic instructions stay in the user's chat. */
@@ -156,7 +156,14 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
 
     activeTimer.textContent = '';
     const active = ['starting', 'waiting', 'connected'].includes(state.phase);
-    const expiresAt = parseTimestamp(state.expiresAt);
+    if (state.paused) {
+      activeTimer.textContent = sessionValue.textContent = '休止中';
+      sessionMeter.hidden = true;
+      sessionNote.textContent = 'Drawの操作で再開';
+      delete sessionGauge.dataset.low;
+      return;
+    }
+    const expiresAt = parseTimestamp(state.idleAt || state.expiresAt);
     const duration = Number(state.sessionDurationMs || usage?.sessionDurationMs);
     const limit = duration > 0 ? `・1回最長${formatDuration(duration)}` : "";
     if (!active) {
@@ -178,11 +185,11 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       const clockOffset = Number.isFinite(usage?.clockOffsetMs) ? usage.clockOffsetMs : 0;
       const remaining = Math.max(0, Math.min(duration, expiresAt - (Date.now() + clockOffset)));
       sessionValue.textContent = `${formatDuration(remaining)} / ${formatDuration(duration)}`;
-      activeTimer.textContent='残り '+formatDuration(remaining);
+      activeTimer.textContent=(state.idleAt?'休止まで ':'残り ')+formatDuration(remaining);
       sessionMeter.max = duration;
       sessionMeter.value = remaining;
       sessionMeter.hidden = false;
-      sessionNote.textContent = remaining === 0 ? '接続期限が過ぎています。' : remaining <= 60_000 ? '残りわずかです。' : '接続中も時間は進みます。';
+      sessionNote.textContent = state.idleAt ? '自動再接続の終了 '+new Date(state.expiresAt).toLocaleTimeString('ja-JP') : remaining === 0 ? '接続期限が過ぎています。' : remaining <= 60_000 ? '残りわずかです。' : '接続中も時間は進みます。';
       sessionGauge.dataset.low = String(remaining > 0 && remaining <= 60_000);
     }
   }
@@ -287,6 +294,18 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   scope.listen(dialog.querySelector('[data-live-copy-prompt]'), 'click', async () => {
     try { await navigator.clipboard.writeText(prompt.value); status.textContent = '依頼文をコピーしました。'; }
     catch { prompt.select(); status.textContent = '依頼文を選択しました。コピーしてお使いください。'; }
+  });
+  function wake(event) {
+    if (event.isTrusted && !dialog.contains(event.target) && document.visibilityState === 'visible') client.resume();
+  }
+  scope.listen(window,'pointerdown',wake);
+  scope.listen(window,'keydown',wake);
+  scope.listen(window,'pixieed:account-change',()=>void client.stop('アカウント変更のため接続を終了しました。'));
+  scope.listen(window,'storage',event=>{
+    if (!event.key || ['PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token'].includes(event.key)) {
+      const id=value=>{try{const s=JSON.parse(value);return s?.user_id||s?.user?.id;}catch{return null;}};
+      if (!event.key || !id(event.newValue) || id(event.newValue)!==id(event.oldValue)) void client.stop('アカウント変更のため接続を終了しました。');
+    }
   });
   scope.listen(window, 'pagehide', () => { void client.stop(); });
   let detach = null, removed = false;

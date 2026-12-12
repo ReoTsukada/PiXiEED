@@ -2,6 +2,7 @@
 export const DRAW_ADMISSION_DAILY_LIMIT = 40;
 export const DRAW_ADMISSION_IP_LIMIT = 3;
 export const DRAW_ADMISSION_IP_WINDOW_MS = 10 * 60 * 1000;
+export const MAX_OPEN_DRAW_MS = 8 * 60 * 60 * 1000;
 export const DRAW_ADMISSION_SESSION_TTL_MS = 20 * 60 * 1000;
 const DAY_MS = 86400000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -28,7 +29,7 @@ export class DrawAdmissionRoom {
     await previous;
     try { return await work(); } finally { release(); }
   }
-  async admit(clientKey) {
+  async admit(clientKey, store = false) {
     if (typeof clientKey !== 'string' || !HASH.test(clientKey)) return json({ error: 'Invalid admission identity.' }, 400);
     return this.exclusive(async () => {
       const now = this.now(), day = Math.floor(now / DAY_MS);
@@ -45,7 +46,7 @@ export class DrawAdmissionRoom {
         const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
         return json({ error: state.count >= DRAW_ADMISSION_DAILY_LIMIT ? 'Today’s Draw connection limit has been reached.' : 'Too many Draw connections from this network. Try again later.', code: 'DRAW_ADMISSION_LIMIT', retryAfterSeconds }, 429, { 'Retry-After': String(retryAfterSeconds) });
       }
-      const sessionId = crypto.randomUUID(), expiresAt = now + DRAW_ADMISSION_SESSION_TTL_MS;
+      const sessionId = crypto.randomUUID(), expiresAt = now + (store ? MAX_OPEN_DRAW_MS : DRAW_ADMISSION_SESSION_TTL_MS);
       state.count += 1; state.clients[clientKey] = [...attempts, now]; state.sessions[sessionId] = expiresAt;
       // Schedule before persisting: failed scheduling never leaves an uncollectable reservation.
       await this.storage.setAlarm?.(Math.max((day + 1) * DAY_MS, expiresAt));
@@ -93,6 +94,7 @@ export class DrawAdmissionRoom {
       const text = await request.text();
       if (new TextEncoder().encode(text).byteLength > 512) return json({ error: 'Admission request too large.' }, 413);
       const body = JSON.parse(text), path = new URL(request.url).pathname;
+      if (path === '/store-admit' && exact(body, 'clientKey')) return await this.admit(body.clientKey, true);
       if (path === '/admit' && exact(body, 'clientKey')) return await this.admit(body.clientKey);
       if (path === '/exists' && exact(body, 'sessionId')) return await this.exists(body.sessionId);
       if (path === '/usage' && isEmptyRecord(body)) return await this.usage();
@@ -133,7 +135,7 @@ export async function reserveDrawSession(request, env) {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.DRAW_ADMISSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address));
     const clientKey = [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-    return await admissionFetch(env, '/admit', { clientKey });
+    return await admissionFetch(env, new URL(request.url).pathname === '/draw-store-sessions' ? '/store-admit' : '/admit', { clientKey });
   } catch { return unavailable(); }
 }
 

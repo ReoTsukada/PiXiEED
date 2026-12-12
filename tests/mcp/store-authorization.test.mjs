@@ -75,3 +75,31 @@ test('request-local revocation KV gate closes the DO before deleting the matchin
   assert.notEqual(isolated.OAUTH_KV,original);assert.equal((await fixture.env.LOCAL_DRAW_RELAY.rooms.get(s.sessionId).load()).revoked,false);
   await isolated.OAUTH_KV.delete('token:u1:g1:hash');assert.equal(fixture.calls.at(-1)[0],'deleted');
 });
+
+test('opt-in keeps only this open document, suspends writes at idle and requires browser proof to resume',async()=>{
+  const fixture=setup(),start=await begin(fixture),s=await create(fixture.env);
+  const claim=await authorizeDraw(post({...start.fields,code:s.pairingCode,decision:'claim'},start.cookie),fixture.env,fixture.oauth);
+  const html=await claim.text();
+  assert.match(html,/name="continuous" type="checkbox" value="yes">/);
+  const approved=await authorizeDraw(post({...bodyFields(html),decision:'approve',continuous:'yes'},start.cookie),fixture.env,fixture.oauth);
+  assert.equal(approved.status,302);
+  const room=fixture.env.LOCAL_DRAW_RELAY.rooms.get(s.sessionId);
+  const {props}=fixture.calls.find(v=>v[0]==='complete')[1];
+  assert.equal(props.expiresAt,s.expiresAt+460*60000);
+  const call=(path,token,method='GET')=>room.route(new Request('https://room.test'+path,{method,headers:{Authorization:'Bearer '+token}}));
+  let time=(await room.load()).idleAt;
+  room.now=()=>time;
+  const paused=await (await call('/commands',s.browserToken)).json();
+  assert.equal(paused.paused,true);
+  const cmd=()=>room.route(relayJsonRequest('/_relay/command',{requestId:'draw-test-123',command:{kind:'state.get',stateRequest:{includePixels:false}}},props.accessToken));
+  assert.equal((await cmd()).status,409);
+  assert.equal((await call('/commands',props.accessToken,'POST')).status,401);
+  const resumed=await (await call('/commands',s.browserToken,'POST')).json();
+  assert.equal(resumed.idleAt,time+1200000);
+  time+=60000;
+  assert.ok((await cmd()).ok);
+  assert.equal((await room.load()).idleAt,time+1200000);
+  assert.equal((await (await cmd()).json()).duplicate,true);
+  time=props.expiresAt;
+  assert.equal((await call('/commands',s.browserToken,'POST')).status,401);
+});

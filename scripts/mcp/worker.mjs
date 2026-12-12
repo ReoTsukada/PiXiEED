@@ -580,6 +580,8 @@ async function handleDrawSessionRequest(request, env) {
   if (!token || !/^Bearer [A-Za-z0-9_-]{43}$/.test(token)) return withCorsHeaders(httpError('Browser credential required.', 401), corsOrigin);
   if (!commandPath && request.method === 'DELETE') {
       result = await relayFetch(env, sessionId, '/revoke', new Request('https://draw-relay.internal/revoke', { method: 'DELETE', headers: { Authorization: token } }));
+  } else if (commandPath === 'commands' && request.method === 'POST' && url.search === '?resume=1') {
+    result = await relayFetch(env, sessionId, '/commands', {method:'POST',headers:{Authorization:token}});
   } else if (commandPath === 'commands' && request.method === 'GET') {
     result = await relayFetch(env, sessionId, '/commands', { method: 'GET', headers: { Authorization: token } });
   } else if (commandId && request.method === 'POST') {

@@ -9,7 +9,7 @@ export function createDrawLiveSession({
   let usageRequest = null, usageReceivedAt = null, usageController = null, usageTimer = null;
   let view = { phase: 'idle', mode: 'legacy', pairingCode: '', expiresAt: null, sessionDurationMs: null,
     message: '', usage: null, usageStatus: 'idle', usageMessage: '利用状況をまだ取得していません。' };
-  let pendingAck = null;
+  let pendingAck = null, failures = 0, resuming = false;
   const completed = new Map();
   const publish = update => { view = { ...view, ...update }; onChange({ ...view, usage: view.usage ? { ...view.usage } : null }); };
   const sameBinding = (a, b) => !!a && !!b && a.projectId === b.projectId && a.openEpoch === b.openEpoch;
@@ -86,12 +86,12 @@ export function createDrawLiveSession({
     return request(`/draw-sessions/${encodeURIComponent(bound.sessionId)}`, { method: 'DELETE', token: bound.browserToken, keepalive: true }).catch(() => {});
   }
   function stop(message = '接続を終了しました。') {
-    const old = session; generation += 1; session = null; pendingAck = null; completed.clear();
+    failures = 0; resuming = false; const old = session; generation += 1; session = null; pendingAck = null; completed.clear();
     usageController?.abort(); usageController = null;
     if (usageTimer != null) cancel(usageTimer); usageTimer = null;
     usageRequest = null;
     if (timer != null) cancel(timer); if (expiryTimer != null) cancel(expiryTimer); timer = null; expiryTimer = null; controller?.abort(); controller = null;
-    publish({ phase: 'idle', mode: 'legacy', pairingCode: '', expiresAt: null, message,
+    publish({ phase: 'idle', mode: 'legacy', pairingCode: '', expiresAt: null, idleAt:null, paused:false, message,
       usageStatus: view.usage ? 'ready' : 'idle', usageMessage: view.usage ? '' : '利用状況をまだ取得していません。' });
     return revoke(old);
   }
@@ -140,6 +140,15 @@ export function createDrawLiveSession({
     if (!current(ticket)) return;
     completed.set(command.requestId, { digest, body }); pendingAck = { command, body };
   }
+  function armExpiry(ticket) {
+    if (expiryTimer != null) cancel(expiryTimer);
+    expiryTimer = schedule(() => { if (ticket === generation) void stop('接続の有効期限が切れました。'); }, Math.max(0, expires(session.expiresAt) - now()));
+  }
+  function resume() {
+    if (!session || !view.paused || resuming) return;
+    resuming = true;
+    void poll(generation);
+  }
   async function poll(ticket) {
     if (!current(ticket)) { if (ticket === generation && session) void stop('接続の有効期限が切れました。'); return; }
     if (!isActive()) { void stop('描画モードを離れたため接続を終了しました。'); return; }
@@ -147,9 +156,25 @@ export function createDrawLiveSession({
     try {
       if (pendingAck) await acknowledge(ticket);
       if (!current(ticket)) return;
-      const response = await request(`/draw-sessions/${encodeURIComponent(session.sessionId)}/commands`, { token: session.browserToken, signal: controller.signal });
+      const response = await request(`/draw-sessions/${encodeURIComponent(session.sessionId)}/commands${resuming ? '?resume=1' : ''}`, {
+        method: resuming ? 'POST' : 'GET', token: session.browserToken,
+        signal: typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]) : controller.signal
+      });
       if (!current(ticket)) return;
-      if (response.connected) publish({ phase: 'connected', pairingCode: '', message: 'この作品を操作できます。' });
+      failures = 0; resuming = false;
+      if (response.connected && session.mode === 'oauth' && Number.isFinite(response.idleAt) && Number.isFinite(response.expiresAt)) {
+        if (session.expiresAt !== response.expiresAt) {
+          session.expiresAt = response.expiresAt;
+          armExpiry(ticket);
+        }
+        const paused = response.paused === true;
+        const message = paused ? '休止中です。Drawを操作すると再接続します。' : '自動再接続オン・GPT操作が20分ないと休止します。';
+        if (view.message !== message || view.idleAt !== response.idleAt) publish({phase:'connected',pairingCode:'',expiresAt:response.expiresAt,idleAt:response.idleAt,paused,message});
+        if (paused) return;
+      } else if (response.connected) {
+        if (view.message !== 'この作品を操作できます。') publish({ phase: 'connected', pairingCode: '', message: 'この作品を操作できます。' });
+      }
       else if (view.phase === 'connected') { void stop('ChatGPTとの接続を終了しました。'); return; }
       for (const command of response.commands || []) {
         if (!current(ticket)) break;
@@ -158,9 +183,10 @@ export function createDrawLiveSession({
     } catch (cause) {
       if (!current(ticket)) return;
       if (cause?.httpStatus && cause.httpStatus < 500 || cause?.code === 'SESSION_LIMIT' || cause?.code === 'REQUEST_ID_CONFLICT') { fail(cause.message); return; }
-      publish({ message: pendingAck ? '操作の結果を再送しています。操作自体は繰り返しません。' : '接続を確認しています。' });
+      failures = Math.min(5, failures+1);
+      publish({ message: pendingAck ? '操作の結果を再送しています。操作自体は繰り返しません。' : '通信が戻ると自動で再接続します。' });
     }
-    if (current(ticket)) timer = schedule(() => { void poll(ticket); }, 500);
+    if (current(ticket)) timer = schedule(() => { void poll(ticket); }, failures ? Math.min(10000, 500 * 2 ** (failures-1)) : 500);
   }
   async function start({ mode = 'legacy' } = {}) {
     if (!['legacy', 'oauth'].includes(mode)) throw new TypeError('Draw connection mode must be legacy or oauth');
@@ -180,9 +206,9 @@ export function createDrawLiveSession({
       // getAgentState has no project title, so omit projectName rather than guessing one.
       const opened = await request(createPath, { method: 'POST', body: { projectBinding: binding }, signal: controller.signal });
       if (ticket !== generation || !sameBinding(draw.getAgentState({ includePixels: false }).projectBinding, binding)) { await revoke(opened); return; }
-      session = { ...opened, projectBinding: binding };
+      session = { ...opened, mode, projectBinding: binding };
       if (!Number.isFinite(expires(opened.expiresAt)) || now() >= expires(opened.expiresAt)) throw error('INVALID_EXPIRY', '有効な接続を作成できませんでした。');
-      expiryTimer = schedule(() => { if (ticket === generation) void stop('接続の有効期限が切れました。'); }, Math.max(0, expires(opened.expiresAt) - now()));
+      armExpiry(ticket);
       publish({ phase: 'waiting', mode, pairingCode: opened.pairingCode, expiresAt: opened.expiresAt,
         message: mode === 'oauth' ? 'ChatGPTが開く接続許可画面に入力してください。チャット本文には貼りません。' : 'ChatGPTで接続コードを使用してください。' });
       void refreshUsage({ force: true });
@@ -196,5 +222,5 @@ export function createDrawLiveSession({
       throw cause;
     }
   }
-  return { start, stop, refreshUsage, getState: () => ({ ...view, usage: view.usage ? { ...view.usage } : null }), get connected() { return view.phase === 'connected'; } };
+  return { start, stop, resume, refreshUsage, getState: () => ({ ...view, usage: view.usage ? { ...view.usage } : null }), get connected() { return view.phase === 'connected'; } };
 }
