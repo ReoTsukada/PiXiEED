@@ -79,16 +79,16 @@ export function projects(editor){
     if(!session||session.expires_at<Date.now()/1000+60)session=await auth.getSession();
     if(live&&session&&live.account!==session.user.id){stop();throw Error('アカウントが切り替わりました');}
     if(!session||session.user.is_anonymous)throw Error('マイページで登録・ログインしてください');
-    const res=await fetch(config.url+'/rest/v1/rpc/draw_project_v2',{method:'POST',signal:AbortSignal.timeout(15000),
+    const res=await fetch(config.url+'/rest/v1/rpc/'+(['discussion','post','remove'].includes(action)?'draw_discussion_v1':'draw_project_v2'),{method:'POST',signal:AbortSignal.timeout(15000),
       headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
       body:JSON.stringify({action,pid,payload,expected})});
     if(res.status===401)session=null;
     const data=await res.json();
-    if(!res.ok)throw Error(({stale:'更新が多いため競合しました。端末に保存して開き直してください',capacity:'空き枠がありません',denied:'参加権限がありません',size:'共有データの上限を超えました',registered:'登録済みアカウントが必要です'})[data.message]||'接続できません');
+    if(!res.ok)throw Error(({slow:'送信間隔を少し空けてください',stale:'更新が多いため競合しました。端末に保存して開き直してください',capacity:'空き枠がありません',denied:'参加権限がありません',size:'共有データの上限を超えました',registered:'登録済みアカウントが必要です'})[data.message]||'接続できません');
     return data;
   }
   function stop(){
-    const s=live;live=null;badge.hidden=true;
+    const s=live;live=null;badge.hidden=true;if(s&&dialog?.open)dialog.close();
     if(!s)return;
     clearInterval(s.tick);clearInterval(s.beat);clearTimeout(s.retry);s.socket?.close();
   }
@@ -146,7 +146,7 @@ export function projects(editor){
       else{badge.textContent='共有・再接続中';s.backoff=Date.now()+2500;}
     }finally{s.busy=false;}
   }
-  async function connect(id,created){
+  async function connect(id,created,projectTitle){
     if(live)throw Error('先に現在の共有を切断してください');
     const binding=editor.binding();
     const r=await call('pull',id);
@@ -158,7 +158,8 @@ export function projects(editor){
       await editor.open(a);
     }
     if(disposed)return;
-    const s=live={id,account:session.user.id,topic:r.topic,rev:r.revision,base:r.document,local:created||editor.read(),binding:editor.binding(),next:0,backoff:0};
+    const title=projectTitle||'共有プロジェクト';
+    const s=live={id,title,account:session.user.id,topic:r.topic,rev:r.revision,base:r.document,local:created||editor.read(),binding:editor.binding(),next:0,backoff:0};
     badge.hidden=false;badge.textContent='共有中 · '+s.rev;
     dialog.close();
     s.tick=setInterval(()=>tick(s),140);
@@ -167,13 +168,13 @@ export function projects(editor){
   function warn(e){if(live&&pending(live)){e.preventDefault();e.returnValue=true;}}
   window.addEventListener('beforeunload',warn);
   let working=false;
-  function show(){
+  function show(inProject=false){
     if(working||disposed||dialog?.open)return;
     dialog?.remove();
     dialog=document.createElement('dialog');
     dialog.style.cssText='width:min(94vw,490px);max-height:85dvh;overflow:auto;background:#18242e;color:white;border:1px solid #52606c;border-radius:16px;padding:20px;font:14px/1.6 sans-serif';
-    dialog.innerHTML=`<style>.pxshare button,.pxshare input{padding:10px;margin:3px;border-radius:9px;border:1px solid #697885;color:white;background:#2d3d49;font:inherit;max-width:95%}.pxshare article{padding:12px 0;border-bottom:1px solid #475866;overflow-wrap:anywhere}.pxshare button:first-of-type{background:#16675f}</style><section class="pxshare"><button style="float:right">閉じる</button><h2>共有プロジェクト</h2><p role="status"></p><div class="pxshare-body"></div></section>`;
-    document.body.append(dialog);dialog.showModal();
+    dialog.innerHTML=`<style>.pxshare button,.pxshare input{padding:10px;margin:3px;border-radius:9px;border:1px solid #697885;color:white;background:#2d3d49;font:inherit;max-width:95%}.pxshare article{padding:12px 0;border-bottom:1px solid #475866;overflow-wrap:anywhere}.pxshare h2{margin:4px 0 16px;font-size:18px;overflow-wrap:anywhere}.pxshare button{cursor:pointer;padding:9px 12px;border-color:#435362}.pxshare button:hover{background:#38505b}.pxshare button:focus-visible,.pxshare textarea:focus-visible{outline:2px solid #77e7ce}.pxshare small{color:#b3c6ce}.pxshare p:empty{display:none}.pxshare .px-tabs:not([hidden]),.pxshare .px-compose{display:flex;gap:5px}.px-tabs{background:#101c24;padding:4px;border-radius:12px;margin-bottom:12px}.pxshare .px-tabs button{flex:1;border:0;margin:0;padding:9px 2px;background:transparent}.pxshare .px-tabs [aria-pressed=true],.pxshare .px-compose button,.pxshare-body>button:first-child{background:#137367;color:white}.px-feed{height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain;padding:4px}.px-feed article{background:#243541;border:0;border-radius:12px;padding:10px 12px;margin:6px 9% 6px 0;white-space:pre-wrap}.px-feed article.px-mine{margin:6px 0 6px 9%;background:#164a48}.px-feed article button{float:right;font-size:12px;margin:0;padding:2px 5px;background:none;border:0;color:#cfdbdf}.px-feed article div{margin-top:6px}.px-compose{margin-top:10px}.px-compose textarea{min-width:0;flex:1;border-radius:10px;background:#101c24;border:1px solid #475866;color:white;padding:10px;font:16px sans-serif;resize:none}.pxshare-body article>button{margin-left:9px} </style><section class="pxshare"><button style="float:right">閉じる</button><h2>共有キャンバス</h2><div class="px-tabs" hidden></div><p role="status"></p><div class="pxshare-body"></div></section>`;
+    document.body.append(dialog);dialog.setAttribute('aria-label',inProject?'共有パネル':'共有キャンバス');dialog.showModal();
     dialog.onkeydown=e=>e.stopPropagation();
     dialog.oncancel=e=>{if(working)e.preventDefault();};
     dialog.querySelector('button').onclick=()=>{if(!working)dialog.close();};
@@ -187,10 +188,99 @@ export function projects(editor){
       const node=document.createElement(tag);node.textContent=label;parent.append(node);return node;
     }
     function button(parent,label,fn){const b=el(parent,'button',label);b.onclick=()=>run(fn);return b;}
+    const host=dialog;
+    let page=0,refresh,activeTab='',draft='';
+    function clearPanel(){
+      page++;clearInterval(refresh);
+      body.replaceChildren();activeTab='';
+      host.querySelector('.px-tabs').hidden=true;
+      host.querySelector('h2').textContent='共有キャンバス';
+    }
+    host.addEventListener('close',()=>{clearInterval(refresh);page++;});
+    async function panel(name='コメント'){
+      const s=live;
+      if(!s)return list();
+      const version=++page;
+      clearInterval(refresh);
+      const valid=()=>live===s&&host.open&&page===version;
+      const info=await call('discussion',s.id);
+      if(!valid())return;
+      const tabs=host.querySelector('.px-tabs');
+      tabs.hidden=false;tabs.replaceChildren();body.replaceChildren();
+      activeTab=name;
+      host.querySelector('h2').textContent=s.title||'共有プロジェクト';
+      for(const label of ['コメント','参加者','設定']){
+        const b=button(tabs,label,()=>panel(label));
+        b.setAttribute('aria-pressed',String(label===name));
+      }
+      if(name==='参加者'){
+        el(body,'small','メンバー '+info.members.length+'人');
+        for(const m of info.members)el(body,'article',(m.mine?'あなた':'参加者')+' · '+m.label+(m.owner?'　オーナー':''));
+        if(info.owner)button(body,'招待・ブロック管理',()=>manage({id:s.id,title:s.title}));
+      }else if(name==='設定'){
+        el(body,'article',badge.textContent);
+        if(info.owner)button(body,'招待コード・参加権限・削除',()=>manage({id:s.id,title:s.title}));
+        button(body,'共有キャンバス一覧',list);
+        button(body,'切断して端末で編集',async()=>{
+          if(pending(s)&&!confirm('未同期の変更は端末にのみ残ります。切断しますか？'))return;
+          stop();host.close();
+        });
+      }else{
+        const feed=el(body,'div','');feed.className='px-feed';feed.setAttribute('aria-label','作品のコメント');
+        const compose=el(body,'div','');compose.className='px-compose';
+        const input=el(compose,'textarea','');input.maxLength=500;input.rows=2;input.value=draft;
+        input.placeholder='コメントを書く';input.setAttribute('aria-label','コメントを書く');
+        input.oninput=()=>{draft=input.value;};
+        let data=info.messages, request=0;
+        const send=button(compose,'送信',async()=>{
+          const value=input.value.trim();if(!value){input.focus();return;}
+          input.disabled=true;
+          try{
+            const result=await call('post',s.id,{body:value});
+            if(!valid())return;
+            request++;draft=input.value='';data=result.messages;render(true);
+          }finally{input.disabled=false;input.focus();}
+        });
+        input.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing)send.click();};
+        function render(bottom=false){
+          const pos=feed.scrollTop;
+          feed.replaceChildren();
+          if(!data.length)el(feed,'p','まだコメントはありません。制作の相談やメモを残せます。');
+          if(data.length>=40)button(feed,'以前のコメント',async()=>{
+            const older=await call('discussion',s.id,{},Number(data[0].id));
+            if(!valid())return;
+            if(!older.messages.length){feed.firstChild.remove();return;}
+            const h=feed.scrollHeight;data=[...older.messages,...data];render();feed.scrollTop+=feed.scrollHeight-h;
+          });
+          for(const msg of data){
+            const row=el(feed,'article','');row.className=msg.mine?'px-mine':'';
+            el(row,'small',(msg.mine?'あなた':msg.name)+'　'+new Date(msg.time).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+            if(info.owner||msg.mine)button(row,'削除',async()=>{
+              if(!confirm('このコメントを削除しますか？'))return;
+              const result=await call('remove',s.id,{id:msg.id});
+              if(valid()){request++;data=result.messages;render();}
+            });
+            el(row,'div',msg.body);
+          }
+          feed.scrollTop=bottom?feed.scrollHeight:pos;
+        }
+        render(true);
+        refresh=setInterval(async()=>{
+          if(!valid()){clearInterval(refresh);return;}
+          if(working||document.hidden||data.length>40)return;
+          const ticket=++request;
+          try{
+            const result=await call('discussion',s.id);
+            if(!valid()||ticket!==request||working||equal(data,result.messages))return;
+            data=result.messages;render(feed.scrollHeight-feed.clientHeight-feed.scrollTop<40);
+          }catch(e){if(valid()){status.textContent=e.message;if(e.message.includes('権限')){feed.replaceChildren();clearInterval(refresh);}}}
+        },5000);
+      }
+    }
     async function manage(p,action='info',target){
       const data=await call(action,p.id,{target});
-      body.replaceChildren();
-      button(body,'一覧へ',list);
+      clearPanel();
+      button(body,live?'共有パネルに戻る':'一覧へ',live?()=>panel('設定'):list);
       el(body,'h3',p.title);
       el(body,'p','コードを知る登録ユーザーは全レイヤーを編集できます。ブロックするとコードも変わります。');
       const code=el(body,'input','');code.value=data.invite;code.readOnly=true;
@@ -202,12 +292,13 @@ export function projects(editor){
       }
       button(body,'共有作品を削除',async()=>{
         if(!confirm('参加者全員が開けなくなります。共有作品を削除して枠を空けますか？'))return;
-        await call('delete',p.id);if(live?.id===p.id)stop();await list();
+        await call('delete',p.id);if(live?.id===p.id){stop();return;}await list();
       });
     }
     async function list(){
       const data=await call('list');
-      body.replaceChildren();
+      clearPanel();
+      if(live)button(body,'共有パネルを開く',()=>panel());
       el(body,'p','所有 '+data.projects.filter(p=>p.owner).length+' / '+data.slots+' 枠　参加は枠を使いません');
       el(body,'p','あなたの参加者ID　'+session.user.id.slice(0,8));
       if(live){
@@ -224,16 +315,16 @@ export function projects(editor){
           const a=editor.read(),binding=editor.binding();
           const {id}=await call('create',null,{title,document:pack(a)});
           if(!editor.same(binding))throw Error('共有作品を一覧から開き直してください');
-          await connect(id,a);
+          await connect(id,a,title);
         });
         button(body,'コードで参加',async()=>{
           const code=prompt('招待コード')?.trim();if(!code)return;
-          const {id}=await call('join',code);await connect(id);
+          const {id}=await call('join',code);await connect(id,null,(await call('list')).projects.find(p=>p.id===id)?.title);
         });
       }
       for(const p of data.projects){
         const row=el(body,'article',p.title+(p.id===live?.id?' · 接続中':''));
-        if(!live)button(row,'開く',()=>connect(p.id));
+        if(!live)button(row,'開く',()=>connect(p.id,null,p.title));
         if(p.owner)button(row,'招待・管理',()=>manage(p));
         else button(row,'退出',async()=>{
           if(!confirm('再参加には招待コードが必要です。退出しますか？'))return;
@@ -242,9 +333,9 @@ export function projects(editor){
       }
       await purchases(body,button,el,list,session);
     }
-    run(list);
+    run(inProject&&live?()=>panel():list);
   }
-  badge.onclick=show;
+  badge.title='共有パネルを開く';badge.setAttribute('aria-label','共有パネルを開く');badge.onclick=()=>show(true);
   return {show,dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
 }
 

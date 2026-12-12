@@ -1561,7 +1561,21 @@ const symmetryButtons = [...document.querySelectorAll('[data-symmetry]')];
 const roomButton=document.createElement('button');
 roomButton.type='button';roomButton.title='共同編集';roomButton.setAttribute('aria-label','共同編集');
 roomButton.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-7q7 0 7 7"/></svg><span class="draw-button-label">共同編集</span>';
-$('.draw-settings-panel').append(roomButton);
+roomButton.title='共有キャンバス';roomButton.setAttribute('aria-label','共有キャンバス');
+roomButton.querySelector('span').textContent='共有キャンバス';
+roomButton.style.cssText='display:flex;gap:5px;align-items:center;margin-left:auto;background:#18675f;border:1px solid #50a89c;color:#fff;border-radius:10px;font:bold 12px sans-serif;padding:8px;white-space:nowrap';
+roomButton.querySelector('svg').setAttribute('width','18');
+roomButton.querySelector('svg').setAttribute('height','18');
+roomButton.querySelector('span').className='';
+function mountShareButton(){
+  const heading=document.querySelector('#pxd-panel .project-sheet__heading');
+  if(!heading)return false;
+  heading.insertBefore(roomButton,heading.lastElementChild);return true;
+}
+if(!mountShareButton()){
+  const observer=new MutationObserver(()=>{if(mountShareButton())observer.disconnect();});
+  observer.observe(document.body,{childList:true});scope.add(()=>observer.disconnect());
+}
 let projectSharing;
 scope.add(()=>{projectSharing?.dispose();roomButton.remove();});
 function sharedReady(){
@@ -1580,11 +1594,12 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 scope.listen(roomButton,'click',async()=>{
-  if(!sharedReady()||!canEdit()){toast('操作を完了してから共有してください');return;}
+  document.querySelector('#pxd-panel')?.close();
+  if(!sharedReady()||!canEdit()){toast('Drawに戻り、操作を完了してから共有してください');return;}
   $('#draw-settings-picker').open=false;
   roomButton.disabled=true;
   try{
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-projects-2';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-discussion-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
