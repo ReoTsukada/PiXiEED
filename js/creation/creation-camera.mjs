@@ -98,6 +98,11 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     body.creation-suite[data-creation-mode="camera"] #regionMergeCancel::before,
     body.creation-suite[data-creation-mode="camera"] #cameraSaveDialog form[method="dialog"] button::before { -webkit-mask-image:url('/assets/icons/pixieed/close.svg'); mask-image:url('/assets/icons/pixieed/close.svg'); }
     body.creation-suite[data-creation-mode="camera"] #toolbarContextMore::before { -webkit-mask-image:url('/assets/icons/pixieed/menu.svg'); mask-image:url('/assets/icons/pixieed/menu.svg'); }
+    body.creation-suite #camera-layout-toggle { font-size:0 !important; gap:0 !important; }
+    body.creation-suite #camera-layout-toggle::before { content:""; display:block; width:24px; height:24px; background:currentColor; -webkit-mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4%209V4h5%20M15%204h5v5%20M20%2015v5h-5%20M9%2020H4v-5' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4%209V4h5%20M15%204h5v5%20M20%2015v5h-5%20M9%2020H4v-5' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    body.creation-suite[data-creation-mode="camera"][data-camera-layout="large"] .creation-camera-controls .creation-control-button,
+    body.creation-suite[data-creation-mode="camera"][data-camera-layout="large"] .app-tabs #capture { background:rgba(38,51,61,.76) !important; border-color:#ffffff70 !important; -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px); box-shadow:0 2px 9px #0005; }
+    body.creation-suite[data-creation-mode="camera"][data-camera-layout="large"] .creation-camera-controls :is(.lc-toolbar,.lc-settings-wrap) { background:rgba(32,42,51,.38) !important; border-color:#ffffff38 !important; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
   `;
   // These Draw controls are mounted lazily after mode ownership is recorded.
   // Scope their visibility to camera so retained Draw/Audio tools stay intact.
@@ -458,7 +463,23 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     if (isActive()) { updateSelectionCameraView(); updatePlacement(); }
     if (isActive()) void updateTarget();
   });
-  mountToolHeaderControls(document, { scope, selectors: ['#cameraChooseImage', '#flipCamera'] });
+  const headerControlGroup = mountToolHeaderControls(document, { scope, selectors: ['#cameraChooseImage', '#flipCamera'] });
+  const cameraLayoutToggle = document.querySelector('#camera-layout-toggle');
+  const cameraLayoutToggleMarker = cameraLayoutToggle ? document.createComment('camera-layout-header-return') : null;
+  if (cameraLayoutToggle) {
+    cameraLayoutToggle.before(cameraLayoutToggleMarker);
+    cameraLayoutToggle.classList.add('px-tool-header-control');
+    cameraLayoutToggle.dataset.modeOwner = 'camera';
+  }
+  const cameraLayoutHeaderSlot = document.createElement('div');
+  cameraLayoutHeaderSlot.className = 'px-tool-header-slot camera-layout-header-slot';
+  cameraLayoutHeaderSlot.dataset.modeOwner = 'camera';
+  cameraLayoutHeaderSlot.append(cameraLayoutToggle);
+  (headerControlGroup || document.querySelector('.px-tool-header-controls'))?.append(cameraLayoutHeaderSlot);
+  const cameraLayoutToggleLabelObserver = new MutationObserver(() => {
+    if (cameraLayoutToggle?.title) cameraLayoutToggle.setAttribute('aria-label', cameraLayoutToggle.title);
+  });
+  if (cameraLayoutToggle) cameraLayoutToggleLabelObserver.observe(cameraLayoutToggle, { attributes:true, attributeFilter:['title'] });
   const headerControls = [...document.querySelectorAll('.px-tool-header-slot,.project-bar')].filter(node => !beforeHeader.has(node));
   const extraNodes = [imageStatus, saveDialog].filter(Boolean);
   for (const node of headerControls) node.dataset.modeOwner = 'camera';
@@ -503,6 +524,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
     const value = layout === 'large' ? 'large' : 'draw';
     surface.dataset.cameraLayout = value;
     stage.dataset.cameraLayout = value;
+    document.body.dataset.cameraLayout = value;
     fit();
     return value;
   };
@@ -523,7 +545,7 @@ export async function mountCreationCamera({ scope, board, dock, nav, draw, getAu
   if (scope?.disposed || !isCurrent()) throw new Error('カメラモードが終了しました。');
   instance.closeResult(); instance.suspend(); setInteractive(false);
   scope.listen(window, 'resize', fit);
-  scope.add(() => { enterEpoch++; setInteractive(false); unsubscribeDraw?.(); observer?.disconnect(); controlStateObserver?.disconnect(); resultPreviewObserver?.disconnect(); discardResultPreview(); controlHost.remove(); instance?.dispose(); style?.remove(); });
+  scope.add(() => { enterEpoch++; setInteractive(false); unsubscribeDraw?.(); observer?.disconnect(); controlStateObserver?.disconnect(); resultPreviewObserver?.disconnect(); cameraLayoutToggleLabelObserver.disconnect(); if (cameraLayoutToggle && cameraLayoutToggleMarker?.isConnected) cameraLayoutToggleMarker.replaceWith(cameraLayoutToggle); else cameraLayoutToggle?.remove(); cameraLayoutToggle?.classList.remove('px-tool-header-control'); if (cameraLayoutToggle) delete cameraLayoutToggle.dataset.modeOwner; cameraLayoutHeaderSlot.remove(); delete document.body.dataset.cameraLayout; discardResultPreview(); controlHost.remove(); instance?.dispose(); style?.remove(); });
   return {
     surface, controls, controlHost, shutter, headerControls, extraNodes, workspace: instance.workspace,
     setLayout,
