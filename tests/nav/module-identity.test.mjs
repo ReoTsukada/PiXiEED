@@ -32,6 +32,7 @@ const canonical = new Map([
   ['css/draw-viewport.css', 'rev=20261208-draw-shortcut-ux-1'],
   ['js/creation/draw-shortcuts.mjs', 'rev=20261208-draw-shortcut-ux-1'],
   ['js/creation/draw-page.mjs', 'rev=20261212-projects-2'],
+  ['js/creation/draw-room.mjs', 'rev=20261212-projects-2'],
   ['js/creation/draw-lazy-panels.mjs', 'rev=20261118-draw-button-label-1'],
   ['js/creation/draw-entry.mjs', 'rev=20261212-projects-2&nav=20261016-tool-operations-1'],
   ['js/creation/creation-runtime.mjs', 'rev=20261212-projects-2'],
