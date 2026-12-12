@@ -2,7 +2,7 @@ import { mountDrawMobileAnchorWhenReady } from '../ads/draw-mobile-anchor.mjs?re
 import { mountDrawDisplayAdWhenReady } from '../ads/draw-display-ad.mjs?rev=20261118-draw-display-ad-1';
 import { createModeScope } from './mode-scope.mjs?rev=20261001-independent-editors-1';
 import { readCreationModePointer } from './mode-entry.mjs?rev=20261016-tool-shell-1';
-import { mountDrawMode } from './draw-page.mjs?rev=20261212-discussion-1';
+import { mountDrawMode } from './draw-page.mjs?rev=20261212-share-header-1';
 import { mountProjectWorkspace } from './project-workspace.mjs?rev=20261128-gallery-three-rows-1';
 import { mountCreationModes } from './creation-modes.mjs?rev=20261212-display-preview-budget-1';
 import { getCreationSnapshot } from './creation-snapshot.mjs?rev=20261116-normal-release-2';

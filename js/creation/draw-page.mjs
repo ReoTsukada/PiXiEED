@@ -1576,6 +1576,28 @@ if(!mountShareButton()){
   const observer=new MutationObserver(()=>{if(mountShareButton())observer.disconnect();});
   observer.observe(document.body,{childList:true});scope.add(()=>observer.disconnect());
 }
+const shareSlot=document.createElement('div');
+shareSlot.className='px-tool-header-slot';
+const shareAction=document.createElement('button');
+shareAction.type='button';shareAction.id='creation-share-open';
+shareAction.className='px-tool-header-control';
+shareAction.title='共有キャンバス';
+shareAction.setAttribute('aria-label','共有キャンバスを開く');
+shareAction.setAttribute('aria-haspopup','dialog');
+const people=roomButton.querySelector('svg').cloneNode(true);
+people.setAttribute('width','22');people.setAttribute('height','22');people.setAttribute('aria-hidden','true');
+shareAction.append(people);shareSlot.append(shareAction);
+function placeShareAction(){
+  const file=document.querySelector('#creation-file-open')?.closest('.px-tool-header-slot');
+  if(!file)return false;
+  file.after(shareSlot);return true;
+}
+if(!placeShareAction()){
+  const watch=new MutationObserver(()=>{if(placeShareAction())watch.disconnect();});
+  watch.observe(document.body,{childList:true,subtree:true});
+  scope.add(()=>watch.disconnect());
+}
+scope.add(()=>shareSlot.remove());
 let projectSharing;
 scope.add(()=>{projectSharing?.dispose();roomButton.remove();});
 function sharedReady(){
@@ -1593,13 +1615,14 @@ function installShared(a,opening=false){
   installAnimationDocument(doc,{preserveTimelapse:!opening});
   pxdBridge?.markDirty();
 }
-scope.listen(roomButton,'click',async()=>{
+async function openSharing(fromHeader){
   document.querySelector('#pxd-panel')?.close();
+  if(fromHeader&&projectSharing?.connected()){projectSharing.show(true);return;}
   if(!sharedReady()||!canEdit()){toast('Drawに戻り、操作を完了してから共有してください');return;}
   $('#draw-settings-picker').open=false;
-  roomButton.disabled=true;
+  roomButton.disabled=true;shareAction.disabled=true;
   try{
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-discussion-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-share-header-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
@@ -1623,8 +1646,10 @@ scope.listen(roomButton,'click',async()=>{
     });
     projectSharing.show();
   }catch{toast('共同編集を開けませんでした');}
-  finally{roomButton.disabled=false;}
-});
+  finally{roomButton.disabled=false;shareAction.disabled=false;}
+}
+scope.listen(roomButton,'click',()=>openSharing(false));
+scope.listen(shareAction,'click',()=>openSharing(true));
 const gridButton = $('#draw-grid-toggle'), onionButton = $('#draw-onion-toggle');
 const settingsPicker = $('#draw-settings-picker'), settingsSummary = $('#draw-settings-summary');
 const symmetryAxes = symmetryButtons.map(button => {

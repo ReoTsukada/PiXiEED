@@ -173,7 +173,7 @@ export function projects(editor){
     dialog?.remove();
     dialog=document.createElement('dialog');
     dialog.style.cssText='width:min(94vw,490px);max-height:85dvh;overflow:auto;background:#18242e;color:white;border:1px solid #52606c;border-radius:16px;padding:20px;font:14px/1.6 sans-serif';
-    dialog.innerHTML=`<style>.pxshare button,.pxshare input{padding:10px;margin:3px;border-radius:9px;border:1px solid #697885;color:white;background:#2d3d49;font:inherit;max-width:95%}.pxshare article{padding:12px 0;border-bottom:1px solid #475866;overflow-wrap:anywhere}.pxshare h2{margin:4px 0 16px;font-size:18px;overflow-wrap:anywhere}.pxshare button{cursor:pointer;padding:9px 12px;border-color:#435362}.pxshare button:hover{background:#38505b}.pxshare button:focus-visible,.pxshare textarea:focus-visible{outline:2px solid #77e7ce}.pxshare small{color:#b3c6ce}.pxshare p:empty{display:none}.pxshare .px-tabs:not([hidden]),.pxshare .px-compose{display:flex;gap:5px}.px-tabs{background:#101c24;padding:4px;border-radius:12px;margin-bottom:12px}.pxshare .px-tabs button{flex:1;border:0;margin:0;padding:9px 2px;background:transparent}.pxshare .px-tabs [aria-pressed=true],.pxshare .px-compose button,.pxshare-body>button:first-child{background:#137367;color:white}.px-feed{height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain;padding:4px}.px-feed article{background:#243541;border:0;border-radius:12px;padding:10px 12px;margin:6px 9% 6px 0;white-space:pre-wrap}.px-feed article.px-mine{margin:6px 0 6px 9%;background:#164a48}.px-feed article button{float:right;font-size:12px;margin:0;padding:2px 5px;background:none;border:0;color:#cfdbdf}.px-feed article div{margin-top:6px}.px-compose{margin-top:10px}.px-compose textarea{min-width:0;flex:1;border-radius:10px;background:#101c24;border:1px solid #475866;color:white;padding:10px;font:16px sans-serif;resize:none}.pxshare-body article>button{margin-left:9px} </style><section class="pxshare"><button style="float:right">閉じる</button><h2>共有キャンバス</h2><div class="px-tabs" hidden></div><p role="status"></p><div class="pxshare-body"></div></section>`;
+    dialog.innerHTML=`<style>.pxshare button,.pxshare input{padding:10px;margin:3px;border-radius:9px;border:1px solid #697885;color:white;background:#2d3d49;font:inherit;max-width:95%}.pxshare article{padding:12px 0;border-bottom:1px solid #475866;overflow-wrap:anywhere}.pxshare h2{margin:4px 0 16px;font-size:18px;overflow-wrap:anywhere}.pxshare button{cursor:pointer;padding:9px 12px;border-color:#435362}.pxshare button:hover{background:#38505b}.pxshare button:focus-visible,.pxshare textarea:focus-visible{outline:2px solid #77e7ce}.pxshare small{color:#b3c6ce}.pxshare p:empty{display:none}.pxshare .px-tabs:not([hidden]),.pxshare .px-compose{display:flex;gap:5px}.px-tabs{background:#101c24;padding:4px;border-radius:12px;margin-bottom:12px}.pxshare .px-tabs button{flex:1;border:0;margin:0;padding:9px 2px;background:transparent}.pxshare .px-tabs [aria-pressed=true],.pxshare .px-compose button,.pxshare-body>button:first-child{background:#137367;color:white}.px-feed{height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain;padding:4px}.px-feed article{background:#243541;border:0;border-radius:12px;padding:10px 12px;margin:6px 9% 6px 0;white-space:pre-wrap}.px-feed article.px-mine{margin:6px 0 6px 9%;background:#164a48}.px-feed article button{float:right;font-size:12px;margin:0;padding:2px 5px;background:none;border:0;color:#cfdbdf}.px-feed article div{margin-top:6px}.px-compose{margin-top:10px}.px-compose textarea{min-width:0;flex:1;border-radius:10px;background:#101c24;border:1px solid #475866;color:white;padding:10px;font:16px sans-serif;resize:none}.pxshare-body article>button{margin-left:9px} .px-quota{display:flex;align-items:center;gap:15px;padding:15px;margin:12px 0 6px;background:#213a44;border:1px solid #37606b;border-radius:16px}.px-quota>div{display:grid;gap:5px;flex:1;min-width:0}.px-quota strong{font-size:17px}.px-quota progress{width:100%;height:7px;accent-color:#48dfbd}.pxshare .px-quota button{background:#78ebce;color:#10312d;font-size:26px;line-height:1;width:44px;height:44px;padding:0;border-radius:14px}.pxshare .px-plan{display:block;text-align:left;width:100%;max-width:100%;margin:9px 0;padding:14px}.pxshare .px-plan[aria-pressed=true]{background:#124941;border-color:#73e6c9}.px-plan strong{float:right}.px-plan small{display:block}.pxshare .px-pay{width:100%;max-width:100%;margin:14px 0 0;background:#76e5c7;color:#0c332d;font-weight:bold}.pxshare select{float:right;background:#243541;color:white;border:1px solid #658187;padding:8px;border-radius:9px}</style><section class="pxshare"><button style="float:right">閉じる</button><h2>共有キャンバス</h2><div class="px-tabs" hidden></div><p role="status"></p><div class="pxshare-body"></div></section>`;
     document.body.append(dialog);dialog.setAttribute('aria-label',inProject?'共有パネル':'共有キャンバス');dialog.showModal();
     dialog.onkeydown=e=>e.stopPropagation();
     dialog.oncancel=e=>{if(working)e.preventDefault();};
@@ -299,7 +299,19 @@ export function projects(editor){
       const data=await call('list');
       clearPanel();
       if(live)button(body,'共有パネルを開く',()=>panel());
-      el(body,'p','所有 '+data.projects.filter(p=>p.owner).length+' / '+data.slots+' 枠　参加は枠を使いません');
+      const used=data.projects.filter(p=>p.owner).length;
+      const card=el(body,'div','');card.className='px-quota';
+      const meter=el(card,'div','');
+      el(meter,'small','共有キャンバス　残り '+Math.max(0,data.slots-used)+' 枠');
+      el(meter,'strong',used+' / '+data.slots+' 枠 使用中');
+      const bar=el(meter,'progress','');bar.max=data.slots;bar.value=used;bar.setAttribute('aria-label','所有枠の使用状況');
+      const plus=button(card,'＋',async()=>{
+        clearPanel();host.querySelector('h2').textContent='共有枠を追加';
+        button(body,'‹ 一覧へ',list);
+        await purchases(body,button,el,list,session,data.slots);
+      });
+      plus.title='共有枠を追加';plus.setAttribute('aria-label',plus.title);
+      el(body,'small','招待された作品は枠を使いません');
       el(body,'p','あなたの参加者ID　'+session.user.id.slice(0,8));
       if(live){
         el(body,'p',badge.textContent);
@@ -331,15 +343,15 @@ export function projects(editor){
           await call('leave',p.id);if(live?.id===p.id)stop();await list();
         });
       }
-      await purchases(body,button,el,list,session);
+
     }
     run(inProject&&live?()=>panel():list);
   }
   badge.title='共有パネルを開く';badge.setAttribute('aria-label','共有パネルを開く');badge.onclick=()=>show(true);
-  return {show,dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
+  return {show,connected:()=>Boolean(live),dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
 }
 
-async function purchases(body,button,el,list,session){
+async function purchases(body,button,el,list,session,slots){
   const key='draw-order:'+session.user.id;
   async function request(data){
     const r=await fetch(config.url+'/functions/v1/draw-slots',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)});
@@ -353,16 +365,36 @@ async function purchases(body,button,el,list,session){
     localStorage.removeItem(key);await list();
   });
   const enabled=await request({check:true}).catch(()=>null);
-  if(!enabled?.ready)return;
-  el(body,'p','追加枠は買い切りです。削除後も再利用できます。');
-  for(const [currency,prices] of [['jpy',['100円','1,000円']],['usd',['$1','$10']]]){
-    for(const count of [1,11])button(body,count+'枠 '+prices[count===1?0:1],async()=>{
+  if(!enabled?.ready){el(body,'p','現在購入できません。時間をおいて再度お試しください。');return;}
+  const currencyPicker=el(body,'select','');currencyPicker.setAttribute('aria-label','決済通貨');
+  currencyPicker.add(new Option('日本円','jpy'));currencyPicker.add(new Option('USD','usd'));
+  currencyPicker.value=navigator.language.startsWith('ja')?'jpy':'usd';
+  el(body,'p','現在の所有枠　'+slots+' 枠');
+  let count=1;
+  const plans=[1,11].map(n=>{
+    const b=button(body,'',()=>{count=n;update();});b.className='px-plan';
+    const price=el(b,'strong','');el(b,'b',n===1?'＋ 1 枠':'＋ 11 枠');el(b,'small',n===1?'必要な分だけ追加':'10枠分の料金で1枠プレゼント');
+    return {b,n,price};
+  });
+  const summary=el(body,'p','');
+  el(body,'small','買い切り・自動更新なし。作品を削除すると枠は再利用できます。');
+  const pay=button(body,'',async()=>{
+      const currency=currencyPicker.value;
       const tab=window.open('about:blank','_blank');
       if(!tab)throw Error('決済画面を開けませんでした');
       try{
         const r=await request({count,currency});
-        localStorage.setItem(key,r.order);tab.opener=null;tab.location.replace(r.url);await list();
+        localStorage.setItem(key,r.order);tab.opener=null;tab.location.replace(r.url);
+        body.replaceChildren();button(body,'‹ 一覧へ',list);
+        await purchases(body,button,el,list,session,slots);
       }catch(e){tab.close();throw e;}
-    });
+  });
+  pay.className='px-pay';
+  function update(){
+    const amount=n=>currencyPicker.value==='jpy'?(n===1?'100円':'1,000円'):(n===1?'$1':'$10');
+    for(const {b,n,price} of plans){b.setAttribute('aria-pressed',String(n===count));price.textContent=amount(n);}
+    summary.textContent='購入後の所有枠　'+slots+' → '+(slots+count)+' 枠';
+    pay.textContent=amount(count)+'　Stripeで決済へ →';
   }
+  currencyPicker.onchange=update;update();
 }
