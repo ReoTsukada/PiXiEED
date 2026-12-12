@@ -1570,7 +1570,64 @@ roomButton.querySelector('span').className='';
 function mountShareButton(){
   const heading=document.querySelector('#pxd-panel .project-sheet__heading');
   if(!heading)return false;
-  heading.insertBefore(roomButton,heading.lastElementChild);return true;
+  heading.insertBefore(roomButton,heading.lastElementChild);
+  const sheet=heading.closest('dialog'), pane=sheet?.querySelector('#project-library-pane');
+  if(!pane)return true;
+  const strip=document.createElement('section');
+  strip.setAttribute('aria-label','共有キャンバス');
+  strip.style.cssText='margin:0 0 10px;min-width:0';
+  pane.prepend(strip);
+  const search=pane.querySelector('input[type=search]');
+  let epoch=0,rooms=[];
+  function render(){
+    strip.replaceChildren();
+    const term=search?.hidden?'':search?.value.trim().toLowerCase();
+    const visible=rooms.filter(p=>!term||p.title?.toLowerCase().includes(term));
+    if(!visible.length)return;
+    const label=document.createElement('strong');
+    label.style.cssText='font:600 12px sans-serif;color:#86e5d6';
+    label.textContent='共有キャンバス · '+visible.length;
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;gap:8px;overflow-x:auto;padding:6px 0;scroll-snap-type:x proximity';
+    for(const p of visible){
+      const card=document.createElement('button');
+      card.type='button';
+      card.style.cssText='display:grid;grid-template-columns:20px minmax(0,1fr);gap:4px 8px;align-items:center;flex:0 0 min(180px,78%);padding:9px 10px;background:#103f3d;color:white;border:1px solid #499e92;border-radius:12px;text-align:left;scroll-snap-align:start';
+      const icon=roomButton.querySelector('svg').cloneNode(true);
+      icon.style.cssText='grid-row:1/3;color:#86e5d6';icon.setAttribute('aria-hidden','true');
+      const title=document.createElement('strong'),role=document.createElement('small');
+      title.textContent=p.title||'共有作品';title.style.cssText='font:bold 13px sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      role.textContent=(p.owner?'自分の作品':'参加中')+(p.active?' · 接続中':'');
+      role.style.cssText='color:#a7f2e6;font:11px sans-serif';
+      card.title=title.textContent+'（共有キャンバス）';
+      card.onclick=()=>openSharing(p.active,p);
+      card.append(icon,title,role);row.append(card);
+    }
+    strip.append(label,row);
+  }
+  async function refreshShared(){
+    const ticket=++epoch;
+    rooms=[];render();
+    if(!sheet.open||pane.hidden)return;
+    try{
+      const controller=await sharedController();
+      if(!controller||ticket!==epoch)return;
+      const result=await controller.library();
+      if(ticket!==epoch||scope.disposed)return;
+      rooms=result;render();
+    }catch(e){
+      if(ticket!==epoch||scope.disposed||e.message?.includes('ログイン'))return;
+      const retry=document.createElement('button');retry.type='button';
+      retry.textContent='共有作品を再読み込み';retry.onclick=refreshShared;strip.append(retry);
+    }
+  }
+  const watcher=new MutationObserver(refreshShared);
+  watcher.observe(sheet,{attributes:true,attributeFilter:['open']});
+  watcher.observe(pane,{attributes:true,attributeFilter:['hidden']});
+  search?.addEventListener('input',render);
+  scope.add(()=>{++epoch;watcher.disconnect();strip.remove();search?.removeEventListener('input',render);});
+  queueMicrotask(refreshShared);
+  return true;
 }
 if(!mountShareButton()){
   const observer=new MutationObserver(()=>{if(mountShareButton())observer.disconnect();});
@@ -1615,14 +1672,8 @@ function installShared(a,opening=false){
   installAnimationDocument(doc,{preserveTimelapse:!opening});
   pxdBridge?.markDirty();
 }
-async function openSharing(fromHeader){
-  document.querySelector('#pxd-panel')?.close();
-  if(fromHeader&&projectSharing?.connected()){projectSharing.show(true);return;}
-  if(!sharedReady()||!canEdit()){toast('Drawに戻り、操作を完了してから共有してください');return;}
-  $('#draw-settings-picker').open=false;
-  roomButton.disabled=true;shareAction.disabled=true;
-  try{
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-share-header-1';
+async function sharedController(){
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-share-library-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
@@ -1644,8 +1695,18 @@ async function openSharing(fromHeader){
         if(!opened)throw Error('元作品を保存できなかったため接続を中止しました');
       }
     });
-    projectSharing.show();
-  }catch{toast('共同編集を開けませんでした');}
+    return projectSharing;
+}
+async function openSharing(fromHeader,selectedRoom=null){
+  document.querySelector('#pxd-panel')?.close();
+  if(fromHeader&&projectSharing?.connected()){projectSharing.show(true);return;}
+  if(!sharedReady()||!canEdit()){toast('Drawに戻り、操作を完了してから共有してください');return;}
+  $('#draw-settings-picker').open=false;
+  roomButton.disabled=true;shareAction.disabled=true;
+  try{
+    const sharing=await sharedController();
+    sharing?.show(false,selectedRoom);
+ }catch{toast('共同編集を開けませんでした');}
   finally{roomButton.disabled=false;shareAction.disabled=false;}
 }
 scope.listen(roomButton,'click',()=>openSharing(false));

@@ -168,7 +168,7 @@ export function projects(editor){
   function warn(e){if(live&&pending(live)){e.preventDefault();e.returnValue=true;}}
   window.addEventListener('beforeunload',warn);
   let working=false;
-  function show(inProject=false){
+  function show(inProject=false,selected=null){
     if(working||disposed||dialog?.open)return;
     dialog?.remove();
     dialog=document.createElement('dialog');
@@ -345,10 +345,18 @@ export function projects(editor){
       }
 
     }
-    run(inProject&&live?()=>panel():list);
+    run(inProject&&live?()=>panel():selected&&!live?async()=>{
+      button(body,'‹ 一覧へ',list);
+      el(body,'h3',selected.title);
+      await connect(selected.id,null,selected.title);
+      if(dialog.open)await list();
+    }:list);
   }
   badge.title='共有パネルを開く';badge.setAttribute('aria-label','共有パネルを開く');badge.onclick=()=>show(true);
-  return {show,connected:()=>Boolean(live),dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
+  return {show,async library(){
+    const data=await call('list');
+    return data.projects.map(p=>({...p,active:p.id===live?.id}));
+  },connected:()=>Boolean(live),dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
 }
 
 async function purchases(body,button,el,list,session,slots){
