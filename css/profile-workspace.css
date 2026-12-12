@@ -113,3 +113,52 @@ body[data-page="profile"] .profile-workspace{padding-block:28px 56px}
 .profile-shelf-grid .portal-recent-meta { font-size: 11px; color: #566b5c; }
 .profile-shelf-status { margin: 0; }
 @media (max-width: 600px) { .profile-shelf-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Studio layout: the editor uses the compact variant inside its settings pane. */
+.profile-workspace :is(.profile-content,.profile-overview,.profile-utilities,.profile-shelf-group,.profile-identity>div,.profile-work-shelf,.profile-utilities>*){min-width:0;overflow-wrap:anywhere}
+.profile-workspace :is(a,button,summary,input,select):focus-visible{outline:3px solid #218473;outline-offset:3px}
+.profile-workspace .profile-utilities #pro{margin:0;grid-column:1/-1}
+.profile-workspace #pro summary{min-height:44px;flex-wrap:wrap}
+.profile-workspace #pro [data-actions]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.profile-workspace #pro :is(button,select){min-height:44px;max-width:100%;white-space:normal;margin:0}
+.profile-workspace .profile-work-shelf{grid-column:1/-1;gap:12px;margin:0;padding:16px;background:white;border:1px solid #dce6dd;border-radius:16px}
+.profile-workspace .profile-work-shelf h2{font-size:18px}
+.profile-workspace .profile-shelf-grid .portal-recent-card{overflow:hidden;min-width:0}
+.profile-workspace .profile-shelf-grid .portal-recent-title{display:block;width:100%}
+.profile-workspace .profile-tabs a,.profile-workspace .profile-map-link,.profile-workspace .profile-disclosure summary{min-height:46px}
+@media(min-width:960px){
+ html:not(.draw-profile) body[data-page="profile"] .profile-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,35%);width:min(1120px,94%);margin-inline:auto;gap:20px 26px;align-items:start}
+ .profile-workspace>[data-profile-root]{display:contents}
+ .profile-workspace .profile-head,.profile-workspace .profile-tabs{grid-column:1/-1;margin:0}
+ .profile-workspace .profile-content{grid-column:1;grid-row:3}
+ .profile-workspace .profile-utilities{grid-column:2;grid-row:3;grid-template-columns:minmax(0,1fr);margin:0;width:100%;padding:0}
+ .profile-workspace .profile-utilities>*{grid-column:1/-1}
+ .profile-workspace .profile-shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .profile-workspace .profile-utilities .profile-shortcut{gap:6px;padding-inline:10px}
+}
+@media(max-width:700px){
+ body[data-page="profile"] .profile-workspace{padding:14px 0 calc(82px + env(safe-area-inset-bottom))}
+ .profile-workspace>.container{width:calc(100% - 24px);padding-inline:0}
+ .profile-workspace .profile-head{margin-bottom:12px}
+ .profile-workspace .profile-avatar{width:46px;height:46px;background-size:32px;border-radius:14px}
+ .profile-workspace .profile-head h1{font-size:22px}
+ .profile-workspace .profile-head .lead{margin-top:2px;font-size:12px}
+ .profile-workspace .profile-overview__actions{margin-top:12px}
+ .profile-workspace .profile-tabs{padding:4px;margin-bottom:12px;gap:2px}
+ .profile-workspace .profile-tabs a{padding:6px 1px;flex-direction:column;font-size:12px;gap:3px;line-height:1.35}
+ .profile-workspace .profile-tabs .profile-icon{width:17px;height:17px}
+ .profile-workspace .profile-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .profile-workspace .profile-summary a{padding:10px 7px;min-width:0;gap:1px}
+ .profile-workspace .profile-summary strong{font-size:22px}
+ .profile-workspace .profile-summary a>span:last-child{font-size:11px;white-space:normal}
+ .profile-workspace .profile-utilities{grid-template-columns:minmax(0,1fr);margin-top:14px}
+ .profile-workspace .profile-work-shelf{padding:12px}
+ .profile-workspace #pro [data-actions]>*{width:100%;text-align:center}
+ .profile-workspace :is(input,select,textarea){font-size:16px}
+}
+.draw-profile body[data-page="profile"] .profile-workspace{padding:10px 0}
+.draw-profile .profile-workspace>.container{width:calc(100% - 16px)}
+.draw-profile .profile-workspace :is(.profile-head,.profile-recent,.profile-tabs,.profile-summary){display:none}
+.draw-profile .profile-workspace .profile-utilities{margin-top:8px;grid-template-columns:minmax(0,1fr)}
+.draw-profile .profile-workspace .profile-disclosure{margin-block:0}
+.draw-profile .profile-workspace .profile-overview{gap:0}

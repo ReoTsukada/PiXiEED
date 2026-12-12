@@ -1627,7 +1627,7 @@ accountButton.title='マイページ';accountButton.setAttribute('aria-label','�
 accountButton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9" r="3"/><path d="M5.5 18.6c1.9-6.1 11.1-6.1 13 0"/></svg>';
 accountSlot.append(accountButton);
 async function showAccount(compact=false){
- const url='/js/creation/draw-account.mjs?rev=20261212-account-1';
+ const url='/js/creation/draw-account.mjs?rev=20261212-my-layout-1';
  try{
   const {openDrawAccount}=await import(url);
   if(scope.disposed)return false;

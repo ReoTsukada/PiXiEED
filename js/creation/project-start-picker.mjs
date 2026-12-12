@@ -40,7 +40,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     account.onclick=async()=>{
       account.disabled=true;
       try{
-        const url='/js/creation/draw-account.mjs?rev=20261212-account-1';
+        const url='/js/creation/draw-account.mjs?rev=20261212-my-layout-1';
         const {openDrawAccount}=await import(url);
         if(active()&&await openDrawAccount({signal})&&active()&&dialog.open)void loadRooms();
       }catch{status.textContent='マイページを開けませんでした。';}
