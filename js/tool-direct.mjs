@@ -369,14 +369,16 @@ export function installDirectToolShell({ section, mode, search }) {
   }
   async function loadStartPicker() {
     if (picker) return picker;
-    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261206-chooser-empty-ad-1')
+    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261212-picker-share-1')
       .then(({ mountProjectStartPicker }) => {
         checkAlive();
-        picker = mountProjectStartPicker({ signal: lifecycle.signal, standalone: standaloneChooser,
+        picker = mountProjectStartPicker({ includeShared:mode==='draw', signal: lifecycle.signal, standalone: standaloneChooser,
           onCancel: () => { if (standaloneChooser) offerwall?.retire(); return hide(true); },
           onChoose: async selection => {
             if (!open || disposed || entryChosen) return;
-            if (standaloneChooser) {
+            const room=selection?.sharedRoom;
+            if(room&&standaloneChooser)offerwall?.retire();
+            if (standaloneChooser&&!room) {
               const target = new URL('/tools/start/draw/', location.origin);
               target.searchParams.set('workspace', '1');
               if (selection) {
@@ -393,11 +395,12 @@ export function installDirectToolShell({ section, mode, search }) {
             delete state.projectWorkspaceSelection;
             // This is an owned saved-work choice, not an import-capable URL.
             // Keep it separate until successful adoption writes the route.
-            chosenPointer = selection;
+            chosenPointer = room?null:selection;
             history.replaceState(state, '', `${url.pathname}${url.search}${url.hash}`);
             // Remove the modal before prepareHost moves the introduction DOM.
             picker?.dispose(); picker = null; pickerLoading = null;
             await show(false);
+            if(room&&open&&!disposed&&runtime)await runtime.draw.openSharedProject(room);
           }
         });
         return picker;
@@ -419,7 +422,7 @@ export function installDirectToolShell({ section, mode, search }) {
       prepareHost(template);
       // Start evaluating the already-required graph while the editor styles load.
       // The handled result is consumed only after CSS and restore-state checks.
-      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261212-share-library-1'))()
+      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261212-picker-share-1'))()
         .then(module => ({ module }), error => { reloadRequired = true; return { error }; });
       const cssLoads = [];
       const existing = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map(n => n.href));

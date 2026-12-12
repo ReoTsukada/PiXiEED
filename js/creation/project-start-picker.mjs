@@ -16,7 +16,7 @@ export function hasCompleteProjectArtwork(projects) {
   });
 }
 
-export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => {}, signal, standalone = false } = {}) {
+export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => {}, signal, includeShared = false, standalone = false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.id = 'project-start-picker';
   dialog.className = 'project-start-picker project-sheet';
@@ -71,7 +71,35 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   emptyCreate.className = 'project-start-picker__empty-create';
   emptyCreate.textContent = '最初の作品を作る';
   empty.append(emptyTitle, emptyCopy, emptyCreate);
-  scroller.append(empty, list);
+  const strip=document.createElement('section');
+  strip.setAttribute('aria-label','共有キャンバス');
+  strip.style.marginBottom='8px';strip.hidden=true;
+  scroller.append(strip,empty,list);
+  let sharedRequest,rooms=[],drawCards,localEmpty=false;
+  function renderRooms(){
+    drawCards?.(strip,rooms,search,room=>choose({sharedRoom:room}));
+    strip.hidden=!strip.childElementCount;
+    if(localEmpty&&rooms.length){
+      empty.hidden=true;
+      if(!busy)status.textContent='共有作品を選ぶか、新しく始めてください。';
+    }
+  }
+  async function loadRooms(){
+    sharedRequest?.abort();
+    const request=sharedRequest=new AbortController();
+    const timer=setTimeout(()=>request.abort(),15000);
+    try{
+      const cards=await import('./shared-project-cards.mjs?rev=20261212-picker-share-1');
+      const result=await cards.listShared(request.signal);
+      if(!active()||!dialog.open||request!==sharedRequest)return;
+      rooms=result;drawCards=cards.renderShared;renderRooms();
+    }catch{
+      if(!active()||!dialog.open||request!==sharedRequest)return;
+      const again=document.createElement('button');again.type='button';
+      again.textContent='共有作品を再読み込み';again.onclick=loadRooms;
+      strip.replaceChildren(again);strip.hidden=false;
+    }finally{clearTimeout(timer);}
+  }
   const actions = document.createElement('div');
   actions.className = 'project-sheet__actions';
   const fresh = document.createElement('button');
@@ -91,7 +119,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   const ownsCss = !css;
   let cssPromise = null, cssFailed = false, cancelCss = null;
   const active = () => !disposed && !signal?.aborted;
-  function hide() { epoch++; chooserAd?.dispose(); chooserAd = undefined; if (dialog.open) dialog.close(); }
+  function hide() { sharedRequest?.abort(); epoch++; chooserAd?.dispose(); chooserAd = undefined; if (dialog.open) dialog.close(); }
   function setBusy(value) { busy = value; fresh.disabled = emptyCreate.disabled = search.disabled = value; gallery.refresh(); }
   async function choose(value) {
     if (!active() || !dialog.open || busy) return;
@@ -108,7 +136,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     onSelection: ({ total, visible }) => { count.textContent = search.value ? `${visible} / ${total}作品` : `${total}作品`; }
   });
   search.addEventListener('focus', () => chooserAd?.retire('search'));
-  search.addEventListener('input', () => { chooserAd?.retire('search'); gallery.filter(search.value); scroller.scrollTop = 0; });
+  search.addEventListener('input', () => { chooserAd?.retire('search'); gallery.filter(search.value); renderRooms(); scroller.scrollTop = 0; });
   fresh.addEventListener('click', () => void choose(null));
   emptyCreate.addEventListener('click', () => void choose(null));
   function cancelPicker() { if (!active()) return; hide(); onCancel(); }
@@ -157,6 +185,8 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
       adState.settled = true;
       adState.enoughArtwork = true;
       adState.emptyState = projects.length === 0 && !errors?.length;
+      localEmpty=!projects.length&&!errors?.length;
+      if(rooms.length)renderRooms();
       if (!chooserAd && !busy && !search.value && !errors?.length) {
         chooserAd = mountProjectManagerAd({
           dialog, pane: scroller, list, host: fixedAd.host, slot: fixedAd.slot,
@@ -187,11 +217,13 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     }
     // Do not open the phone keyboard before the user chooses to search.
     fresh.focus({ preventScroll: true });
+    rooms=[];localEmpty=false;strip.hidden=true;strip.replaceChildren();
+    if(includeShared)void loadRooms();
     void refresh();
   }
   function dispose() {
     if (disposed) return;
-    disposed = true; epoch++;
+    disposed = true; epoch++; sharedRequest?.abort();
     chooserAd?.dispose(); chooserAd = undefined;
     signal?.removeEventListener('abort', dispose);
     cancelCss?.();
