@@ -1558,6 +1558,38 @@ function syncMirrorRail() {
 }
 let showGrid = true; try { showGrid = localStorage.getItem('pixieed:draw:grid') !== 'off'; } catch { /* private mode */ }
 const symmetryButtons = [...document.querySelectorAll('[data-symmetry]')];
+const roomButton=document.createElement('button');
+roomButton.type='button';roomButton.title='共同編集';roomButton.setAttribute('aria-label','共同編集');
+roomButton.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m1-7q7 0 7 7"/></svg><span class="draw-button-label">共同編集</span>';
+$('.draw-settings-panel').append(roomButton);
+let disposeRoom;
+scope.add(()=>{disposeRoom?.();roomButton.remove();});
+scope.listen(roomButton,'click',async()=>{
+  if(!canEdit()||drawingInputBusy()||selectionTransform||animationSession.locked){toast('編集可能なレイヤーを選択してください');return;}
+  $('#draw-settings-picker').open=false;
+  roomButton.disabled=true;
+  try{
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-room-1';
+    const {openRoom}=await import(roomUrl);
+    if(scope.disposed||!canEdit())return;
+    const doc=documentData, layer=animationSession.layerId, frame=animationSession.frameId;
+    const original={width:doc.width,height:doc.height,palette:[...doc.palette],pixels:[...doc.pixels]};
+    disposeRoom?.();
+    disposeRoom=openRoom(original,shared=>{
+      if(doc!==documentData||layer!==animationSession.layerId||frame!==animationSession.frameId||
+        shared.width!==doc.width||shared.height!==doc.height||animationSession.locked||!canEdit()||
+        original.pixels.some((v,i)=>doc.pixels[i]!==v))return false;
+      const mapping=shared.palette.map(c=>doc.palette.indexOf(c));
+      if(shared.pixels.some(v=>v>=0&&mapping[v]<0)){toast('共有色がパレットにありません');return false;}
+      const next={...doc,pixels:shared.pixels.map(v=>v<0?-1:mapping[v])};
+      try{validateDrawDocument(next);}catch{return false;}
+      if(!canEdit(next))return false;
+      if(history.commit(next)){trackDrawStart();saved=false;renderPalette();paint();return true;}
+      return false;
+    });
+  }catch{toast('共同編集を開けませんでした');}
+  finally{roomButton.disabled=false;}
+});
 const gridButton = $('#draw-grid-toggle'), onionButton = $('#draw-onion-toggle');
 const settingsPicker = $('#draw-settings-picker'), settingsSummary = $('#draw-settings-summary');
 const symmetryAxes = symmetryButtons.map(button => {
