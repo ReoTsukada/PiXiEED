@@ -592,8 +592,67 @@ function composeDisplayFrame(animation, frameId) {
   return cachedAnimationFrame(animation, `display:${frameId}`, () =>
     animationNeedsRgba(animation) ? composeAnimationFrameRgba(animation, frameId) : composeAnimationFrame(animation, frameId));
 }
+let drawSurfaceTileWidth = 0, drawSurfaceTileHeight = 0, drawSurfaceTileColumns = 0;
+let drawSurfaceTileBuckets = [], drawSurfaceTouchedTiles = [];
+function ensureDrawSurfaceTiles(width, height) {
+  if (width === drawSurfaceTileWidth && height === drawSurfaceTileHeight) return;
+  drawSurfaceTileWidth = width; drawSurfaceTileHeight = height;
+  drawSurfaceTileColumns = Math.ceil(width / 32);
+  const rows = Math.ceil(height / 32);
+  drawSurfaceTileBuckets = Array.from({ length: drawSurfaceTileColumns * rows }, () => ({ indices: [], minX: 0, minY: 0, maxX: 0, maxY: 0 }));
+  drawSurfaceTouchedTiles = [];
+}
+function paintSurfaceFrame(display, changed) {
+  if (changed === null || !Number.isSafeInteger(changed?.length) || changed.length < 64) {
+    if (display.rgba) pixelSurface.paintRgba(display.rgba, changed);
+    else pixelSurface.paint(display.pixels, display.palette, changed);
+    return;
+  }
+  const { width, height } = display;
+  ensureDrawSurfaceTiles(width, height);
+  const touched = drawSurfaceTouchedTiles;
+  let unionMinX = width, unionMinY = height, unionMaxX = -1, unionMaxY = -1, tileArea = 0;
+  for (const index of changed) {
+    if (!Number.isInteger(index) || index < 0 || index >= width * height) continue;
+    const x = index % width, y = Math.floor(index / width);
+    const tileId = Math.floor(y / 32) * drawSurfaceTileColumns + Math.floor(x / 32);
+    const bucket = drawSurfaceTileBuckets[tileId];
+    if (!bucket.indices.length) { bucket.minX = bucket.maxX = x; bucket.minY = bucket.maxY = y; touched.push(tileId); }
+    else { bucket.minX = Math.min(bucket.minX, x); bucket.maxX = Math.max(bucket.maxX, x); bucket.minY = Math.min(bucket.minY, y); bucket.maxY = Math.max(bucket.maxY, y); }
+    bucket.indices.push(index);
+    unionMinX = Math.min(unionMinX, x); unionMaxX = Math.max(unionMaxX, x);
+    unionMinY = Math.min(unionMinY, y); unionMaxY = Math.max(unionMaxY, y);
+  }
+  for (const tileId of touched) {
+    const bucket = drawSurfaceTileBuckets[tileId];
+    tileArea += (bucket.maxX - bucket.minX + 1) * (bucket.maxY - bucket.minY + 1);
+  }
+  const unionArea = unionMaxX < unionMinX ? 0 : (unionMaxX - unionMinX + 1) * (unionMaxY - unionMinY + 1);
+  // A few scattered edits can span almost the whole canvas. Repaint their small
+  // tile bounds separately; broad edits stay one call to avoid excess overhead.
+  const useTiles = touched.length > 1 && touched.length <= 64 && tileArea < unionArea * 0.7;
+  try {
+    if (useTiles) {
+      for (const tileId of touched) {
+        const bucket = drawSurfaceTileBuckets[tileId];
+        if (display.rgba) pixelSurface.paintRgba(display.rgba, bucket.indices);
+        else pixelSurface.paint(display.pixels, display.palette, bucket.indices);
+      }
+    } else if (display.rgba) pixelSurface.paintRgba(display.rgba, changed);
+    else pixelSurface.paint(display.pixels, display.palette, changed);
+  } finally {
+    for (const tileId of touched) drawSurfaceTileBuckets[tileId].indices.length = 0;
+    touched.length = 0;
+  }
+}
 function paint(changed = null) {
-  if (readOnlyImage) { setCanvasDimensions(); canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(readOnlyImage.rgba), readOnlyImage.width, readOnlyImage.height), 0, 0); paintOnion(readOnlyImage); updateControls(); return; }
+  if (readOnlyImage) {
+    if (!canvasPrepared || canvas.width !== readOnlyImage.width || canvas.height !== readOnlyImage.height) setCanvasDimensions();
+    const rgba = readOnlyImage.rgba instanceof Uint8Array || readOnlyImage.rgba instanceof Uint8ClampedArray
+      ? readOnlyImage.rgba : new Uint8ClampedArray(readOnlyImage.rgba);
+    pixelSurface.paintRgba(rgba);
+    paintOnion(readOnlyImage); updateControls(); return;
+  }
   if (!canvasPrepared || canvas.width !== documentData.width || canvas.height !== documentData.height) setCanvasDimensions();
   if (selectionTransform) changed = null;
   const displayFrameId = playbackFrame || animationSession.frameId;
@@ -610,7 +669,7 @@ function paint(changed = null) {
       roughness: normalMapSettings.roughness, shadeUnpainted: normalMapSettings.shadeUnpainted
     }, playing ? null : changed);
   } else if (!normalMapSettings.previewLighting) normalLightingCache.clear();
-  if (display.rgba) pixelSurface.paintRgba(display.rgba, playing ? null : changed); else pixelSurface.paint(display.pixels, display.palette, playing ? null : changed);
+  paintSurfaceFrame(display, playing ? null : changed);
   paintOnion(display, changed);
   if (musicLayer && $('#draw-output')?.open) outputPreviewBatch.schedule();
   updateControls(); setDrawRewardNotice();
