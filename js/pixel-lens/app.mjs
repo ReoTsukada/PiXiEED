@@ -88,6 +88,7 @@ const stage = $('#stage');
 const view = $('#view');
 const captureFrame = $('#captureFrame');
 const viewContext = view.getContext('2d', { alpha: integratedShared });
+let viewImageData = null;
 const mergeSelectionOverlay = $('#mergeSelectionOverlay');
 const mergeSelectionContext = mergeSelectionOverlay.getContext('2d');
 const stageMessage = $('#stageMsg');
@@ -496,8 +497,33 @@ function paintPreviewFrame(frame) {
   } catch (error) {
     onPreviewError?.(error instanceof Error ? error : new Error('配置プレビューを更新できません。'));
   }
-  if (view.width !== frame.width || view.height !== frame.height) { view.width = frame.width; view.height = frame.height; }
-  viewContext.putImageData(new ImageData(display.data, display.width, display.height), 0, 0);
+  // Keep the live canvas cheap to upload on large projects. The processed
+  // full-resolution frame remains in state.result and is used for capture,
+  // saving, merging, and applying to the shared artwork.
+  const longestSide = Math.max(frame.width, frame.height);
+  const scale = state.mode === 'live' && longestSide > 512 ? 512 / longestSide : 1;
+  const width = Math.max(1, Math.round(frame.width * scale));
+  const height = Math.max(1, Math.round(frame.height * scale));
+  if (view.width !== width || view.height !== height) {
+    view.width = width; view.height = height;
+    viewImageData = viewContext.createImageData(width, height);
+  } else if (!viewImageData || viewImageData.width !== width || viewImageData.height !== height) {
+    viewImageData = viewContext.createImageData(width, height);
+  }
+  const output = viewImageData.data, input = display.data;
+  if (width === frame.width && height === frame.height) output.set(input);
+  else {
+    for (let y = 0; y < height; y += 1) {
+      const sourceY = Math.min(frame.height - 1, Math.floor((y + 0.5) * frame.height / height));
+      for (let x = 0; x < width; x += 1) {
+        const source = (sourceY * frame.width + Math.min(frame.width - 1, Math.floor((x + 0.5) * frame.width / width))) * 4;
+        const target = (y * width + x) * 4;
+        output[target] = input[source]; output[target + 1] = input[source + 1];
+        output[target + 2] = input[source + 2]; output[target + 3] = input[source + 3];
+      }
+    }
+  }
+  viewContext.putImageData(viewImageData, 0, 0);
   return true;
 }
 
@@ -515,6 +541,7 @@ function clearPreview() {
   root.dataset.ready = 'false';
   view.width = 1;
   view.height = 1;
+  viewImageData = null;
   fitPreview();
   updateSizeSummary();
   updatePrimaryAction();
@@ -593,7 +620,9 @@ function drawCompleted(result) {
 function mergePointFromClient(clientX, clientY) {
   const rect = view.getBoundingClientRect();
   if (!rect.width || !rect.height || clientX < rect.left || clientY < rect.top || clientX >= rect.right || clientY >= rect.bottom) return null;
-  return { x: Math.floor((clientX - rect.left) * view.width / rect.width), y: Math.floor((clientY - rect.top) * view.height / rect.height) };
+  const frameWidth = state.result?.width ?? captureDimensions().width;
+  const frameHeight = state.result?.height ?? captureDimensions().height;
+  return { x: Math.floor((clientX - rect.left) * frameWidth / rect.width), y: Math.floor((clientY - rect.top) * frameHeight / rect.height) };
 }
 
 function hideFocusMarker() {
