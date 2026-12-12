@@ -523,17 +523,43 @@ export function resizeAnimation(animation, width, height, options = {}) {
 }
 
 /** Copies the encoded pool; consumers cannot mutate a runtime's shared COW bytes. */
-export function serializeAnimationPool(animation) {
+export function serializeAnimationPool(animation, knownTiles = null) {
   validateAnimation(animation); const data = internal(animation); const tiles = [];
   const copied = new Set();
   for (const frame of animation.frames) for (const layer of animation.layers) {
     if (layer.role === 'music' && frame.id !== animation.frames[0].id) continue;
     for (const [position, id] of data.cels.get(keyOf(frame.id, layer.id)) ?? []) {
     const [tx, ty] = position.split(',').map(Number); const { x, y, width, height } = dimensionsFor(animation, tx, ty); const firstReference = !copied.has(id); copied.add(id);
-    tiles.push({ frameId: frame.id, layerId: layer.id, tileId: id, x, y, width, height, bytes: firstReference ? new Uint8Array(data.pool.get(id).bytes) : null });
+    tiles.push({ frameId: frame.id, layerId: layer.id, tileId: id, x, y, width, height, bytes: firstReference && !knownTiles?.has?.(id) ? new Uint8Array(data.pool.get(id).bytes) : null });
   }}
   return tiles;
 }
+/** Apply a pixel-only update to an immutable snapshot. Never mutate a shared cel map. */
+export function applySharedTileChanges(animation, changes) {
+  const next = cloneState(animation);
+  const { cels, pool, hashIndex } = internal(next);
+  const copied = new Set();
+  for (const { frameId, layerId, x, y, width, height, bytes } of changes) {
+    ensureCell(next, frameId, layerId);
+    if (canonicalFrameId(next, frameId, layerId) !== frameId ||
+        ![x,y,width,height].every(Number.isInteger) || x < 0 || y < 0 || width < 1 || height < 1 ||
+        x % ANIMATION_TILE_SIZE || y % ANIMATION_TILE_SIZE ||
+        width !== Math.min(ANIMATION_TILE_SIZE,next.width-x) ||
+        height !== Math.min(ANIMATION_TILE_SIZE,next.height-y)) throw new TypeError('タイル範囲が不正です。');
+    const key = keyOf(frameId,layerId);
+    if (!copied.has(key)) { cels.set(key,new Map(cels.get(key))); copied.add(key); }
+    const map = cels.get(key), pos = tileKey(x / ANIMATION_TILE_SIZE, y / ANIMATION_TILE_SIZE);
+    if (bytes === null) { map.delete(pos); continue; }
+    const limit = paletteForLayer(next,layerId).length;
+    if (!(bytes instanceof Uint8Array) || bytes.length !== width*height || !bytes.some(Boolean) ||
+        bytes.some(value=>value>limit)) throw new TypeError('タイル画素が不正です。');
+    map.set(pos,internTile(pool,hashIndex,bytes));
+  }
+  gc(pool,hashIndex,cels);
+  if (payloadSize(pool)>ANIMATION_PIXEL_BUDGET) throw new RangeError('アニメーション画素の保存上限を超えています。');
+  return next;
+}
+
 /** Hydrate validated state and copied bytes from the PXD adapter. */
 export function createAnimationFromSerialized(meta, serializedTiles) {
   if (!meta || ![ANIMATION_SCHEMA_VERSION, ANIMATION_ALPHA_SCHEMA_VERSION, ANIMATION_EXTENDED_COLOR_SCHEMA_VERSION, ANIMATION_NORMAL_SCHEMA_VERSION].includes(meta.schemaVersion)) fail('PXD_ANIMATION_VERSION', 'このアニメーション保存版には対応していません。原本は保持しています.');

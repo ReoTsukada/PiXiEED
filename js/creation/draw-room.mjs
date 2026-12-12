@@ -2,15 +2,18 @@ import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-p
 import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs';
 import {serializeAnimationPool,createAnimationFromSerialized} from './animation-core.mjs?rev=20261116-normal-release-2';
 
-const equal=(a,b)=>JSON.stringify(a,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)===
+import * as core from './animation-core.mjs?rev=20261116-normal-release-2';
+
+const equal=(a,b)=>a===b||JSON.stringify(a,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)===
   JSON.stringify(b,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const encode=b=>btoa(String.fromCharCode(...b));
-function pack(a){
-  const tiles={},pool=new Map();
-  for(const t of serializeAnimationPool(a)){
-    if(t.bytes)pool.set(t.tileId,encode(t.bytes));
+function pack(a,state){
+  const tiles={},pool=new Map(),previous=state?.encoded;
+  for(const t of serializeAnimationPool(a,previous)){
+    if(!pool.has(t.tileId))pool.set(t.tileId,previous?.get(t.tileId)??encode(t.bytes));
     tiles[JSON.stringify([t.frameId,t.layerId,t.x,t.y,t.width,t.height])]=pool.get(t.tileId);
   }
+  if(state)state.encoded=pool;
   const {drawRewardBonusColors,...meta}=a;
   return {meta,tiles};
 }
@@ -23,7 +26,21 @@ function unpack(d){
   const {drawRewardBonusColors,...meta}=d.meta;
   return createAnimationFromSerialized(meta,rows);
 }
+function receive(now,merged,delta){
+  if(!delta||delta.meta||!core.applySharedTileChanges)return unpack(merged);
+  const changes=[];
+  for(const key of [...delta.remove,...Object.keys(delta.tiles)]){
+    const coords=JSON.parse(key);
+    if(!Array.isArray(coords)||coords.length!==6||JSON.stringify(coords)!==key)throw Error('タイル位置が不正です');
+    const [frameId,layerId,x,y,width,height]=coords;
+    const value=merged.tiles[key];
+    if(value!==undefined&&(typeof value!=='string'||value.length>1368))throw Error('タイルデータが不正です');
+    changes.push({frameId,layerId,x,y,width,height,bytes:value===undefined?null:Uint8Array.from(atob(value),c=>c.charCodeAt(0))});
+  }
+  return core.applySharedTileChanges(now,changes);
+}
 function diff(a,b){
+  if(a===b)return null;
   const tiles={},remove=[];
   for(const k of Object.keys(a.tiles))if(!(k in b.tiles))remove.push(k);
   for(const [k,v] of Object.entries(b.tiles))if(v!==a.tiles[k])tiles[k]=v;
@@ -91,6 +108,7 @@ export function projects(editor){
     const s=live;live=null;badge.hidden=true;if(s&&dialog?.open)dialog.close();
     if(!s)return;
     if(!disposed)editor.leave(editor.same(s.binding)&&Boolean(s.out||s.local!==editor.read()));
+    document.removeEventListener('visibilitychange',s.wake);
     clearInterval(s.tick);clearInterval(s.beat);clearTimeout(s.retry);s.socket?.close();
   }
   function listen(s){
@@ -102,41 +120,44 @@ export function projects(editor){
       send('realtime:'+s.topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{enabled:false},postgres_changes:[]},access_token:session.access_token});
       s.beat=setInterval(()=>{if(ws.readyState===1)send('phoenix','heartbeat',{});},22000);
     };
-    ws.onmessage=e=>{if(JSON.parse(e.data).event==='broadcast')s.next=0;};
-    ws.onclose=()=>{clearInterval(s.beat);if(live===s)s.retry=setTimeout(()=>listen(s),4000);};
+    ws.onmessage=e=>{
+      const m=JSON.parse(e.data);
+      if(m.event==='phx_reply'&&m.topic==='realtime:'+s.topic&&m.payload?.status==='ok'){s.online=true;s.next=0;}
+      if(m.event==='broadcast')s.next=0;
+      if(m.event==='phx_error'||m.event==='phx_close'){s.online=false;s.next=0;}
+    };
+    ws.onclose=()=>{s.online=false;s.next=0;clearInterval(s.beat);if(live===s)s.retry=setTimeout(()=>listen(s),4000);};
   }
-  function pending(s){return s.busy||s.out||s.local!==editor.read();}
+  function pending(s){return s.out||s.local!==editor.read();}
   async function tick(s){
     if(live!==s||s.busy||s.failed)return;
     if(!editor.same(s.binding)){stop();return;}
     if(!editor.ready()||Date.now()<s.backoff)return;
     const current=editor.read();
     if(s.account!==session?.user?.id&&session){stop();return;}
-    if(!s.out&&current===s.local&&Date.now()<s.next)return;
+    if(!s.out&&current===s.local&&(document.hidden||Date.now()<s.next))return;
     s.busy=true;
     try{
       if(!s.out&&current!==s.local){
-        const doc=pack(current),delta=diff(s.base,doc);
+        const doc=pack(current,s),delta=diff(s.base,doc);
         if(delta)s.out={doc,delta:{...delta,op:crypto.randomUUID()},current};
-        else s.local=current;
+        else {s.local=current;if(Date.now()<s.next)return;}
       }
       const out=s.out;
       if(out)badge.textContent='共有・送信中';
-      s.next=Date.now()+3500;
+      // Set before awaiting so an in-flight broadcast always schedules catch-up.
+      s.next=Date.now()+(s.online?12000:3200)+Math.random()*600;
       const r=await call(out?'push':'pull',s.id,out?.delta,s.rev);
       if(live!==s||!editor.same(s.binding))return;
       if(r.accepted){
-        s.local=out.current;s.base=out.doc;s.out=null;s.rev=r.revision;s.next=0;
+        s.local=out.current;s.base=out.doc;s.out=null;s.rev=r.revision;
       }else if(r.revision!==s.rev){
         if(!editor.ready()){s.next=0;return;}
         const remote=r.delta?patch(s.base,r.delta):r.document;
-        const now=editor.read(),mine=now===s.local?s.base:pack(now);
+        const now=editor.read(),mine=now===s.local?s.base:now===out?.current?out.doc:pack(now,s);
         const merged=now===s.local?remote:rebase(s.base,mine,remote);
-        if(diff(mine,merged)===null){
-          s.base=remote;s.rev=r.revision;s.out=null;s.local=diff(remote,merged)?null:now;return;
-        }
-        const animation=unpack(merged);
-        editor.install(animation);
+        const changed=now===s.local&&r.delta?r.delta:diff(mine,merged);
+        if(changed)editor.install(receive(now,merged,changed));
         s.base=remote;s.rev=r.revision;s.out=null;
         s.local=diff(remote,merged)?null:editor.read();
       }
@@ -144,7 +165,7 @@ export function projects(editor){
     }catch(e){
       if(live!==s)return;
       if(/権限|競合|上限|不正|ログイン/.test(e.message)){s.failed=true;badge.textContent=e.message;}
-      else{badge.textContent='共有・再接続中';s.backoff=Date.now()+2500;}
+      else{badge.textContent='共有・再接続中';s.next=0;s.backoff=Date.now()+2500;}
     }finally{s.busy=false;}
   }
   async function connect(id,created,projectTitle){
@@ -161,6 +182,9 @@ export function projects(editor){
     const s=live={id,title,account:session.user.id,topic:r.topic,rev:r.revision,base:r.document,local:created||editor.read(),binding:editor.binding(),next:0,backoff:0};
     badge.hidden=false;badge.textContent='共有中 · '+s.rev;
     dialog.close();
+    s.next=Date.now()+3500;
+    s.wake=()=>{if(!document.hidden){s.next=0;void tick(s);}};
+    document.addEventListener('visibilitychange',s.wake);
     s.tick=setInterval(()=>tick(s),140);
     try{listen(s);}catch{/* Periodic catch-up stays active. */}
   }
