@@ -37,7 +37,7 @@ export async function proUntil(){
  }
  remember(s.user.id,until);return Date.parse(until)||0;
 }
-export function mountPro(root){
+export function mountPro(root,{embedded=false}={}){
  root.innerHTML=`<style>
  #pro{border:1px solid #47877f;border-radius:16px;background:#122a30;color:#f3ffff;padding:16px;margin:14px 0;font:14px/1.65 system-ui}
  #pro summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -53,10 +53,15 @@ export function mountPro(root){
   const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;if(primary)b.className='primary';actions.append(b);
  }
  async function refresh(action='status',currency){
-  if(busy)return;busy=true;actions.replaceChildren();status.textContent='確認中…';
+  if(busy)return;
+  const tab=embedded&&action==='checkout'?window.open('about:blank','_blank'):null;
+  if(embedded&&action==='checkout'&&!tab){status.textContent='決済画面を開くにはポップアップを許可してください。';return;}
+  if(tab)tab.opener=null;
+  busy=true;actions.replaceChildren();status.textContent='確認中…';
   try{
    const s=await billing(action,currency);
-   if(s.url&&new URL(s.url).origin==='https://checkout.stripe.com'){location.assign(s.url);return;}
+   if(s.url&&new URL(s.url).origin==='https://checkout.stripe.com'){if(tab){tab.location.replace(s.url);status.textContent='決済後に契約状況を再確認してください。';}else location.assign(s.url);return;}
+   tab?.close();
    const date=s.until?new Date(s.until).toLocaleString('ja-JP'):'';
    const price=c=>c==='jpy'?'月額500円':'月額 US$4.99';
    label.textContent=s.active?'Pro 会員 ✓':'プランを確認 ＋';
@@ -69,10 +74,10 @@ export function mountPro(root){
     select.value=s.currency||(navigator.language.startsWith('ja')?'jpy':'usd');select.disabled=!!s.pending;
     actions.append(select);
     status.textContent='初回は申込時にカード決済し、決済確認後に利用開始。毎月自動更新。次回更新前にここで解約できます。期間終了後も作品と買い切り枠は残り、上限以上の場合は新規作成が制限されます。';
-    const link=document.createElement('a');link.href=s.disclosure;link.textContent='特定商取引法に基づく表記・返金条件';actions.append(link);
+    const link=document.createElement('a');link.href=s.disclosure;link.target="_blank";link.rel="noopener";link.textContent='特定商取引法に基づく表記・返金条件';actions.append(link);
     button('Stripeで申込内容を確認',()=>refresh('checkout',select.value),true);
    }else status.textContent='月額500円 ／ US$4.99 ・ 販売準備中';
-  }catch(e){status.textContent=e.message;}
+  }catch(e){tab?.close();status.textContent=e.message;}
   finally{busy=false;button('契約状況を再確認',()=>refresh());}
  }
  details.ontoggle=()=>{if(details.open)void refresh();};

@@ -93,7 +93,7 @@ export function projects(editor){
   badge.style.cssText='position:fixed;top:55px;right:10px;z-index:95;border:0;border-radius:15px;padding:6px 11px;background:#164e44;color:white;font:12px sans-serif;max-width:55vw';
   badge.hidden=true;document.body.append(badge);
   async function call(action,pid,payload={},expected=0){
-    if(!session||session.expires_at<Date.now()/1000+60)session=await auth.getSession();
+    if(!session||session.user.is_anonymous||session.expires_at<Date.now()/1000+60)session=await auth.getSession();
     if(live&&session&&live.account!==session.user.id){stop();throw Error('アカウントが切り替わりました');}
     if(!session||session.user.is_anonymous)throw Error('マイページで登録・ログインしてください');
     const res=await fetch(config.url+'/rest/v1/rpc/'+(['discussion','post','remove'].includes(action)?'draw_discussion_v1':'draw_project_v2'),{method:'POST',signal:AbortSignal.timeout(15000),
@@ -319,7 +319,14 @@ export function projects(editor){
       });
     }
     async function list(){
-      const data=await call('list');
+      let data;
+      try{data=await call('list');}
+      catch(e){
+        if(!editor.account||!e.message.includes('ログイン'))throw e;
+        clearPanel();el(body,'p','共有作品を開くにはログインしてください。');
+        button(body,'マイページで登録・ログイン',async()=>{if(await editor.account()){session=null;await list();}});
+        return;
+      }
       clearPanel();
       if(live)button(body,'共有パネルを開く',()=>panel());
       const used=data.projects.filter(p=>p.owner).length;

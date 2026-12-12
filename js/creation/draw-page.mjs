@@ -1619,10 +1619,35 @@ shareAction.setAttribute('aria-haspopup','dialog');
 const people=roomButton.querySelector('svg').cloneNode(true);
 people.setAttribute('width','22');people.setAttribute('height','22');people.setAttribute('aria-hidden','true');
 shareAction.append(people);shareSlot.append(shareAction);
+const accountLife=new AbortController();
+const accountSlot=document.createElement('div');accountSlot.className='px-tool-header-slot';
+const accountButton=document.createElement('button');
+accountButton.type='button';accountButton.id='creation-account-open';accountButton.className='px-tool-header-control';
+accountButton.title='マイページ';accountButton.setAttribute('aria-label','マイページを開く');accountButton.setAttribute('aria-haspopup','dialog');
+accountButton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9" r="3"/><path d="M5.5 18.6c1.9-6.1 11.1-6.1 13 0"/></svg>';
+accountSlot.append(accountButton);
+async function showAccount(compact=false){
+ const url='/js/creation/draw-account.mjs?rev=20261212-account-1';
+ try{
+  const {openDrawAccount}=await import(url);
+  if(scope.disposed)return false;
+  const changed=await openDrawAccount({signal:accountLife.signal,...(compact?{}:{
+   projects:()=>{closeColorEditor();editorUi.closePanels();void pxdBridge?.showProjects();},
+   sharing:()=>openSharing(false),
+   gpt:()=>{const b=document.querySelector('#draw-gpt-connect');if(b)b.click();else toast('GPT連携を準備中です');}
+  })});
+  return changed;
+ }catch{toast('マイページを開けませんでした。再度お試しください。');return false;}
+}
+scope.listen(accountButton,'click',()=>void showAccount());
+scope.add(()=>{accountLife.abort();accountSlot.remove();});
 function placeShareAction(){
   const file=document.querySelector('#creation-file-open')?.closest('.px-tool-header-slot');
-  if(!file)return false;
-  file.after(shareSlot);return true;
+  const controls=file?.closest('.px-tool-header-controls')||document.querySelector('.px-tool-header-controls');
+  if(!file&&!controls)return false;
+  if(file)file.after(accountSlot,shareSlot);
+  else controls.prepend(accountSlot,shareSlot);
+  return true;
 }
 if(!placeShareAction()){
   const watch=new MutationObserver(()=>{if(placeShareAction())watch.disconnect();});
@@ -1648,10 +1673,11 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-pro-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261212-account-1';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
+      account:()=>showAccount(true),
       ready:sharedReady, read:()=>animationSession.animation,
       binding:()=>[animationSession,drawAgentOpenEpoch],
       same:([s,id])=>s===animationSession&&id===drawAgentOpenEpoch,

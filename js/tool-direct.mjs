@@ -369,7 +369,7 @@ export function installDirectToolShell({ section, mode, search }) {
   }
   async function loadStartPicker() {
     if (picker) return picker;
-    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261212-grid-1')
+    if (!pickerLoading) pickerLoading = import('./creation/project-start-picker.mjs?rev=20261212-account-1')
       .then(({ mountProjectStartPicker }) => {
         checkAlive();
         picker = mountProjectStartPicker({ includeShared:mode==='draw', signal: lifecycle.signal, standalone: standaloneChooser,
@@ -422,7 +422,7 @@ export function installDirectToolShell({ section, mode, search }) {
       prepareHost(template);
       // Start evaluating the already-required graph while the editor styles load.
       // The handled result is consumed only after CSS and restore-state checks.
-      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261212-pro-1'))()
+      const runtimeImport = (async () => await import('./creation/creation-runtime.mjs?rev=20261212-account-1'))()
         .then(module => ({ module }), error => { reloadRequired = true; return { error }; });
       const cssLoads = [];
       const existing = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map(n => n.href));

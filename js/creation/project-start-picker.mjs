@@ -31,6 +31,22 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
   cancel.type = 'button';
   cancel.textContent = '説明へ戻る';
   header.append(title, cancel);
+  if(includeShared){
+    const account=document.createElement('button');account.type='button';account.title='マイページ';
+    account.setAttribute('aria-label','マイページを開く');account.setAttribute('aria-haspopup','dialog');
+    account.style.cssText='margin-left:auto;display:grid;place-items:center;min-width:42px;min-height:42px;padding:6px';
+    account.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.5\"/><circle cx=\"12\" cy=\"9\" r=\"3\"/><path d=\"M5.5 18.6c1.9-6.1 11.1-6.1 13 0\"/></svg>";
+    header.insertBefore(account,cancel);
+    account.onclick=async()=>{
+      account.disabled=true;
+      try{
+        const url='/js/creation/draw-account.mjs?rev=20261212-account-1';
+        const {openDrawAccount}=await import(url);
+        if(active()&&await openDrawAccount({signal})&&active()&&dialog.open)void loadRooms();
+      }catch{status.textContent='マイページを開けませんでした。';}
+      finally{account.disabled=false;}
+    };
+  }
 
   const intro = document.createElement('p');
   intro.textContent = '保存済みの作品から選ぶか、新しい作品を始められます。';

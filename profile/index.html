@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ja">
 <head>
+  <script>if(window.self!==window.top&&new URLSearchParams(location.search).get('embedded')==='draw')document.documentElement.classList.add('draw-profile')</script>
+  <style>.draw-profile :is(.site-header,.mobile-nav,.site-footer,#pro,.profile-work-shelf,.profile-social-shortcuts){display:none!important}.draw-profile body{padding:0!important}.draw-profile main{margin:0!important;padding:0!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="PiXiEEDでの投稿や、見つけた作品を確認する自分のページ。">
@@ -32,7 +34,7 @@
       </div>
       <div class="container profile-utilities">
         <section id="pro" aria-label="PiXiEED Pro"></section>
-        <script type="module">import {mountPro} from '/js/pixieed-pro.mjs?rev=20261212-pro-1';mountPro(document.getElementById('pro'));</script>
+        <script type="module">import {mountPro} from '/js/pixieed-pro.mjs?rev=20261212-account-1';if(!document.documentElement.classList.contains('draw-profile'))mountPro(document.getElementById('pro'));</script>
         <section class="profile-work-shelf" aria-labelledby="profile-work-shelf-title" data-profile-work-shelf hidden>
           <h2 id="profile-work-shelf-title">作品のつづき</h2>
           <section class="profile-shelf-group" aria-labelledby="profile-draw-shelf-title">
