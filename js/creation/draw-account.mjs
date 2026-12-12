@@ -1,11 +1,11 @@
 import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs';
 import {mountPro,proUntil} from '../pixieed-pro.mjs?rev=20261212-account-1';
 
-export async function openDrawAccount({projects,sharing,gpt,signal}={}){
+export async function openDrawAccount({projects,sharing,gpt,gptPhase,observeGpt,signal}={}){
  const auth=createGuestAuthAdapter();
  const d=document.createElement('dialog');
  d.className='px-my';d.setAttribute('aria-labelledby','px-my-title');
- d.innerHTML=`<style>dialog.px-my{--mint:#8be3cb;--edge:#344850;box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(780px,94vw);max-width:none;height:min(560px,90dvh);max-height:var(--my-vh,100dvh);padding:0;border:1px solid var(--edge);border-radius:20px;overflow:hidden;background:#13212a;color:#f0f6f7;box-shadow:0 20px 70px #0006;font:14px/1.55 system-ui,sans-serif;color-scheme:dark;text-align:left}
+ d.innerHTML=`<style>dialog.px-my{--mint:#8be3cb;--edge:#344850;box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(730px,94vw);max-width:none;height:min(510px,90dvh);max-height:var(--my-vh,100dvh);padding:0;border:1px solid var(--edge);border-radius:20px;overflow:hidden;background:#13212a;color:#f0f6f7;box-shadow:0 20px 70px #0006;font:14px/1.55 system-ui,sans-serif;color-scheme:dark;text-align:left}
 dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "tabs body" "actions body"}
 .px-my::backdrop{background:#071016bc}.px-my *{box-sizing:border-box;min-width:0}.px-my [hidden]{display:none!important}
 .px-my .my-title,.px-my .my-id,.px-my .my-controls{display:flex;align-items:center;gap:10px}
@@ -19,7 +19,7 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
 .px-my :is(.my-tabs,.my-actions) button{justify-content:flex-start;color:#c2d1d8;background:none;border-color:transparent;font-weight:600;white-space:nowrap}
 .px-my button svg{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .px-my .my-tabs button[aria-pressed=true]{background:#204640;color:var(--mint);border-color:#36685e}
-.px-my .my-body{grid-area:body;overflow:auto;overscroll-behavior:contain;padding:22px;overflow-wrap:anywhere;scroll-padding-block:12px}
+.px-my .my-body{grid-area:body;overflow:auto;overscroll-behavior:contain;padding:16px;overflow-wrap:anywhere;scroll-padding-block:12px}
 .px-my .my-id{padding:14px;border-radius:14px;background:#1d343c;margin-bottom:14px}
 .px-my .my-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#8be3cb;color:#123630;font:bold 18px system-ui;flex:none}
 .px-my .my-id strong{display:block;font-size:16px}.px-my .my-id small{color:#c5d6da;font-size:13px}
@@ -32,7 +32,7 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
 .px-my .my-frame,.px-my iframe{display:block;height:100%;width:100%;border:none;border-radius:12px}
 @media(hover:hover){.px-my button:not(:disabled):hover{background-color:#31505f;color:#fff}.px-my button.my-primary:hover{background:#acf1df;color:#10372c}}
 @media(max-width:660px),(max-height:440px){
- dialog.px-my[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"head" "tabs" "body" "actions";width:min(100vw,550px);height:min(640px,94dvh);margin:auto auto 0;border-radius:20px 20px 0 0;top:var(--my-top,0px);bottom:var(--my-bottom,0px)}
+ dialog.px-my[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"head" "tabs" "body" "actions";width:min(100vw,550px);height:min(550px,94dvh);margin:auto auto 0;border-radius:20px 20px 0 0;top:var(--my-top,0px);bottom:var(--my-bottom,0px)}
  .px-my .my-title{padding:4px 10px 4px 16px}.px-my .my-title h2{font-size:17px}
  .px-my .my-tabs,.px-my .my-actions{flex-direction:row;padding:6px 8px;gap:4px}
  .px-my .my-actions{padding-bottom:max(7px,env(safe-area-inset-bottom))}
@@ -42,7 +42,11 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
 }
 @media(max-width:410px){.px-my .my-tabs svg{display:none}.px-my .my-tabs button{font-size:12px}}
 @media(max-height:440px){dialog.px-my[open]{height:100dvh;width:100vw;border-radius:0}.px-my .my-actions button{flex-direction:row}.px-my .my-title{padding-block:0}}
-@media(max-width:660px),(max-height:440px){.px-my[data-keyboard] .my-actions,.px-my[data-keyboard] .my-tabs{display:none!important}}</style>
+@media(max-width:660px),(max-height:440px){.px-my[data-keyboard] .my-actions,.px-my[data-keyboard] .my-tabs{display:none!important}}.px-my .my-actions button.my-live{color:var(--mint);background:#204640}
+.px-my .my-id{margin-bottom:8px;padding:10px 12px}.px-my .my-msg{margin:6px 0 10px}
+.px-my .my-check{margin-top:4px}.px-my .my-body:has(.my-frame:not([hidden])){padding:6px}
+@media(max-width:660px){dialog.px-my[open]:not(:has(.my-frame:not([hidden]))){height:auto;max-height:min(92dvh,var(--my-vh,100dvh))}.px-my .my-body{padding-block:10px}.px-my .my-tabs{padding-block:3px}}
+</style>
  <div class="my-title"><h2 id="px-my-title">マイページ</h2><button type="button" class="my-close" aria-label="マイページを閉じる">×</button></div>
  <div class="my-tabs" role="group" aria-label="マイページのメニュー"><button>アカウント</button><button>Pro</button><button>設定</button></div>
  <div class="my-body"><section>
@@ -73,6 +77,20 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
   const b=document.createElement('button');b.textContent=name;b.onclick=()=>{quit();fn();};shortcuts.append(b);
  }
  shortcuts.hidden=!shortcuts.childElementCount;
+ if(gpt&&gptPhase){
+  const state=shortcuts.lastElementChild;
+  const label=state.firstChild;
+  function updateConnection(){
+   const phase=gptPhase();
+   label.nodeValue=phase==='connected'?'GPT接続中':phase==='waiting'?'コード表示':'GPT連携';
+   state.classList.toggle('my-live',phase==='connected'||phase==='waiting');
+  }
+  updateConnection();
+  if(!signal?.aborted){
+   const off=observeGpt?.(updateConnection);
+   if(off)d.addEventListener('close',off,{once:true});
+  }
+ }
  const paths=['M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0','M3 9l5-5h8l5 5-9 12zM3 9h18M8 9l4 12 4-12','M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4','M3 5h7l2 3h9v12H3z','M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 11l8-5M8 13l8 5','M10 3l2 7 7 2-7 2-2 7-2-7-6-2 6-2zM19 2v6M16 5h6'];
  [...tabs,...shortcuts.children].forEach((b,i)=>b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'));
  function select(n){

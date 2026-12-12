@@ -1,5 +1,5 @@
 import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261212-pro-1';
-import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, isPluginReviewEstimateCurrent, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261117-chat-connect-1';
+import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261117-chat-connect-1';
 
 /** Small opt-in connection control; artistic instructions stay in the user's chat. */
 export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
@@ -13,31 +13,32 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     } catch { /* Ignore malformed local development overrides. */ }
   }
   const stylesheet = document.createElement('link'); stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/css/draw-live-session.css?rev=20261118-draw-button-label-1'; document.head.append(stylesheet);
-  const button = document.createElement('button'); button.type = 'button'; button.id = 'draw-gpt-connect';
-  button.className = 'draw-gpt-connect';
-  button.innerHTML = '<span class="draw-gpt-icon" aria-hidden="true"></span><span class="draw-button-label" aria-hidden="true">GPT</span>';
-  button.setAttribute('aria-label', 'ChatGPTとつなぐ'); button.title = 'ChatGPTとつなぐ';
-  button.setAttribute('aria-haspopup', 'dialog');
-  const slot = document.createElement('div'); slot.className = 'px-tool-header-slot draw-gpt-slot'; slot.append(button);
-  document.querySelector('.px-tool-header-controls')?.append(slot);
-  if (!slot.isConnected) document.querySelector('.tool-direct__bar')?.append(slot);
+  stylesheet.href = '/css/draw-live-session.css?rev=20261213-quick-gpt-1'; document.head.append(stylesheet);
+
   const dialog = document.createElement('dialog'); dialog.className = 'draw-live-dialog'; dialog.setAttribute('aria-labelledby', 'draw-live-title');
   const publicPluginUrl = verifiedPublicPluginUrl();
-  const estimateHtml = isPluginReviewEstimateCurrent() ? '審査完了の目安：<time datetime="2026-12-01">2026年12月1日</time>。審査状況により前後します。' : '審査が続いています。一般公開日は未定です。';
-  dialog.innerHTML = `<h2 id="draw-live-title">ChatGPTにこの作品の編集を頼む</h2>
-    <p class="draw-live-install-state"><span data-live-publication>ChatGPT連携は現在審査中です。一般公開：審査承認後。${estimateHtml} 以前の手動接続は下の詳細から利用できます。</span><a data-live-store-link hidden target="_blank" rel="noopener noreferrer">ChatGPTにPiXiEEDを追加</a> <a href="/ai/#features">できることを見る</a></p>
-    <details class="draw-live-connect-guide" data-live-connect-guide open>
-      <summary id="draw-live-connect-title">ChatGPTに送る接続依頼文</summary>
-      <p>接続許可画面を使うPiXiEEDを設定済みの方・一般公開後の手順です。</p>
+
+  dialog.innerHTML = `<h2 id="draw-live-title">GPT連携</h2>
+    <div class="draw-live-first">
+      <strong>1　ChatGPTで接続を依頼</strong>
+      <p>PiXiEEDを選び、コピーした依頼文を貼り付けて送信します。</p>
+      <a class="draw-live-launch" data-launch href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">依頼文をコピーしてChatGPTを開く ↗</a>
+      <p class="draw-live-prompt-feedback" data-live-prompt-feedback role="status" aria-live="polite"></p>
+
+    <details class="draw-live-connect-guide" data-live-connect-guide>
+      <summary id="draw-live-connect-title">依頼文を確認・コピーのみ</summary>
+
       <label for="draw-live-connect-prompt">接続依頼文（コードは含まれません）</label>
       <textarea id="draw-live-connect-prompt" data-live-connect-prompt readonly rows="5" spellcheck="false"></textarea>
-      <div class="draw-live-prompt-actions"><button type="button" data-live-copy-connect-prompt>依頼文をコピー</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く</a></div>
-      <p class="draw-live-prompt-feedback" data-live-prompt-feedback role="status" aria-live="polite"></p>
-      <ol><li>ChatGPTでPiXiEEDを選び、依頼文を送ります。</li><li>許可画面が開いたら、下の「接続コードを発行」。コードはその許可画面だけに入力します。</li><li>ChatGPTに戻り、描きたい内容を伝えます。</li></ol>
-      <p>期限切れ後は新しいコードで再度許可します。</p>
-    </details>
-    <p class="draw-live-quick-note">Drawは接続中も開いたままにしてください。接続コードは許可画面だけに入力し、チャットには貼りません。無料接続は最長5分、サービス全体の上限は1日40回です。</p>
+      <div class="draw-live-prompt-actions"><button type="button" data-live-copy-connect-prompt>依頼文だけコピー</button></div>
+
+    </details></div>
+    <div class="draw-live-second"><strong>2　許可画面が出たらコードを発行</strong>
+    <p>この作品の閲覧・編集・端末保存を許可します。コードは許可画面だけに入力してください。</p>
+    <button type="button" data-live-start>接続コードを発行</button></div>
+    <div data-live-current></div>
+    <p class="draw-live-quick-note">接続中はDrawを開いたままにしてください。</p>
+    <details class="draw-live-limits"><summary>接続枠と利用時間</summary>
     <section class="draw-live-usage" aria-label="接続枠と残り時間">
       <div class="draw-live-gauge" data-daily-gauge>
         <div class="draw-live-gauge-heading"><strong>今日の接続枠（全員共通）</strong><span data-daily-value>利用状況は不明です</span></div>
@@ -49,7 +50,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
         <progress data-session-meter max="300000" value="0" aria-label="この接続の残り時間" hidden></progress>
         <div class="draw-live-gauge-foot"><span data-session-note>未接続・1回最長5分</span></div>
       </div>
-    </section>
+    </section></details><p class="draw-live-install-state"><span data-live-publication>ChatGPTでPiXiEEDを設定済みの方が対象です。</span><a data-live-store-link hidden target="_blank" rel="noopener noreferrer">ChatGPTにPiXiEEDを追加</a> <a href="/ai/#features" target="_blank" rel="noopener noreferrer">使い方 ↗</a></p>
     <details class="draw-live-install-help"><summary>以前の手動接続を使う方</summary><p>以前にカスタムMCPとしてPiXiEEDを追加し、手動接続を設定済みの方は、互換用の接続方法を引き続き利用できます。</p><button type="button" data-live-start-legacy>手動接続を開始</button></details>
     <details class="draw-live-data-help"><summary>接続で許可すること・データの扱い</summary><p>接続すると、この作品の内容をChatGPTが確認し、描画・色補正・レイヤー・コマの編集・端末への保存を操作できます。</p><p>作品データと操作結果はCloudflareの中継サーバーで一時処理・保存されます。期限切れ後のサーバー側の削除処理で消去されます。削除は期限到達と同時とは限りません。ChatGPT側の会話履歴は同サービスの設定に従います。</p></details>
     <p class="draw-live-status" role="status"></p>
@@ -57,7 +58,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     <p data-live-code-instructions>ChatGPTが開く接続許可画面にコードを入力してください。チャット本文には貼らないでください。コードは一度だけ使えます。</p><button type="button" data-live-copy-code>コードをコピー</button>
     <div data-live-legacy-prompt hidden><label for="draw-live-prompt">手動接続の依頼文（旧方式用・コードを含みます）</label><textarea id="draw-live-prompt" readonly rows="3" spellcheck="false"></textarea><button type="button" data-live-copy-prompt>旧方式の依頼文をコピー</button></div></div>
     <p class="draw-live-scope">このタブの作品だけを操作します。作品の切り替え・タブを閉じると接続は終了します。保存先はこの端末です。</p>
-    <div class="draw-live-actions"><button type="button" data-live-start>接続コードを発行</button><button type="button" data-live-stop hidden>接続を終了</button><button type="button" data-live-close>閉じる</button></div>`;
+    <div class="draw-live-actions"><button type="button" data-live-stop hidden>接続を終了</button><button type="button" data-live-close>閉じる</button></div>`;
   for (const [selector, icon] of [
     ['[data-live-copy-connect-prompt], [data-live-copy-code], [data-live-copy-prompt]', 'copy'],
     ['[data-live-start], [data-live-start-legacy]', 'chat-pixels'],
@@ -92,6 +93,12 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   const sessionNote = dialog.querySelector('[data-session-note]');
   const sessionGauge = dialog.querySelector('[data-session-gauge]');
   const connectGuide = dialog.querySelector('[data-live-connect-guide]');
+  const currentPanel=dialog.querySelector('[data-live-current]');
+  currentPanel.append(status,pair);
+  const limits=dialog.querySelector('.draw-live-limits');
+  const first=dialog.querySelector('.draw-live-first'),second=dialog.querySelector('.draw-live-second');
+  const activeTimer=document.createElement('span');activeTimer.className='draw-live-time';activeTimer.hidden=true;
+  dialog.querySelector('h2').append(activeTimer);
   const pad = value => String(value).padStart(2, '0');
   const formatDuration = milliseconds => {
     const seconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -147,6 +154,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       delete dailyGauge.dataset.low;
     }
 
+    activeTimer.textContent = '';
     const active = ['starting', 'waiting', 'connected'].includes(state.phase);
     const expiresAt = parseTimestamp(state.expiresAt);
     const duration = Number(state.sessionDurationMs || usage?.sessionDurationMs);
@@ -169,6 +177,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       const clockOffset = Number.isFinite(usage?.clockOffsetMs) ? usage.clockOffsetMs : 0;
       const remaining = Math.max(0, Math.min(duration, expiresAt - (Date.now() + clockOffset)));
       sessionValue.textContent = `${formatDuration(remaining)} / ${formatDuration(duration)}`;
+      activeTimer.textContent='残り '+formatDuration(remaining);
       sessionMeter.max = duration;
       sessionMeter.value = remaining;
       sessionMeter.hidden = false;
@@ -198,21 +207,35 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     codeLabel.textContent = state.mode === 'legacy' ? '旧手動方式の一時接続コード' : '接続許可画面に入力するコード';
     quickNote.textContent = state.mode === 'legacy' && ['starting', 'waiting', 'connected'].includes(state.phase)
       ? '旧手動方式を利用中です。設定済みのPiXiEEDとの会話にだけ、下の旧方式用の依頼文を送ります。Drawは開いたままにしてください。無料接続は最長5分、全体1日40回です。'
-      : 'Drawは接続中も開いたままにしてください。接続コードは許可画面だけに入力し、チャットには貼りません。無料接続は最長5分、サービス全体の上限は1日40回です。';
+      : '接続中はDrawを開いたままにしてください。1回最長5分です。';
     legacyPrompt.hidden = state.mode !== 'legacy';
     pair.hidden = !state.pairingCode; start.hidden = ['waiting', 'connected'].includes(state.phase);
     legacyStart.disabled = state.phase === 'starting'; legacyStart.hidden = ['waiting', 'connected'].includes(state.phase);
     start.disabled = state.phase === 'starting'; stop.hidden = !['starting', 'waiting', 'connected'].includes(state.phase);
-    const connectionLabel = state.phase === 'connected' ? 'ChatGPT接続中' : 'ChatGPTとつなぐ';
-    button.setAttribute('aria-label', connectionLabel); button.title = connectionLabel;
-    button.dataset.connected = String(state.phase === 'connected');
+    const active=['starting','waiting','connected'].includes(state.phase);
+    first.hidden=active;second.hidden=active;
+    dialog.dataset.phase=state.phase;
+    activeTimer.hidden=!active;
+    if(active&&dialog.dataset.lastPhase!==state.phase)dialog.scrollTop=0;
+    dialog.dataset.lastPhase=state.phase;
+    dialog.dispatchEvent(new Event('phasechange'));
+
+
   }});
   client = clientView;
-  const pro=document.createElement('section');
-  pro.style.cssText='border:1px solid #549d95;background:#143538;color:white;padding:12px;border-radius:12px;margin:10px 0';
-  pro.innerHTML='<strong>Pro ｜ AI専用レイヤー</strong><p></p><button type="button" data-create>専用レイヤーを追加</button> <button type="button" data-undo>直前のAI編集を戻す</button> <button type="button" data-end>専用モード終了</button>';
+  const pro=document.createElement('details');
+  pro.style.cssText='border:1px solid #549d95;background:#143538;color:white;padding:0 10px 2px;border-radius:10px;margin:6px 0';
+  pro.innerHTML='<summary>Pro ｜ AI専用レイヤー</summary><p></p><button type="button" data-create>専用レイヤーを追加</button> <button type="button" data-undo>直前のAI編集を戻す</button> <button type="button" data-end>専用モード終了</button>';
   const info=pro.querySelector('p'),create=pro.querySelector('[data-create]'),undo=pro.querySelector('[data-undo]'),end=pro.querySelector('[data-end]');
-  dialog.querySelector('h2').after(pro);
+  limits.before(pro);
+  const more=document.createElement('details');
+  more.innerHTML='<summary>接続方法とデータの扱い</summary>';
+  const install=dialog.querySelector('.draw-live-install-state');
+  install.before(more);
+  more.append(install,dialog.querySelector('.draw-live-install-help'),dialog.querySelector('.draw-live-data-help'),dialog.querySelector('.draw-live-scope'));
+  const back=document.createElement('button');back.type='button';back.textContent='‹ マイページ';
+  dialog.querySelector('.draw-live-actions').prepend(back);
+  scope.listen(back,'click',()=>{dialog.close();draw.openAccount?.();});
   function paintPro(){
     const t=draw.proTargetStatus?.();
     create.hidden=!!t;end.hidden=undo.hidden=!t;undo.disabled=!t?.undo;
@@ -229,7 +252,20 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   }));
   scope.listen(end,'click',()=>proAction(async()=>{await client.stop('専用モードを終了しました。');draw.disableProTarget();}));
   scope.listen(undo,'click',()=>proAction(()=>draw.undoPro()));
-  scope.listen(button, 'click', () => { paintPro();dialog.showModal(); refreshUsageIfStale(); startTicker(); });
+  draw.setLiveControls?.({
+    phase:()=>latestState.phase,
+    observe(fn){dialog.addEventListener('phasechange',fn);return ()=>dialog.removeEventListener('phasechange',fn);},
+    open(){paintPro();pro.open=Boolean(draw.proTargetStatus?.());dialog.showModal();dialog.scrollTop=0;refreshUsageIfStale();startTicker();}
+  });
+  scope.listen(dialog.querySelector('[data-launch]'),'click',async()=>{
+    try{
+      await navigator.clipboard.writeText(connectPrompt.value);
+      promptFeedback.textContent='依頼文をコピーしました。許可画面が出たら手順2へ。';
+    }catch{
+      connectGuide.open=true;connectPrompt.select();
+      promptFeedback.textContent='自動コピーできませんでした。依頼文を選択してコピーしてください。';
+    }
+  });
   scope.listen(dialog, 'close', stopTicker);
   scope.listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopTicker();
@@ -255,6 +291,6 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   let detach = null, removed = false;
   const attached = draw.attachProjectHooks?.({ onOpen() { if (['waiting', 'connected', 'starting'].includes(client.getState().phase)) void client.stop('作品を開いたため接続を終了しました。'); } });
   Promise.resolve(attached).then(cleanup => { if (removed) cleanup?.(); else detach = cleanup; }).catch(() => {});
-  scope.add(() => { removed = true; stopTicker(); void client.stop(); if (typeof detach === 'function') detach(); dialog.remove(); slot.remove(); stylesheet.remove(); });
+  scope.add(() => { removed = true; stopTicker(); void client.stop(); if (typeof detach === 'function') detach(); dialog.remove(); draw.setLiveControls?.(null); stylesheet.remove(); });
   return client;
 }
