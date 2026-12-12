@@ -18,7 +18,7 @@ async function preview(id){
   const auth=await createGuestAuthAdapter().getSession();
   if(!auth||auth.user.is_anonymous)throw Error();
   const key=auth.user.id+':'+id,old=cache.get(key);
-  const worker=new Worker(new URL('./shared-preview-worker.mjs?rev=20261212-grid-1',import.meta.url),{type:'module'});
+  const worker=new Worker('/js/creation/shared-preview-worker.mjs?rev=20261212-grid-1',{type:'module'});
   try{
     const result=await new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>reject(Error()),18000);
