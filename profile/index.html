@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <script>if(window.self!==window.top&&new URLSearchParams(location.search).get('embedded')==='draw')document.documentElement.classList.add('draw-profile')</script>
-  <style>.draw-profile :is(.site-header,.mobile-nav,.site-footer,#pro,.profile-work-shelf,.profile-social-shortcuts){display:none!important}.draw-profile body{padding:0!important}.draw-profile main{margin:0!important;padding:0!important}</style>
+  <style>.draw-profile :is(#site-signin,.site-header,.mobile-nav,.site-footer,#pro,.profile-work-shelf,.profile-social-shortcuts){display:none!important}.draw-profile body{padding:0!important}.draw-profile main{margin:0!important;padding:0!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="PiXiEEDでの投稿や、見つけた作品を確認する自分のページ。">
@@ -29,7 +29,8 @@
   <nav class="mobile-nav" aria-label="アプリナビゲーション"></nav>
   <main id="main">
     <section class="section profile-workspace">
-      <div class="container" data-profile-root>
+      <div class="container" style="margin-bottom:10px"><button type="button" id="site-signin" style="background:#133741;color:#f6ffff;border:1px solid #619c98;border-radius:12px;min-height:44px;padding:8px 16px;font:inherit">ログイン・新規登録</button></div>
+        <div class="container" data-profile-root>
         <noscript>自分のページを表示するにはJavaScriptを有効にしてください。</noscript>
       </div>
       <div class="container profile-utilities">

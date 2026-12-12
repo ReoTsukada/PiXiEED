@@ -117,6 +117,7 @@ export function projects(editor){
     let ref=0;
     const send=(topic,event,payload)=>ws.send(JSON.stringify({topic,event,payload,ref:String(++ref)}));
     ws.onopen=()=>{
+      if(live!==s||!session){ws.close();return;}
       send('realtime:'+s.topic,'phx_join',{config:{broadcast:{self:false,ack:false},presence:{enabled:false},postgres_changes:[]},access_token:session.access_token});
       s.beat=setInterval(()=>{if(ws.readyState===1)send('phoenix','heartbeat',{});},22000);
     };
@@ -189,6 +190,20 @@ export function projects(editor){
     try{listen(s);}catch{/* Periodic catch-up stays active. */}
   }
   function warn(e){if(live&&pending(live)){e.preventDefault();e.returnValue=true;}}
+  function invalidateAccount(event){
+    if(event.key && !['PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token'].includes(event.key))return;
+    if(!live)session=null;
+    if(live){
+      const current=live;
+      auth.getSession().then(next=>{
+        if(live!==current)return;
+        session=next;
+        if(current.account!==next?.user?.id)stop();
+      }).catch(()=>{if(live===current){session=null;stop();}});
+    }
+  }
+  window.addEventListener('storage',invalidateAccount);
+  window.addEventListener('pixieed:account-change',invalidateAccount);
   window.addEventListener('beforeunload',warn);
   let working=false;
   function show(inProject=false,selected=null){
@@ -387,7 +402,7 @@ export function projects(editor){
   return {show,async library(){
     const data=await call('list');
     return data.projects.map(p=>({...p,active:p.id===live?.id}));
-  },connected:()=>Boolean(live),dispose(){disposed=true;stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
+  },connected:()=>Boolean(live),dispose(){disposed=true;window.removeEventListener('storage',invalidateAccount);window.removeEventListener('pixieed:account-change',invalidateAccount);stop();dialog?.remove();badge.remove();window.removeEventListener('beforeunload',warn);}};
 }
 
 async function purchases(body,button,el,list,session,slots){

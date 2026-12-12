@@ -114,7 +114,7 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
   q('.my-id strong').textContent=registered?'ログイン中':'ゲスト';
   q('.my-id small').textContent=registered?s.user.email:'作品はこの端末に保存されます';
   q('.my-avatar').textContent=registered?s.user.email.slice(0,1).toUpperCase():'P';
-  status.textContent=registered?'':'ログインや登録をしても、端末内の作品は残ります。';
+  status.textContent=registered?'':'このブラウザーでPiXiEED全体にログインできます。端末の作品は残ります。';
   if(registered){changed=true;if(!proMounted)void proUntil().catch(()=>{});}
  }
  async function run(fn){
@@ -136,11 +136,18 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
     }else{
       const input={email:value,code:code.value.trim()};
       if(isNew)await auth.verifyEmailRegistration(input);else await auth.verifyExistingLoginCode(input);
+      window.dispatchEvent(new Event('pixieed:account-change'));
       changed=true;proMounted=false;panes[2].replaceChildren();await inspect();
     }
   });
  };
  if(signal?.aborted)return false;
+ function syncAccount(event){
+  if(event.key && !['PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token'].includes(event.key))return;
+  proMounted=false;panes[2].replaceChildren();select(0);void run(inspect);
+ }
+ window.addEventListener('storage',syncAccount);
+ d.addEventListener('close',()=>window.removeEventListener('storage',syncAccount),{once:true});
  const vv=window.visualViewport;
  function fit(){
   if(!vv)return;

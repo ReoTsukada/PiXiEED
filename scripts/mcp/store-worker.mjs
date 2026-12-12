@@ -18,13 +18,13 @@ const STORE_INSTRUCTIONS = [
 const authorizationServer = new OAuthAuthorizationServer({
   issuer: STORE_ISSUER, resources:[STORE_RESOURCE], defaultResource:STORE_RESOURCE,
   authorizeEndpoint:'/authorize', tokenEndpoint:'/oauth/token',
-  scopesSupported:STORE_SCOPES, accessTokenTTL:900, refreshTokenTTL:0,
+  scopesSupported:STORE_SCOPES, accessTokenTTL:1200, refreshTokenTTL:0,
   clientIdMetadataDocumentEnabled:true, allowTokenExchangeGrant:false,
   async tokenExchangeCallback({grantType,clientId,resource,props,env,grantId,userId}) {
     if (grantType !== 'authorization_code' || !validStoreClient(clientId) || resource !== STORE_RESOURCE || !await activeDrawDelegate(env,props)) throw new OAuthError('invalid_grant',{description:'The Draw connection is no longer active.'});
     const ttl = Math.floor((props.expiresAt-Date.now())/1000);
     if (ttl < 60) throw new OAuthError('invalid_grant',{description:'Start a new Draw connection.'});
-    return {accessTokenTTL:Math.min(900,ttl),refreshTokenTTL:0,accessTokenProps:{...props,grantId,userId}};
+    return {accessTokenTTL:Math.min(1200,ttl),refreshTokenTTL:0,accessTokenProps:{...props,grantId,userId}};
   }
 });
 function publicTools() {

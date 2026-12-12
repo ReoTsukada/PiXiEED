@@ -57,14 +57,14 @@ test('all onboarding stylesheet and module consumers carry the canonical cache r
   const receivePage = readFileSync(new URL('../../js/mcp/receive-page.mjs', import.meta.url), 'utf8');
   const drawPanel = readFileSync(new URL('../../js/creation/draw-live-session-panel.mjs', import.meta.url), 'utf8');
   const aiPage = readFileSync(new URL('../../ai/index.html', import.meta.url), 'utf8');
-  assert.match(aiPage, /receive-page\.mjs\?rev=20261117-chat-connect-1/);
-  assert.match(receivePage, /connection-config\.mjs\?rev=20261117-chat-connect-1/);
-  assert.match(drawPanel, /connection-config\.mjs\?rev=20261117-chat-connect-1/);
+  assert.match(aiPage, /receive-page\.mjs\?rev=20261213-unified-1/);
+  assert.match(receivePage, /connection-config\.mjs\?rev=20261213-unified-1/);
+  assert.match(drawPanel, /connection-config\.mjs\?rev=20261213-unified-1/);
   assert.match(drawPanel, /client\.start\(\{ mode: 'oauth' \}\)/);
   assert.match(drawPanel, /client\.start\(\{ mode: 'legacy' \}\)/);
   assert.match(drawPanel, /チャット本文には貼らないでください/);
   assert.match(drawPanel, /state\.pairingCode && state\.mode === 'legacy'/);
   for (const asset of ['js/mcp/connection-config.mjs', 'js/mcp/receive-page.mjs', 'css/ai-connect.css']) {
-    assert.equal(cacheRevisions[asset], '20261117-chat-connect-1', asset);
+    assert.equal(cacheRevisions[asset], asset.endsWith('.css') ? '20261117-chat-connect-1' : '20261213-unified-1', asset);
   }
 });

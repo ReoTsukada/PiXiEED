@@ -56,7 +56,7 @@
           <li><strong>許可画面でコードと作品を確認</strong><span>発行したコードはPiXiEEDの接続許可画面だけに入力します。チャット本文やMCPの入力欄には貼らないでください。作品名・ID、読み取り・編集の権限を確認し、「この作品への接続を許可」を押します。</span></li>
           <li><strong>ChatGPTに戻って編集を依頼</strong><span>「この棒人間を忍者にして」「この部分を青くして」など、作品をどう変えたいか伝えます。</span></li>
         </ol>
-        <p>コードは2分間有効な1回限りのコードで、無料接続は最長5分です。期限切れ後は新しいコードで再度許可します。接続許可と作品選択は別の画面で行います。許可画面に表示された作品を確かめてください。ストア公開前の手動接続情報は、従来の個別設定用 `/mcp` との互換案内です。ストア版OAuthではコードを許可画面にだけ入力し、会話やMCPツールには渡しません。</p>
+        <p>コードは2分間有効な1回限りのコードで、無料接続は最長20分（実際の上限はDrawの接続欄に表示）です。期限切れ後は新しいコードで再度許可します。接続許可と作品選択は別の画面で行います。許可画面に表示された作品を確かめてください。ストア公開前の手動接続情報は、従来の個別設定用 `/mcp` との互換案内です。ストア版OAuthではコードを許可画面にだけ入力し、会話やMCPツールには渡しません。</p>
       </section>
     </section>
     <p id="receive-status" class="ai-receive__status" role="status" aria-live="polite">受取リンクを開くか、ChatGPTでPiXiEEDを接続して依頼してください。</p>
@@ -137,6 +137,6 @@
       </details>
     </section>
   </main>
-  <script type="module" src="/js/mcp/receive-page.mjs?rev=20261117-chat-connect-1"></script>
+  <script type="module" src="/js/mcp/receive-page.mjs?rev=20261213-unified-1"></script>
 </body>
 </html>

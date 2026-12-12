@@ -3,7 +3,7 @@ import {
   parseDrawImportJson, readStagedDrawImport, saveDrawImportAsNewProject,
   stageDrawImportToken
 } from './draw-import.mjs?rev=20261116-normal-release-2';
-import { CHATGPT_CONNECT_PROMPT, PLUGIN_PUBLICATION, isPluginReviewEstimateCurrent, verifiedMcpEndpoint, verifiedPublicPluginUrl } from './connection-config.mjs?rev=20261117-chat-connect-1';
+import { CHATGPT_CONNECT_PROMPT, PLUGIN_PUBLICATION, isPluginReviewEstimateCurrent, verifiedMcpEndpoint, verifiedPublicPluginUrl } from './connection-config.mjs?rev=20261213-unified-1';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#art-preview');

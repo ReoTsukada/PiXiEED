@@ -1,5 +1,5 @@
 import { createDrawLiveSession } from './draw-live-session.mjs?rev=20261212-pro-1';
-import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261117-chat-connect-1';
+import { CHATGPT_CONNECT_PROMPT, STORE_MCP_ENDPOINT, verifiedPublicPluginUrl } from '../mcp/connection-config.mjs?rev=20261213-unified-1';
 
 /** Small opt-in connection control; artistic instructions stay in the user's chat. */
 export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
@@ -13,7 +13,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     } catch { /* Ignore malformed local development overrides. */ }
   }
   const stylesheet = document.createElement('link'); stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/css/draw-live-session.css?rev=20261213-quick-gpt-1'; document.head.append(stylesheet);
+  stylesheet.href = '/css/draw-live-session.css?rev=20261213-unified-1'; document.head.append(stylesheet);
 
   const dialog = document.createElement('dialog'); dialog.className = 'draw-live-dialog'; dialog.setAttribute('aria-labelledby', 'draw-live-title');
   const publicPluginUrl = verifiedPublicPluginUrl();
@@ -21,7 +21,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   dialog.innerHTML = `<h2 id="draw-live-title">GPT連携</h2>
     <div class="draw-live-first">
       <strong>1　ChatGPTで接続を依頼</strong>
-      <p>PiXiEEDを選び、コピーした依頼文を貼り付けて送信します。</p>
+      <p>ChatGPTで「PiXiEED」を選び、依頼文を貼って送信します。アプリが表示されない場合、依頼文だけでは直接編集できません。</p>
       <a class="draw-live-launch" data-launch href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">依頼文をコピーしてChatGPTを開く ↗</a>
       <p class="draw-live-prompt-feedback" data-live-prompt-feedback role="status" aria-live="polite"></p>
 
@@ -47,8 +47,8 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       </div>
       <div class="draw-live-gauge" data-session-gauge>
         <div class="draw-live-gauge-heading"><strong>この接続の残り時間</strong><span data-session-value>未接続</span></div>
-        <progress data-session-meter max="300000" value="0" aria-label="この接続の残り時間" hidden></progress>
-        <div class="draw-live-gauge-foot"><span data-session-note>未接続・1回最長5分</span></div>
+        <progress data-session-meter max="1200000" value="0" aria-label="この接続の残り時間" hidden></progress>
+        <div class="draw-live-gauge-foot"><span data-session-note>未接続</span></div>
       </div>
     </section></details><p class="draw-live-install-state"><span data-live-publication>ChatGPTでPiXiEEDを設定済みの方が対象です。</span><a data-live-store-link hidden target="_blank" rel="noopener noreferrer">ChatGPTにPiXiEEDを追加</a> <a href="/ai/#features" target="_blank" rel="noopener noreferrer">使い方 ↗</a></p>
     <details class="draw-live-install-help"><summary>以前の手動接続を使う方</summary><p>以前にカスタムMCPとしてPiXiEEDを追加し、手動接続を設定済みの方は、互換用の接続方法を引き続き利用できます。</p><button type="button" data-live-start-legacy>手動接続を開始</button></details>
@@ -158,15 +158,16 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     const active = ['starting', 'waiting', 'connected'].includes(state.phase);
     const expiresAt = parseTimestamp(state.expiresAt);
     const duration = Number(state.sessionDurationMs || usage?.sessionDurationMs);
+    const limit = duration > 0 ? `・1回最長${formatDuration(duration)}` : "";
     if (!active) {
       sessionValue.textContent = '未接続';
       sessionMeter.hidden = true;
-      sessionNote.textContent = '未接続・1回最長5分';
+      sessionNote.textContent = '未接続' + limit;
       delete sessionGauge.dataset.low;
     } else if (!Number.isFinite(expiresAt)) {
       sessionValue.textContent = '残り時間を確認中';
       sessionMeter.hidden = true;
-      sessionNote.textContent = '接続準備中・1回最長5分';
+      sessionNote.textContent = '接続準備中' + limit;
       delete sessionGauge.dataset.low;
     } else if (!Number.isFinite(duration) || duration <= 0) {
       sessionValue.textContent = '残り時間は不明です';
@@ -206,8 +207,8 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       : 'PiXiEEDを選んだChatGPTに接続コードを入力して接続します。コードは一度だけ使えます。';
     codeLabel.textContent = state.mode === 'legacy' ? '旧手動方式の一時接続コード' : '接続許可画面に入力するコード';
     quickNote.textContent = state.mode === 'legacy' && ['starting', 'waiting', 'connected'].includes(state.phase)
-      ? '旧手動方式を利用中です。設定済みのPiXiEEDとの会話にだけ、下の旧方式用の依頼文を送ります。Drawは開いたままにしてください。無料接続は最長5分、全体1日40回です。'
-      : '接続中はDrawを開いたままにしてください。1回最長5分です。';
+      ? '旧手動方式を利用中です。設定済みのPiXiEEDとの会話にだけ、下の旧方式用の依頼文を送ります。Drawは開いたままにしてください。無料接続は全体1日40回です。'
+      : '接続中はDrawを開いたままにしてください。残り時間は接続欄で確認できます。';
     legacyPrompt.hidden = state.mode !== 'legacy';
     pair.hidden = !state.pairingCode; start.hidden = ['waiting', 'connected'].includes(state.phase);
     legacyStart.disabled = state.phase === 'starting'; legacyStart.hidden = ['waiting', 'connected'].includes(state.phase);
