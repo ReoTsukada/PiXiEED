@@ -341,7 +341,7 @@ function normalize(source, file) {
     if (!path.startsWith('/') && !path.startsWith('.') || path.startsWith('//')) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!cameraAudioUiTargets.has(target) || !/(^|&)rev=/.test(query)) return whole;
-    const revision = target === 'js/creation/creation-camera.mjs' ? '20261212-camera-header-toggle-1' : target === 'css/creation-modes.css' ? '20261209-camera-instant-switch-1' : ['js/creation/camera-placement-preview.mjs', 'js/creation/creation-modes.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs'].includes(target) ? '20261209-camera-instant-switch-1' : '20261205-smart-camera-audio-ui-1';
+    const revision = target === 'js/creation/creation-camera.mjs' ? '20261212-camera-live-preview-1' : target === 'css/creation-modes.css' ? '20261209-camera-instant-switch-1' : ['js/creation/camera-placement-preview.mjs', 'js/creation/creation-runtime.mjs', 'js/creation/draw-entry.mjs', 'js/tool-direct.mjs', 'js/tool-shell.mjs'].includes(target) ? '20261209-camera-instant-switch-1' : target === 'js/creation/creation-modes.mjs' ? '20261212-camera-live-preview-1' : '20261205-smart-camera-audio-ui-1';
     return `${quote}${path}?${query.replace(/(^|&)rev=[^&]*/, `$1rev=${revision}`)}${quote}`;
   });
   // The Draw startup layer restore fix must invalidate every parent entry URL.

@@ -518,7 +518,7 @@ export async function mountCreationModes({ draw, scope, isActive = () => true, r
     let accepted = false;
     const initialize = (async () => {
       try {
-        const { mountCreationCamera } = await import(`./creation-camera.mjs?rev=20261212-camera-header-toggle-1&attempt=${version}&ui=20261212-camera-header-toggle-1`);
+        const { mountCreationCamera } = await import(`./creation-camera.mjs?rev=20261212-camera-live-preview-1&attempt=${version}&ui=20261212-camera-live-preview-1`);
         if (!cameraRequestCurrent(version, warm)) throw interrupted();
         const candidate = await mountCreationCamera({ scope:candidateScope, board, dock, nav, draw, onProjectSettings: () => settings.open(), onProjectStatus: receiveCameraProjectStatus, isCurrent: () => isActive() && !candidateScope.disposed && (accepted ? requestedMode === 'camera' : cameraRequestCurrent(version, warm)), getAudio: () => audio, onReturn: switchMode, onNavigate: navigate, isActive: () => isActive() && mode === 'camera' });
         if (!cameraRequestCurrent(version, warm)) { candidateScope.dispose(); throw interrupted(); }
