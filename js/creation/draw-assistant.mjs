@@ -25,7 +25,7 @@ function describeCel(draw,s){
  return {width,height,colors,grid};
 }
 
-export function openAssistant(draw,scope,isActive,external){
+export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette'),row=palette?.parentElement;
  if(!palette||!row)return null;
  const paletteParent=palette.parentElement,paletteNext=palette.nextSibling;
@@ -63,7 +63,7 @@ export function openAssistant(draw,scope,isActive,external){
  '.px-assist-meta [role=status]{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
  '.px-assist-meta a{color:#c6d8d0;text-decoration:none}.px-assist-meta details{position:relative}.px-assist-meta summary{cursor:pointer;list-style:none;padding:4px 6px;border-radius:8px}.px-assist-meta summary::-webkit-details-marker{display:none}'+
  '.px-assist-adjust{display:flex;gap:4px;flex-wrap:wrap;padding:5px}.px-assist-adjust button{font-size:10px;border:1px solid #ffffff30;border-radius:7px;padding:5px}'+
- '@media(max-width:720px){.px-assist-panel{height:min(42dvh,360px);min-height:220px}.px-assist-thread{padding:7px 8px}.px-assist-welcome{margin:5px 2px}.px-assist-switch{display:none}.px-assist-mobile-toggle{display:grid}.px-assist-head .px-assist-mobile-palette{display:block}.draw-feature-actions{grid-template-columns:minmax(0,1fr) 44px!important}.draw-feature-actions>:first-child{grid-column:1;grid-row:1}.draw-feature-actions>.px-assist-mobile-toggle,.draw-feature-actions>.draw-selection-controls__deselect{grid-column:2;grid-row:1}.draw-feature-actions:has(>.draw-selection-controls__deselect:not([hidden])) .px-assist-mobile-toggle{display:none!important}}'+
+ '@media(max-width:720px){.px-assist-panel{height:min(42dvh,360px);min-height:220px}.px-assist-thread{padding:7px 8px}.px-assist-welcome{margin:5px 2px}.px-assist-switch{display:none}.px-assist-mobile-toggle{display:grid}.px-assist-head .px-assist-mobile-palette{display:block}.draw-feature-actions{grid-template-columns:minmax(0,1fr) 44px!important}.draw-feature-actions>.draw-brush-size-inline{grid-column:1;grid-row:1}.draw-feature-actions>.px-assist-mobile-toggle,.draw-feature-actions>.draw-selection-controls__deselect{grid-column:2;grid-row:1}.draw-feature-actions:has(>.draw-selection-controls__deselect:not([hidden])) .px-assist-mobile-toggle{display:none!important}}'+
  '</style>'+
  '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button class="px-assist-mobile-palette" type="button" data-action="palette">色</button><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><strong>キャンバスを見ながら編集</strong><p>変更したい内容を自然な言葉で伝えてください。編集結果はキャンバスへ直接反映され、Undoで戻せます。</p></div></section>'+
