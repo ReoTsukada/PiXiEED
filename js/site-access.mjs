@@ -1,11 +1,34 @@
 // Keep the registered session in the existing auth adapter. Never copy its tokens.
-import {memberId, mountPro, proUntil} from './pixieed-pro.mjs?rev=20261212-account-1';
+import {memberId, mountPro, proUntil} from './pixieed-pro.mjs?rev=20261213-auth-unify-1';
+import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-auth-unify-1';
 const login=document.getElementById('site-signin');
-let previous;
-function sync(event){
-  if(event?.key && !['PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token','pixieed:pro:v1'].includes(event.key))return;
-  const id=memberId();
-  if(login)login.textContent=id?'アカウントを確認':'ログイン・新規登録';
+const auth=createGuestAuthAdapter();
+let previous, syncVersion=0;
+async function sync(event){
+  if(event?.key && !['PiXiEED:supabase-session:v1','PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token','pixieed:pro:v1'].includes(event.key))return;
+  const version=++syncVersion, cachedId=memberId();
+  if(!login){
+    document.documentElement.toggleAttribute('data-pixieed-member',Boolean(cachedId));
+    if(previous!==undefined&&(previous!==cachedId||event?.key==='pixieed:pro:v1')){
+      let cache;try{cache=JSON.parse(localStorage.getItem('pixieed:pro:v1'));}catch{}
+      document.documentElement.toggleAttribute('data-pixieed-pro',Boolean(cachedId&&cache?.id===cachedId&&cache.until>Date.now()));
+      if(previous!==cachedId&&cachedId)void proUntil().catch(()=>{});
+    }
+    previous=cachedId;
+    return;
+  }
+  if(login)login.textContent=cachedId?'ログイン状態を確認中…':'ログイン・新規登録';
+  let session;
+  try{session=await auth.getSession();}
+  catch{
+    if(version!==syncVersion)return;
+    if(login){login.textContent=cachedId?'ログイン状態を再確認':'ログイン・新規登録';login.title=cachedId?'保存済み情報を確認できません。通信後に再確認してください。':'';}
+    document.documentElement.removeAttribute('data-pixieed-member');
+    return;
+  }
+  if(version!==syncVersion)return;
+  const id=session?.user?.is_anonymous===false&&session.user.email_confirmed_at?session.user.id:null;
+  if(login){login.textContent=id?'アカウントを確認':session?'アカウント登録':'ログイン・新規登録';login.title='';}
   document.documentElement.toggleAttribute('data-pixieed-member',Boolean(id));
   if(previous!==undefined && (previous!==id || event?.key==='pixieed:pro:v1')){
     let cache;
@@ -19,12 +42,12 @@ function sync(event){
   }
   previous=id;
 }
-sync();
+void sync();
 for(const type of ['storage','pageshow','pixieed:account-change'])window.addEventListener(type,sync);
 login?.addEventListener('click',async()=>{
   login.disabled=true;
   try{
-    const {openDrawAccount}=await import('./creation/draw-account.mjs?rev=20261213-unified-1');
+    const {openDrawAccount}=await import('./creation/draw-account.mjs?rev=20261213-auth-unify-1');
     await openDrawAccount();
     sync();
   }catch{login.textContent='再試行する（接続を確認してください）';}
