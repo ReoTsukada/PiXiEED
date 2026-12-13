@@ -268,7 +268,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     observe(fn){dialog.addEventListener('phasechange',fn);return ()=>dialog.removeEventListener('phasechange',fn);},
     async open(){
       if(['waiting','connected','starting'].includes(latestState.phase)||draw.proTargetStatus?.())return external();
-      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261214-draw-ai-inline-2');
+      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261214-mobile-ai-toggle-1');
       if(scope.disposed)return;\n      if(assistant?.open){assistant.show('ai');return;}\n      assistant=openAssistant(draw,scope,isActive,external);
     }
   });
