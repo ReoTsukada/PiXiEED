@@ -8,6 +8,7 @@ const rules=`You assist pixel artists in PiXiEEDraw. Answer briefly in the user'
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
+ let releaseReservation:(()=>Promise<void>)|null=null;
  try{
   const auth=req.headers.get('authorization')||'';
   if(!auth.startsWith('Bearer '))return reply(401);
@@ -27,7 +28,8 @@ Deno.serve(async req=>{
   const reservation=await meter.json();
   if(!reservation.allowed)return reply(reservation.reason==='cooldown'?429:403,{reason:reservation.reason,tier:reservation.tier,remainingNanoUsd:reservation.remaining});
   let settled=false;
-  const settle=async(actual:number,success:boolean)=>{if(settled)return;settled=true;await fetch(url+'/rest/v1/rpc/settle_draw_ai_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId,actual,succeeded:success})});};
+  const settle=async(actual:number,success:boolean)=>{if(settled)return;const result=await fetch(url+'/rest/v1/rpc/settle_draw_ai_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId,actual,succeeded:success})});if(!result.ok)throw Error('meter');settled=true;};
+  releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
    body:JSON.stringify({model:'gpt-6-luna',store:false,max_output_tokens:1600,instructions:rules,
@@ -37,11 +39,11 @@ Deno.serve(async req=>{
   const data=await response.json();
   const usage=data.usage||{};
   const cached=usage.input_tokens_details?.cached_tokens||0;
-  const actual=Math.ceil(Math.max(0,(usage.input_tokens-cached)*100+cached*10+(usage.output_tokens||0)*500));
-  await settle(actual,data.status==='completed');
-  const remainingNanoUsd=Math.max(0,(reservation.budget||0)-actual);
+  const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
+  await settle(actual,actual>0);
+  const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+1500000-actual);
   if(data.status!=='completed')return reply(502,{remainingNanoUsd});
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd});
- }catch{return reply(502);}
+ }catch{try{await releaseReservation?.();}catch{}return reply(502);}
 });
