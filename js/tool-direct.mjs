@@ -412,7 +412,7 @@ export function installDirectToolShell({ section, mode, search }) {
     if (mounting) return mounting;
     mounting = (async () => {
       setLoadingStage('編集画面を取得しています…');
-      const response = await fetch('/draw/editor.html?rev=20261214-draw-ai-inline-2', { cache: 'no-cache', credentials: 'same-origin', signal: lifecycle.signal });
+      const response = await fetch('/draw/editor.html?rev=20261118-draw-tool-panel-1', { cache: 'no-cache', credentials: 'same-origin', signal: lifecycle.signal });
       if (!response.ok) throw new Error('編集画面を読み込めませんでした。');
       const template = new DOMParser().parseFromString(await response.text(), 'text/html');
       checkAlive();
