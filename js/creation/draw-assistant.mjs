@@ -20,7 +20,7 @@ function command(line,s){
  const [kind,...args]=line.trim().split(/\s+/);
  if(kind==='adjust'&&args.length===3){
   const [brightness,contrast,saturation]=args.map(Number);
-  return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'nearest'}};
+  return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'exact'}};
  }
  if(!['line','rect','ellipse'].includes(kind)||args.length!==5)throw Error();
  const coord=(v,size)=>{
@@ -31,6 +31,23 @@ function command(line,s){
  };
  const point=i=>({x:coord(args[i],s.width),y:coord(args[i+1],s.height)});
  return {type:'shape',...s.active,shape:kind,from:point(0),to:point(2),filled:kind!=='line',colorIndex:nearest(args[4],s.palette)};
+}
+
+function describeCel(draw,s){
+ const {width,height}=s,counts=new Map(),small=width*height<=1024;
+ let pixels;
+ for(let y=0;y<height;){
+  const rows=Math.min(height-y,Math.floor(65536/width));
+  const part=draw.getAgentState({includePixels:true,region:{x:0,y,width,height:rows}}).cel.pixels;
+  if(small)pixels=part;
+  for(const i of part)if(i>=0&&!/^#.{6}00$/i.test(s.palette[i]))counts.set(i,(counts.get(i)||0)+1);
+  y+=rows;
+ }
+ const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,16);
+ const colors=top.map(([i,n])=>[s.palette[i],n]);
+ const keys=new Map(top.map(([i],n)=>[i,String.fromCharCode(65+n)]));
+ const grid=small?Array.from({length:height},(_,y)=>pixels.slice(y*width,(y+1)*width).map(i=>keys.get(i)??(counts.has(i)?'?':'.')).join('')):undefined;
+ return {width,height,colors,grid};
 }
 
 export function openAssistant(draw,scope,isActive,external){
@@ -67,22 +84,32 @@ export function openAssistant(draw,scope,isActive,external){
  @media(max-width:600px){dialog.px-assist{width:100vw;height:100dvh;border-radius:0;border:0}.px-assist .welcome{margin:12vh auto 0}}
  </style>
  <div class="head"><strong>PiXiEED AI</strong><button class="icon-btn" data-action="close" aria-label="閉じる">×</button></div>
- <section class="thread" role="log" aria-live="polite"><div class="welcome"><strong>作品づくりをお手伝いします</strong><p>描きたい内容を入力してください。AIには依頼文だけが送られ、作品画像や会話履歴は送信されません。</p></div></section>
- <div class="apply-row"><button class="apply" data-action="apply" hidden>プレビューを適用</button></div>
+ <section class="thread" role="log" aria-live="polite"><div class="welcome"><strong>作品づくりをお手伝いします</strong><p>描きたいものや、変えたい色を教えてください。送信ごとに独立した依頼として扱います。</p></div></section>
+ <div class="apply-row"><button hidden data-compare>元絵を見る</button><button class="apply" data-action="apply" hidden>プレビューを適用</button></div>
  <div class="composer-wrap">
+  <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#ccd4da;margin:0 4px 8px"><input type="checkbox" data-cel>今回の依頼に選択レイヤーの情報を添付</label>
   <div class="composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="send" data-action="send" aria-label="送信">↑</button></div>
   <div class="meta"><span role="status">無料の月間利用枠あり</span><details><summary>色補正</summary><div class="adjust"><button data-action="light">少し明るく</button><button data-action="vivid">彩度を上げる</button><button data-action="gray">低彩度</button></div></details><button data-action="account">Pro</button><button data-action="external">ChatGPT ↗</button></div>
  </div>`;
  const close=d.querySelector('[data-action="close"]'),light=d.querySelector('[data-action="light"]'),vivid=d.querySelector('[data-action="vivid"]'),gray=d.querySelector('[data-action="gray"]'),apply=d.querySelector('[data-action="apply"]'),back=d.querySelector('[data-action="account"]'),other=d.querySelector('[data-action="external"]'),send=d.querySelector('[data-action="send"]');
  const input=d.querySelector('textarea'),log=d.querySelector('[role="log"]'),status=d.querySelector('[role="status]');
+ const attach=d.querySelector('[data-cel]'),compare=d.querySelector('[data-compare]');
+ const hint=document.createElement('small');
+ hint.style.cssText='display:block;color:#bbb;margin:0 4px 6px';
+ attach.parentElement.after(hint);
+ function describeSend(){
+  const a=draw.getAgentState({includePixels:false});
+  hint.textContent=attach.checked?'OpenAIに依頼文、寸法、主な16色の内訳'+(a.width*a.height<=1024?'、現在のコマの画素配置':'')+'を送信します。':'OpenAIには今回の依頼文だけを送信します。';
+ }
+ attach.onchange=describeSend;describeSend();
  const controller=new AbortController();
  const say=(text,kind='assistant')=>{log.querySelector('.welcome')?.remove();const p=document.createElement('div');p.className='message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>d.open&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
- const lock=value=>{for(const b of [light,vivid,gray,send,apply])b.disabled=value;};
+ const lock=value=>{for(const b of [light,vivid,gray,send,apply,attach,compare])b.disabled=value;};
  async function request(local){
   const prompt=input.value.trim();
   if(!local&&!prompt){input.focus();return;}
-  lock(true);apply.hidden=true;apply.onclick=null;log.querySelector('.preview')?.remove();
+  lock(true);compare.hidden=true;compare.onclick=null;apply.hidden=true;apply.onclick=null;log.querySelector('.preview')?.remove();
   let left='';
   try{
    const s=draw.getAgentState({includePixels:false});
@@ -97,8 +124,11 @@ export function openAssistant(draw,scope,isActive,external){
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;
+    if(timeline!==draw.getTimeline())throw Error();
+    const cel=attach.checked?describeCel(draw,s):undefined;
+    attach.checked=false;describeSend();
     say(prompt,'user');status.textContent='考えています…';
-    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
+    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
     if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今月の無料AI枠を使い切りました。次回の回復を待つか、Proの利用枠をご確認ください。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
     const budget=data.tier==='pro'?100000000:20000000;
@@ -111,13 +141,31 @@ export function openAssistant(draw,scope,isActive,external){
    if(!commands.length)return;
    if(commands.length>32||!valid()||timeline!==draw.getTimeline())throw Error();
    const operation={type:'batch',operations:commands.map(c=>command(c,s))};
-   const plan=await prepareDrawAgentPlan(timeline,s.active,operation,{});
+   const prepare=()=>prepareDrawAgentPlan(timeline,s.active,operation,{});
+   let plan;
+   try{plan=await prepare();}catch(error){
+    if(error.code!=='DRAW_COLOR_PALETTE_FULL')throw error;
+    for(const op of operation.operations)if(op.type==='color.adjust')op.settings.paletteMode='nearest';
+    plan=await prepare();
+   }
+   if(!valid()||timeline!==draw.getTimeline())return;
    if(!plan.result.changed){status.textContent='現在のパレットでは変化がありません。 '+left;return;}
    const frame=composeAnimationFrameRgba(plan.animation,s.active.frameId);
    const canvas=document.createElement('canvas');canvas.className='preview';canvas.width=s.width;canvas.height=s.height;
    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(frame.rgba),s.width,s.height),0,0);
+   log.querySelector('.welcome')?.remove();
+   let original=false;
+   compare.hidden=false;
+   compare.onclick=()=>{
+    original=!original;
+    const shown=original?composeAnimationFrameRgba(timeline,s.active.frameId):frame;
+    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(shown.rgba),s.width,s.height),0,0);
+    compare.textContent=original?'編集案を見る':'元絵を見る';
+    apply.hidden=original;
+   };
+   compare.textContent='元絵を見る';
    log.append(canvas);log.scrollTop=log.scrollHeight;
-   status.textContent='適用前 · '+layer.name+'（レイヤー全体） '+left;
+   status.textContent=(plan.animation.palette.length>s.palette.length?'補正色を追加 · ':'')+'適用前 · '+layer.name+'（レイヤー全体） '+left;
    apply.hidden=false;
    apply.onclick=async()=>{
     lock(true);
@@ -131,7 +179,7 @@ export function openAssistant(draw,scope,isActive,external){
   finally{lock(false);}
  }
  light.onclick=()=>request(['adjust 15 0 100']);vivid.onclick=()=>request(['adjust 0 0 135']);gray.onclick=()=>request(['adjust 0 0 0']);
- input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)void request();}});
+ input.addEventListener('keydown',e=>{if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)void request();}});
  send.onclick=()=>request();close.onclick=()=>d.close();
  back.onclick=()=>{d.close();draw.openAccount();};other.onclick=()=>{d.close();external();};
  d.onclose=()=>{controller.abort();d.remove();};
