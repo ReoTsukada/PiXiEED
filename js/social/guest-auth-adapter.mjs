@@ -189,16 +189,25 @@ export function createGuestAuthAdapter({ fetchImpl = globalThis.fetch, storage =
     if (recovered) return recovered;
     const before = snapshot();
     // The app's explicit registered session is authoritative over Supabase SDK OAuth storage.
+    // A stale local session must not mask another valid registered session saved by Supabase.
+    const registeredErrors = [];
     for (const [name, keyName] of [[ACCOUNT_KEY, ACCOUNT_KEY], [oauthSessionKey, oauthSessionKey]]) {
-      const registered = readSession(storage, name);
+      let registered;
+      try { registered = readSession(storage, name); }
+      catch (error) { registeredErrors.push(error); continue; }
       if (!registered) continue;
-      const user = await userFor(registered);
-      if (user?.is_anonymous === false && user.email_confirmed_at && (!sessionUserId(registered) || sessionUserId(registered) === user.id)) {
-        assertUnchanged(before);
-        return { ...registered, user };
-      }
-      return refreshStored(keyName, registered, before);
+      try {
+        const user = await userFor(registered);
+        if (user?.is_anonymous === false && user.email_confirmed_at && (!sessionUserId(registered) || sessionUserId(registered) === user.id)) {
+          assertUnchanged(before);
+          return { ...registered, user };
+        }
+        return await refreshStored(keyName, registered, before);
+      } catch (error) { registeredErrors.push(error); }
     }
+    // Do not silently fall back to a guest when a registered session exists but
+    // cannot be refreshed; keep its failure visible so users can recover it.
+    if (registeredErrors.length) throw registeredErrors[0];
     const guest = readSession(storage, GUEST_KEY);
     if (!guest?.access_token || !guest?.refresh_token) return null;
     const user = await userFor(guest);

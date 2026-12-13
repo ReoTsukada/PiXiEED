@@ -1,5 +1,5 @@
-import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs';
-import {mountPro,proUntil} from '../pixieed-pro.mjs?rev=20261212-account-1';
+import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-auth-unify-1';
+import {mountPro,proUntil} from '../pixieed-pro.mjs?rev=20261213-auth-unify-1';
 
 export async function openDrawAccount({projects,sharing,gpt,gptPhase,observeGpt,signal}={}){
  const auth=createGuestAuthAdapter();
@@ -143,7 +143,7 @@ dialog.px-my[open]{display:grid;grid-template-columns:182px minmax(0,1fr);grid-t
  };
  if(signal?.aborted)return false;
  function syncAccount(event){
-  if(event.key && !['PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token'].includes(event.key))return;
+  if(event.key && !['PiXiEED:supabase-session:v1','PiXiEED:legacy-owner-session:v1','sb-kyyiuakrqomzlikfaire-auth-token'].includes(event.key))return;
   proMounted=false;panes[2].replaceChildren();select(0);void run(inspect);
  }
  window.addEventListener('storage',syncAccount);

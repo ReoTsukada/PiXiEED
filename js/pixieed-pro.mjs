@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../data/site-config.js?rev=20261004-puzzle-share-1';
-import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs';
+import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-auth-unify-1';
 const cacheKey='pixieed:pro:v1';
 export function memberId(){
  try{for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token']){
