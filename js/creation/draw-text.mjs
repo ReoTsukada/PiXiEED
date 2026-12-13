@@ -1,4 +1,4 @@
-import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261213-brush-shape-1';
+import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { validateDrawDocument } from './draw-core.mjs?rev=20261213-brush-shape-1';
 
 export const DRAW_TEXT_FONTS = Object.freeze([

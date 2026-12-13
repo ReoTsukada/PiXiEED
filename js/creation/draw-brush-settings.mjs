@@ -1,5 +1,5 @@
 const SIZED_TOOLS = new Set(['pen', 'eraser', 'line', 'rectangle', 'rectangle-fill', 'ellipse', 'ellipse-fill', 'spray']);
-import { createDrawButtonContent, setDrawButtonLabel } from './draw-button-content.mjs?rev=20261213-brush-shape-1';
+import { createDrawButtonContent, setDrawButtonLabel } from './draw-button-content.mjs?rev=20261118-draw-button-label-1';
 
 export function brushSettingForTool(binding = {}) {
   const spray = binding.tool === 'spray';

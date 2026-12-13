@@ -3,13 +3,13 @@ import {
   getAnimationCelDocument, moveAnimationFrame, moveAnimationLayer, removeAnimationFrame,
   removeAnimationLayer, resizeAnimation, setAnimationFrameDuration, setAnimationPalette,
   setLayerProperties, validateAnimation, writeAnimationCel,
-} from './animation-core.mjs?rev=20261213-brush-shape-1';
-import { drawShapePixels, sprayPixels } from './draw-tool-operations.mjs?rev=20261213-brush-shape-1';
+} from './animation-core.mjs?rev=20261116-normal-release-2';
+import { drawShapePixels, sprayPixels } from './draw-tool-operations.mjs?rev=20261116-normal-release-2';
 import { floodFill, strokePixels } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { pixelLineCells } from './pixel-input.mjs?rev=20261001-connected-editor-1';
-import { captureDrawSelection, projectDrawSelection } from './draw-selection-operations.mjs?rev=20261213-brush-shape-1';
-import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261213-brush-shape-1';
-import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261213-brush-shape-1';
+import { captureDrawSelection, projectDrawSelection } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
+import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-normal-release-2';
+import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=20261117-chat-connect-1';
 
 export const DRAW_AGENT_MAX_BATCH_OPERATIONS = 32;
