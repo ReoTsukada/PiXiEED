@@ -37,37 +37,52 @@ export function openAssistant(draw,scope,isActive,external){
  const d=document.createElement('dialog');
  d.className='px-assist';
  d.innerHTML=`<style>
- dialog.px-assist{box-sizing:border-box;width:min(540px,96vw);height:min(620px,92dvh);max-width:none;max-height:none;color:#f4fbff;background:#13212a;border:1px solid #405760;border-radius:18px;padding:16px;font:14px/1.5 system-ui;color-scheme:dark;margin:auto}
- .px-assist[open]{display:flex;flex-direction:column;gap:10px}.px-assist::backdrop{background:#061118bb}
- .px-assist div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.px-assist strong{font-size:18px;margin-right:auto}
- .px-assist section{overflow:auto;flex:1;min-height:56px;white-space:pre-wrap;overflow-wrap:anywhere}
- .px-assist p{background:#203743;padding:10px;border-radius:12px;margin:6px 0;color:white}
- .px-assist button,.px-assist textarea{box-sizing:border-box;border:1px solid #47616b;border-radius:10px;background:#203440;color:white;padding:9px;min-height:42px;font:inherit}
- .px-assist textarea{width:100%;resize:none;background:#0d1920;font-size:16px}
- .px-assist button{cursor:pointer}.px-assist button:disabled{opacity:.55}.px-assist button.primary{background:#89e3c9;color:#10372c;font-weight:bold;margin-left:auto}
- .px-assist canvas{display:block;margin:auto;image-rendering:pixelated;width:100%;height:170px;object-fit:contain;background:#374650}
- .px-assist small{color:#c0d6dd}.px-assist [hidden]{display:none!important}
- @media(max-height:500px){dialog.px-assist{height:98dvh;overflow:auto;padding:8px}.px-assist section{flex:none;max-height:40dvh}.px-assist textarea{height:48px}}
- </style><div><strong>PiXiEED AI</strong><button aria-label="閉じる">×</button></div>
- <section role="log"><b>やりたいことを選ぶか、文章で伝えてください。</b><p>まずは無料枠でお試しできます。AIは依頼文だけを受け取り、作品画像や過去の会話は見ません。</p><div><button>少し明るく</button><button>彩度を上げる</button><button>低彩度</button></div><div><small>依頼文の例</small><button class="example">中央に赤いハート</button><button class="example">右上に黄色い星</button><button class="example">青い丸を描く</button></div></section>
- <div><button hidden class="primary">プレビューを適用</button></div>
- <small role="status">色補正ボタンは端末内で処理します。</small>
- <textarea rows="2" maxlength="600" aria-label="AIへの依頼" placeholder="例：中央に赤いハートを描いて"></textarea>
- <small>無料枠は毎月回復します。作業の大きさに応じて消費量が変わり、残量をここに表示します。</small>
- <div><button>Proの利用枠を見る</button><button>自分のChatGPTを使う ↗</button><button class="primary">編集案を作る</button></div>`;
- const buttons=[...d.querySelectorAll('button:not(.example)')];
- const [close,light,vivid,gray,apply,back,other,send]=buttons;
- const examples=d.querySelectorAll('button.example');
- const input=d.querySelector('textarea'),log=d.querySelector('section'),status=d.querySelector('[role=status]');
+ dialog.px-assist{box-sizing:border-box;width:min(560px,96vw);height:min(680px,94dvh);max-width:none;max-height:none;color:#e8edf2;background:#212121;border:1px solid #3b3b3b;border-radius:20px;padding:0;font:14px/1.55 system-ui,-apple-system,sans-serif;color-scheme:dark;margin:auto;overflow:hidden}
+ .px-assist[open]{display:flex;flex-direction:column}.px-assist::backdrop{background:#050505b8}
+ .px-assist .head{height:54px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #383838}
+ .px-assist .head strong{font-size:15px;font-weight:650;margin-right:auto}
+ .px-assist button{border:0;background:transparent;color:#e8edf2;font:inherit;cursor:pointer}
+ .px-assist .icon-btn{width:36px;height:36px;border-radius:10px;font-size:20px}.px-assist button:hover{background:#333}
+ .px-assist .thread{overflow:auto;flex:1;min-height:0;padding:18px 18px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .px-assist .welcome{max-width:400px;margin:15vh auto 0;text-align:center;color:#e8edf2}
+ .px-assist .welcome strong{font-size:19px}.px-assist .welcome p{color:#aeb4ba}
+ .px-assist .message{width:fit-content;max-width:88%;padding:10px 14px;border-radius:16px;margin:10px 0}
+ .px-assist .message.user{margin-left:auto;background:#303030}
+ .px-assist .message.assistant{margin-right:auto;background:#292929}
+ .px-assist .preview{display:block;margin:14px auto;image-rendering:pixelated;width:min(100%,400px);height:190px;object-fit:contain;background:#111;border-radius:10px}
+ .px-assist .composer-wrap{flex:none;padding:10px 14px 12px;border-top:1px solid #383838}
+ .px-assist .composer{display:flex;align-items:end;gap:8px;padding:8px;background:#303030;border:1px solid #454545;border-radius:18px}
+ .px-assist textarea{box-sizing:border-box;flex:1;min-height:42px;max-height:130px;resize:vertical;border:0;outline:0;background:transparent;color:#f4f4f4;padding:10px 8px;font:inherit;font-size:15px;line-height:1.45}
+ .px-assist .send{width:38px;height:38px;border-radius:50%;background:#f4f4f4;color:#1d1d1d;font-size:20px;font-weight:700}
+ .px-assist .send:hover{background:#d7f5e8}.px-assist button:disabled{opacity:.45;cursor:wait}
+ .px-assist .meta{display:flex;align-items:center;gap:10px;min-height:27px;padding:3px 4px 0;color:#aeb4ba;font-size:11px}
+ .px-assist .meta [role=status]{margin-right:auto}
+ .px-assist .meta a{color:#c6d8d0;text-decoration:none}
+ .px-assist details{position:relative}.px-assist summary{cursor:pointer;list-style:none;padding:5px 8px;border-radius:8px}.px-assist summary::-webkit-details-marker{display:none}
+ .px-assist .adjust{display:flex;gap:4px;flex-wrap:wrap;padding:5px}
+ .px-assist .adjust button{font-size:12px;border:1px solid #4b4b4b;border-radius:8px;padding:6px 9px}
+ .px-assist .apply-row{padding:0 14px 4px;display:flex;justify-content:center}
+ .px-assist .apply{background:#f4f4f4;color:#1d1d1d;border-radius:12px;padding:10px 16px;font-weight:650}
+ .px-assist [hidden]{display:none!important}
+ @media(max-width:600px){dialog.px-assist{width:100vw;height:100dvh;border-radius:0;border:0}.px-assist .welcome{margin:12vh auto 0}}
+ </style>
+ <div class="head"><strong>PiXiEED AI</strong><button class="icon-btn" data-action="close" aria-label="閉じる">×</button></div>
+ <section class="thread" role="log" aria-live="polite"><div class="welcome"><strong>作品づくりをお手伝いします</strong><p>描きたい内容を入力してください。AIには依頼文だけが送られ、作品画像や会話履歴は送信されません。</p></div></section>
+ <div class="apply-row"><button class="apply" data-action="apply" hidden>プレビューを適用</button></div>
+ <div class="composer-wrap">
+  <div class="composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="send" data-action="send" aria-label="送信">↑</button></div>
+  <div class="meta"><span role="status">無料の月間利用枠あり</span><details><summary>色補正</summary><div class="adjust"><button data-action="light">少し明るく</button><button data-action="vivid">彩度を上げる</button><button data-action="gray">低彩度</button></div></details><button data-action="account">Pro</button><button data-action="external">ChatGPT ↗</button></div>
+ </div>`;
+ const close=d.querySelector('[data-action="close"]'),light=d.querySelector('[data-action="light"]'),vivid=d.querySelector('[data-action="vivid"]'),gray=d.querySelector('[data-action="gray"]'),apply=d.querySelector('[data-action="apply"]'),back=d.querySelector('[data-action="account"]'),other=d.querySelector('[data-action="external"]'),send=d.querySelector('[data-action="send"]');
+ const input=d.querySelector('textarea'),log=d.querySelector('[role="log"]'),status=d.querySelector('[role="status]');
  const controller=new AbortController();
- for(const example of examples)example.onclick=()=>{input.value=example.textContent.trim();input.focus();};
- const say=text=>{const p=document.createElement('p');p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
+ const say=(text,kind='assistant')=>{log.querySelector('.welcome')?.remove();const p=document.createElement('div');p.className='message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>d.open&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
- const lock=value=>{for(const b of [light,vivid,gray,send,apply,...examples])b.disabled=value;};
+ const lock=value=>{for(const b of [light,vivid,gray,send,apply])b.disabled=value;};
  async function request(local){
   const prompt=input.value.trim();
   if(!local&&!prompt){input.focus();return;}
-  lock(true);apply.hidden=true;apply.onclick=null;log.querySelector('canvas')?.remove();
+  lock(true);apply.hidden=true;apply.onclick=null;log.querySelector('.preview')?.remove();
   let left='';
   try{
    const s=draw.getAgentState({includePixels:false});
@@ -82,14 +97,14 @@ export function openAssistant(draw,scope,isActive,external){
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;
-    status.textContent='編集案を作成中…';
+    say(prompt,'user');status.textContent='考えています…';
     const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
     if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今月の無料AI枠を使い切りました。次回の回復を待つか、Proの利用枠をご確認ください。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
     const budget=data.tier==='pro'?100000000:20000000;
     const remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
     left='今月のAI枠 残り約'+remaining+'%';
-    say('あなた　'+prompt);say(data.message);if(input.value.trim()===prompt)input.value='';
+    say(data.message);if(input.value.trim()===prompt)input.value='';
     commands=data.commands;
    }
    status.textContent=left;
@@ -99,7 +114,7 @@ export function openAssistant(draw,scope,isActive,external){
    const plan=await prepareDrawAgentPlan(timeline,s.active,operation,{});
    if(!plan.result.changed){status.textContent='現在のパレットでは変化がありません。 '+left;return;}
    const frame=composeAnimationFrameRgba(plan.animation,s.active.frameId);
-   const canvas=document.createElement('canvas');canvas.width=s.width;canvas.height=s.height;
+   const canvas=document.createElement('canvas');canvas.className='preview';canvas.width=s.width;canvas.height=s.height;
    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(frame.rgba),s.width,s.height),0,0);
    log.append(canvas);log.scrollTop=log.scrollHeight;
    status.textContent='適用前 · '+layer.name+'（レイヤー全体） '+left;
@@ -116,6 +131,7 @@ export function openAssistant(draw,scope,isActive,external){
   finally{lock(false);}
  }
  light.onclick=()=>request(['adjust 15 0 100']);vivid.onclick=()=>request(['adjust 0 0 135']);gray.onclick=()=>request(['adjust 0 0 0']);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)void request();}});
  send.onclick=()=>request();close.onclick=()=>d.close();
  back.onclick=()=>{d.close();draw.openAccount();};other.onclick=()=>{d.close();external();};
  d.onclose=()=>{controller.abort();d.remove();};
