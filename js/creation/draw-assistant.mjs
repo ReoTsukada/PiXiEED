@@ -49,18 +49,21 @@ export function openAssistant(draw,scope,isActive,external){
  .px-assist small{color:#c0d6dd}.px-assist [hidden]{display:none!important}
  @media(max-height:500px){dialog.px-assist{height:98dvh;overflow:auto;padding:8px}.px-assist section{flex:none;max-height:40dvh}.px-assist textarea{height:48px}}
  </style><div><strong>PiXiEED AI</strong><button aria-label="閉じる">×</button></div>
- <section role="log"><b>どんな編集をしますか？</b><p>現在のコマと描画レイヤーに編集案を作ります。色はパレットに合わせます。</p><div><button>少し明るく</button><button>彩度を上げる</button><button>低彩度</button></div></section>
+ <section role="log"><b>やりたいことを選ぶか、文章で伝えてください。</b><p>まずは無料枠でお試しできます。AIは依頼文だけを受け取り、作品画像や過去の会話は見ません。</p><div><button>少し明るく</button><button>彩度を上げる</button><button>低彩度</button></div><div><small>依頼文の例</small><button class="example">中央に赤いハート</button><button class="example">右上に黄色い星</button><button class="example">青い丸を描く</button></div></section>
  <div><button hidden class="primary">プレビューを適用</button></div>
  <small role="status">色補正ボタンは端末内で処理します。</small>
  <textarea rows="2" maxlength="600" aria-label="AIへの依頼" placeholder="例：中央に赤いハートを描いて"></textarea>
- <small>Pro · 月100回。送信ごとに入力文だけをOpenAIへ送ります。作品と過去の会話は送信しません。</small>
- <div><button>マイページ</button><button>自分のChatGPTを使う ↗</button><button class="primary">送信</button></div>`;
- const [close,light,vivid,gray,apply,back,other,send]=d.querySelectorAll('button');
+ <small>無料枠は毎月回復します。作業の大きさに応じて消費量が変わり、残量をここに表示します。</small>
+ <div><button>Proの利用枠を見る</button><button>自分のChatGPTを使う ↗</button><button class="primary">編集案を作る</button></div>`;
+ const buttons=[...d.querySelectorAll('button:not(.example)')];
+ const [close,light,vivid,gray,apply,back,other,send]=buttons;
+ const examples=d.querySelectorAll('button.example');
  const input=d.querySelector('textarea'),log=d.querySelector('section'),status=d.querySelector('[role=status]');
  const controller=new AbortController();
+ for(const example of examples)example.onclick=()=>{input.value=example.textContent.trim();input.focus();};
  const say=text=>{const p=document.createElement('p');p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>d.open&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
- const lock=value=>{for(const b of [light,vivid,gray,send,apply])b.disabled=value;};
+ const lock=value=>{for(const b of [light,vivid,gray,send,apply,...examples])b.disabled=value;};
  async function request(local){
   const prompt=input.value.trim();
   if(!local&&!prompt){input.focus();return;}
@@ -82,8 +85,10 @@ export function openAssistant(draw,scope,isActive,external){
     status.textContent='編集案を作成中…';
     const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
-    if(!res.ok){status.textContent=({401:'ログインを確認してください。',403:'内蔵AIにはPro契約が必要です。',429:data.left===-2?'今月の上限に達しました。':'4秒ほど待ってください。',503:'内蔵AIは準備中です。色補正と外部連携は利用できます。'})[res.status]||'AIの返答を取得できませんでした。';return;}
-    left='今月あと'+data.left+'回';
+    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今月の無料AI枠を使い切りました。次回の回復を待つか、Proの利用枠をご確認ください。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
+    const budget=data.tier==='pro'?100000000:20000000;
+    const remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
+    left='今月のAI枠 残り約'+remaining+'%';
     say('あなた　'+prompt);say(data.message);if(input.value.trim()===prompt)input.value='';
     commands=data.commands;
    }
