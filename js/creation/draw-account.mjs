@@ -1,5 +1,5 @@
-import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-auth-unify-1';
-import {mountPro,proUntil} from '../pixieed-pro.mjs?rev=20261213-auth-unify-1';
+import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-auth-recovery-2';
+import {mountPro,proUntil} from '../pixieed-pro.mjs?rev=20261213-auth-recovery-2';
 
 export async function openDrawAccount({projects,sharing,gpt,gptPhase,observeGpt,signal}={}){
  const auth=createGuestAuthAdapter();
