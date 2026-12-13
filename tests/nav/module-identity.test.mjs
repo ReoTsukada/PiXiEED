@@ -36,7 +36,7 @@ const canonical = new Map([
   ['js/creation/draw-lazy-panels.mjs', 'rev=20261118-draw-button-label-1'],
   ['js/creation/draw-entry.mjs', 'rev=20261214-draw-ai-daily-1&nav=20261016-tool-operations-1'],
   ['js/creation/creation-runtime.mjs', 'rev=20261214-draw-ai-daily-1'],
-  ['js/tool-direct.mjs', 'rev=20261213-resume-1'],
+  ['js/tool-direct.mjs', 'rev=20261214-draw-ai-daily-1'],
   ['js/creation/draw-live-session.mjs', 'rev=20261213-resume-1'],
   ['js/creation/draw-live-session-panel.mjs', 'rev=20261214-draw-ai-daily-1'],
   ['js/creation/draw-agent-operations.mjs', 'rev=20261117-chat-connect-1'],
