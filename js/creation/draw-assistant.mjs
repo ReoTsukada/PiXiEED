@@ -10,10 +10,10 @@ function nearest(hex,palette){
  if(index<0)throw Error();return index;
 }
 function command(line,s){
- const [kind,...args]=line.trim().split(/\\s+/);
+ const [kind,...args]=line.trim().split(/\s+/);
  if(kind==='adjust'&&args.length===3){const [brightness,contrast,saturation]=args.map(Number);return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'exact'}};}
  if(!['line','rect','ellipse'].includes(kind)||args.length!==5)throw Error();
- const coord=(v,size)=>{if(!/^\\d{1,4}(px)?$/.test(v))throw Error();const n=parseInt(v,10);if(v.endsWith('px')?n>=size:n>1000)throw Error();return v.endsWith('px')?n:Math.round(n*(size-1)/1000);};
+ const coord=(v,size)=>{if(!/^\d{1,4}(px)?$/.test(v))throw Error();const n=parseInt(v,10);if(v.endsWith('px')?n>=size:n>1000)throw Error();return v.endsWith('px')?n:Math.round(n*(size-1)/1000);};
  const point=i=>({x:coord(args[i],s.width),y:coord(args[i+1],s.height)});
  return {type:'shape',...s.active,shape:kind,from:point(0),to:point(2),filled:kind!=='line',colorIndex:nearest(args[4],s.palette)};
 }
@@ -39,7 +39,8 @@ export function openAssistant(draw,scope,isActive,external){
  '.px-assist-switch button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:inherit;font:600 12px system-ui;cursor:pointer}'+
  '.px-assist-switch button[aria-selected=true]{background:#30434a;color:#ffe080}'+
  '.px-assist-panel{box-sizing:border-box;width:100%;height:clamp(250px,38vh,430px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52656a;border-radius:12px;background:rgba(17,29,34,.96);color:#eef5f2;font:13px/1.5 system-ui,-apple-system,sans-serif;color-scheme:dark}'+
- '.px-assist-panel[hidden]{display:none!important}'+\n '.draw-control-row #draw-palette[hidden]{display:none!important}'+
+ '.px-assist-panel[hidden]{display:none!important}'+
+  '.draw-control-row #draw-palette[hidden]{display:none!important}'+
  '.px-assist-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #ffffff1b;background:linear-gradient(100deg,#163b3a,#20313b)}'+
  '.px-assist-mark{width:20px;height:20px;flex:none;border-radius:6px;background:linear-gradient(#e75445 0 0) 2px 2px/6px 6px no-repeat,linear-gradient(#ffe066 0 0) 12px 2px/6px 6px no-repeat,linear-gradient(#4c82c3 0 0) 2px 12px/6px 6px no-repeat,linear-gradient(#6d9b68 0 0) 12px 12px/6px 6px no-repeat,#17232d}'+
  '.px-assist-head strong{font-size:12px;letter-spacing:.03em;margin-right:auto}'+
