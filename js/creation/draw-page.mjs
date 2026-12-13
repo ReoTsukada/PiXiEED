@@ -1617,7 +1617,7 @@ accountButton.title='マイページ';accountButton.setAttribute('aria-label','�
 accountButton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9" r="3"/><path d="M5.5 18.6c1.9-6.1 11.1-6.1 13 0"/></svg>';
 accountSlot.append(accountButton);
 async function showAccount(compact=false){
- const url='/js/creation/draw-account.mjs?rev=20261213-auth-unify-1';
+ const url='/js/creation/draw-account.mjs?rev=20261213-auth-recovery-2';
  try{
   const {openDrawAccount}=await import(url);
   if(scope.disposed)return false;
@@ -1664,7 +1664,7 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261213-unified-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261213-auth-recovery-2';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
@@ -3417,7 +3417,7 @@ function drawAgentCommitAnimation(next, selection = null, target = {}) {
 let proTarget=null;
 async function enableProTarget(){
   const binding=drawAgentProjectBinding(), snapshot=animationSession.animation;
-  const proModule='/js/pixieed-pro.mjs?rev=20261213-auth-unify-1';
+  const proModule='/js/pixieed-pro.mjs?rev=20261213-auth-recovery-2';
   const {proUntil,memberId}=await import(proModule);
   const until=await proUntil();
   if(!(until>Date.now()))throw Error('Proの契約状況を確認してください。');
