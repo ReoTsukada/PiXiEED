@@ -76,7 +76,7 @@ if (forwarded) {
 if ((isAudioRoute || isCameraRoute) && !forwarded.has('mode')) forwarded.append('mode', mode);
 
 if (directCandidate) {
-  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261213-my-page-ux-3');
+  const { installDirectToolShell } = await import('./tool-direct.mjs?rev=20261213-brush-shape-1');
   installDirectToolShell({ section, mode, search: forwarded });
 } else {
 
