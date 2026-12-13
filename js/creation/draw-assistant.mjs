@@ -11,6 +11,16 @@ function nearest(hex,palette){
 }
 function command(line,s){
  const [kind,...args]=line.trim().split(/\s+/);
+ const frameAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const frame=s.frames[Number(index)];if(!frame)throw Error();return frame.id;};
+ const layerAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const layer=s.layers[Number(index)];if(!layer||['music','normal'].includes(layer.role)||layer.locked||!layer.visible)throw Error();return layer.id;};
+ if(kind==='fill'&&args.length===3){const [x,y]=args.slice(0,2).map(v=>/^\d{1,4}(px)?$/.test(v)?parseInt(v,10):NaN);if(![x,y].every(Number.isInteger)||x>=s.width||y>=s.height)throw Error();return {type:'fill',...s.active,x,y,colorIndex:nearest(args[2],s.palette)};}
+ if(kind==='resize'&&args.length===2){const [width,height]=args.map(Number);if(!args.every(v=>/^\d{1,4}$/.test(v))||width<1||height<1||width>1028||height>1028)throw Error();return {type:'canvas.resize',width,height,anchor:'center'};}
+ if(kind==='scale'&&args.length===1&&/^\d{1,3}(?:\.\d)?$/.test(args[0])){const percent=Number(args[0]);if(percent<1||percent>800)throw Error();return {type:'canvas.scale',percent};}
+ if(kind==='frame-add'&&args.length===0)return {type:'frame.add',sourceFrameId:'$active',copy:true};
+ if(kind==='frame-duration'&&args.length===1&&/^\d{1,5}$/.test(args[0]))return {type:'frame.duration',frameId:'$active',durationMs:Number(args[0])};
+ if(kind==='frame-select'&&args.length===1)return {type:'frame.select',frameId:frameAt(args[0])};
+ if(kind==='layer-add'&&args.length>=1){const name=args.join(' ').replace(/^["']|["']$/g,'').trim();if(!name||name.length>120)throw Error();return {type:'layer.add',name};}
+ if(kind==='layer-select'&&args.length===1)return {type:'layer.select',layerId:layerAt(args[0])};
  if(kind==='adjust'&&args.length===3){const [brightness,contrast,saturation]=args.map(Number);return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'exact'}};}
  if(kind==='run'||kind==='erase'){
   const expected=kind==='run'?4:3;if(args.length!==expected)throw Error();
@@ -23,6 +33,12 @@ function command(line,s){
  const coord=(v,size)=>{if(!/^\d{1,4}(px)?$/.test(v))throw Error();const n=parseInt(v,10);if(v.endsWith('px')?n>=size:n>1000)throw Error();return v.endsWith('px')?n:Math.round(n*(size-1)/1000);};
  const point=i=>({x:coord(args[i],s.width),y:coord(args[i+1],s.height)});
  return {type:'shape',...s.active,shape:kind,from:point(0),to:point(2),filled:kind!=='line',colorIndex:nearest(args[4],s.palette)};
+}
+function describeEditor(s){
+ const activeFrameIndex=s.frames.findIndex(f=>f.id===s.active.frameId),activeLayerIndex=s.layers.findIndex(l=>l.id===s.active.layerId);
+ return {width:s.width,height:s.height,palette:s.palette.slice(0,256),activeFrameIndex,activeLayerIndex,
+  frames:s.frames.slice(0,64).map(f=>({durationMs:f.durationMs})),
+  layers:s.layers.slice(0,64).map(l=>({name:String(l.name||'レイヤー').slice(0,80),visible:Boolean(l.visible),locked:Boolean(l.locked),role:String(l.role||'art').slice(0,20)}))};
 }
 function describeCel(draw,s){
  const {width,height}=s,counts=new Map(),small=width*height<=1024;let pixels;
@@ -88,11 +104,11 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>!destroyed&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
  const lock=value=>{send.disabled=value;attach.disabled=value;for(const b of buttons)b.disabled=value;};
- function describeSend(){const a=draw.getAgentState({includePixels:false});hint.textContent=attach.checked?'依頼文・直近の会話（最大6件）・寸法・主な色'+(a.width*a.height<=1024?'・画素配置':'')+'をAIへ送信します。':'依頼文と直近の会話（最大6件）をAIへ送信します。';}
+ function describeSend(){const a=draw.getAgentState({includePixels:false});hint.textContent='依頼文・寸法・パレット・コマとレイヤー構成・直近の会話（最大6件）をAIへ送信します。'+(attach.checked?' 画素配置も添付します。':' 画素配置は送信しません。');}
  attach.onchange=describeSend;describeSend();
  async function request(local){
   const prompt=input.value.trim();if(!local&&!prompt){input.focus();return;}
-  lock(true);let left='';
+  lock(true);let left='',hasGrid=false;
   try{
    const s=draw.getAgentState({includePixels:false}),layer=s.layers.find(l=>l.id===s.active.layerId);
    if(!valid()||s.busy||!layer||['music','normal'].includes(layer.role)||layer.locked||!layer.visible){status.textContent='個人作品の表示中の描画レイヤーを選び、外部接続・編集中の操作を終了してください。';return;}
@@ -102,9 +118,9 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;if(timeline!==draw.getTimeline())throw Error();
-    const cel=attach.checked?describeCel(draw,s):undefined;attach.checked=false;describeSend();
+    const editor=describeEditor(s),cel=attach.checked?describeCel(draw,s):undefined;hasGrid=Boolean(cel?.grid);attach.checked=false;describeSend();
     say(prompt,'user');status.textContent='考えています…';
-    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
+    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
     if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部接続は利用できます。':'AIの返答を取得できませんでした。';return;}
     const budget=Number(data.budgetNanoUsd)||(data.tier==='pro'?25000000:5000000),remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
@@ -115,17 +131,22 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
    }
    if(!commands.length){status.textContent=(left?left+' · ':'')+'今回はキャンバスの変更はありません。';return;}
    if(commands.length>32||!valid()||timeline!==draw.getTimeline())throw Error();
-   const operation={type:'batch',operations:commands.map(c=>command(c,s))};
+   if(!hasGrid&&commands.some(c=>/^fill\s/.test(c.trim())))throw Error();
+   const parsed=commands.map(c=>command(c,s));
+   if(parsed.some(op=>op.type==='canvas.resize'||op.type==='canvas.scale')&&parsed.length>1)throw Error();
+   const operation={type:'batch',operations:parsed};
    const prepare=()=>prepareDrawAgentPlan(timeline,s.active,operation,{});
    let plan;
    try{plan=await prepare();}catch(error){if(error.code!=='DRAW_COLOR_PALETTE_FULL')throw error;for(const op of operation.operations)if(op.type==='color.adjust')op.settings.paletteMode='nearest';plan=await prepare();}
    if(!valid()||timeline!==draw.getTimeline())return;
    if(!plan.result.changed){status.textContent='キャンバスに変化はありませんでした。 '+left;return;}
-   await draw.executeAgentOperation({expectedRevision:s.revision,projectBinding:s.projectBinding,operation,responseMode:'summary'},{isAuthorized:valid});
+   const applied=await draw.executeAgentOperation({expectedRevision:s.revision,projectBinding:s.projectBinding,operation,responseMode:'summary'},{isAuthorized:valid});
    if(!valid())return;
-   const summary=plan.result.summary;
-   say((summary||'編集をキャンバスへ反映しました。')+' Undoで元に戻せます。');
-   status.textContent=(plan.animation.palette.length>s.palette.length?'補正色を追加 · ':'')+'キャンバスへ反映済み · Undoで戻せます'+(left?' · '+left:'');
+   const summary=plan.result.summary,actual=applied?.state,changed=Number.isInteger(applied?.changedCount)?applied.changedCount:null;
+   const dimensions=actual&&Number.isInteger(actual.width)&&Number.isInteger(actual.height)?`・キャンバス ${actual.width}×${actual.height}`:'';
+   const pixels=changed===null?'':`・${changed}px変更`;
+   say((summary||'編集をキャンバスへ反映しました。')+` 実行後の状態を確認しました${dimensions}${pixels}。Undoで戻せます。`);
+   status.textContent=(plan.animation.palette.length>s.palette.length?'補正色を追加 · ':'')+'実行後の状態を確認済み · Undoで戻せます'+(left?' · '+left:'');
   }catch(error){status.textContent=(error?.name==='TimeoutError'?'応答に時間がかかっています。少し待って再送信してください。':'AIに接続できないか、作品の状態が変わりました。状態を確認して再送信してください。')+(left?' '+left:'');}
   finally{lock(false);}
  }
