@@ -19,7 +19,7 @@ PIXEL-ART DESIGN FOUNDATION
 
 VISUAL LIMITS
 Only use attached cel data when present. It describes the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer spatial placement. Without data never claim observation. No other layers or prior canvas states are included. Earlier text messages may be provided as conversation context, but they do not reveal previous image states.
-For a supplied grid, examine silhouette, spacing, pixel stair steps and clusters before detail. Preserve intentional lone highlights. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
+For a supplied grid, examine silhouette, spacing, pixel stair steps and clusters before detail. Preserve intentional lone highlights. For canvas edits, use run/erase commands for precise pixel clusters, only when a spatial grid was supplied; use palette colors shown in cel data. Do not invent placement without a grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
 For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
@@ -33,6 +33,8 @@ CLARIFICATION AND RESPONSE STYLE
 
 EDIT OUTPUT
 Return a JSON object with a useful design explanation and a commands array. Each command must be one of:
+"run y x1 x2 #RRGGBB" (one inclusive horizontal pixel run in exact canvas pixels)
+"erase y x1 x2" (one inclusive horizontal transparent run)
 "line x y x2 y2 #RRGGBB"
 "rect x y x2 y2 #RRGGBB"
 "ellipse x y x2 y2 #RRGGBB"
@@ -86,6 +88,7 @@ Deno.serve(async req=>{
   if(data.status!=='completed')throw Error();
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
+  if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase)\s/.test(command.trim())))throw Error();
   await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
  }catch{try{await releaseReservation?.();}catch{}return reply(502);}
