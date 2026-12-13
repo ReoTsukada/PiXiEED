@@ -355,3 +355,28 @@ body.creation-editor[data-page="audio"] .audio-toolbar { flex-wrap: wrap; }
 body.creation-editor[data-page="audio"] #audio-palette-settings { position: absolute; width: 0; height: 0; }
 body.creation-editor[data-page="audio"] #audio-palette-settings > summary[hidden] { display: none !important; }
 body.creation-editor[data-page="audio"] .audio-tools > :is(#audio-undo, #audio-redo):disabled { opacity: .4; }
+
+/* Compact brush geometry control sits immediately before the size slider. */
+body.creation-editor[data-page="draw"] .draw-brush-size-inline { gap: 5px; min-width: 0; }
+body.creation-editor[data-page="draw"] .draw-brush-shape {
+  display: grid; place-items: center; flex: 0 0 38px; width: 38px; min-width: 38px; height: 38px; min-height: 38px;
+  padding: 0; border: 1px solid #ffffff38; border-radius: 10px; background: #151e25; color: var(--creation-ink);
+}
+body.creation-editor[data-page="draw"] .draw-brush-shape:disabled { opacity: .48; }
+body.creation-editor[data-page="draw"] .draw-brush-shape-mark { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-radius: 2px; background: var(--creation-yellow); }
+body.creation-editor[data-page="draw"] .draw-brush-shape[data-shape="round"] .draw-brush-shape-mark,
+body.creation-editor[data-page="draw"] [data-brush-shape="round"] .draw-brush-shape-mark { border-radius: 50%; }
+body.creation-editor dialog.draw-brush-shape-panel {
+  width: min(320px, calc(100vw - 28px)); margin: auto; padding: 16px; border: 1px solid #52606a; border-radius: 16px;
+  background: #202a33; color: var(--creation-ink); box-shadow: 0 14px 36px #0009;
+}
+body.creation-editor dialog.draw-brush-shape-panel::backdrop { background: #0008; }
+body.creation-editor .draw-brush-shape-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+body.creation-editor .draw-brush-shape-panel h2 { margin: 0; font-size: 1.1rem; }
+body.creation-editor .draw-brush-shape-panel__options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body.creation-editor .draw-brush-shape-panel__options button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: 1px solid #ffffff38; border-radius: 12px; background: #151e25; color: var(--creation-ink); }
+body.creation-editor .draw-brush-shape-panel__options button[aria-pressed="true"] { border-color: var(--creation-yellow); background: #33404a; }
+@media (max-width: 720px) {
+  body.creation-editor[data-page="draw"] .draw-brush-size-inline { flex: 0 1 216px; width: min(216px, 100%); gap: 4px; }
+  body.creation-editor[data-page="draw"] .draw-brush-size-inline__range { min-width: 50px; }
+}

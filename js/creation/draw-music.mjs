@@ -6,7 +6,7 @@ import { addDrawMusicSample, stampDrawMusicPattern, changeDrawMusicColor, change
 import { readPxdAnimation, writePxdAnimation } from './pxd-animation.mjs?rev=20261116-normal-release-2';
 import { composeAnimationFrameRgba } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { audioAnimationSequenceColumn } from './audio-animation.mjs?rev=20261116-normal-release-2';
-import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { documentRgba } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { audioSongImage, audioCellLink, readPxdAudioState, readPxdAudioLink, assertPxdAudioPixelCompatibility } from './pxd-draw-audio.mjs?rev=20261116-normal-release-2';
 import { pxdImageRoles, putPxdImage, readPxdImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { setPxdJson } from './pxd-codec.mjs';

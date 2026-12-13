@@ -62,20 +62,24 @@ function validateBrushTransform(transform) {
   if (a * a + b * b !== 1 || c * c + d * d !== 1 || a * c + b * d !== 0) throw new TypeError('Brush transform must be a signed orthogonal 2x2 matrix');
 }
 
-export function strokePixels(document, from, to, value, { trusted = false, tracker = null, mask = null, brushSize = 1, brushTransform = IDENTITY_BRUSH_TRANSFORM } = {}) {
+export function strokePixels(document, from, to, value, { trusted = false, tracker = null, mask = null, brushSize = 1, brushTransform = IDENTITY_BRUSH_TRANSFORM, brushShape = 'square' } = {}) {
   // Pointer moves operate on an already validated document; importing and committing still validate fully.
   if (!trusted) validateDrawDocument(document);
   if (!Number.isInteger(value) || value < -1 || value >= document.palette.length) throw new TypeError('Invalid pixel value');
   if (!Number.isInteger(brushSize) || brushSize < 1 || brushSize > 16) throw new RangeError('Brush size must be an integer from 1 to 16');
+  if (brushShape !== 'square' && brushShape !== 'round') throw new TypeError('Brush shape must be square or round');
   validateBrushTransform(brushTransform);
   const [[a, b], [c, d]] = brushTransform;
   const negativeOffset = -Math.floor((brushSize - 1) / 2);
   const positiveOffset = negativeOffset + brushSize - 1;
+  const brushCenter = (negativeOffset + positiveOffset) / 2;
+  const brushRadius = Math.max(0.35, (brushSize - 1) / 2 + 0.35);
   const line = boundedPixelLine(from, to, document.width, document.height, { margin: brushSize, preserveDistance: 4 });
   if (!line) return [];
   const changed = [];
   for (const { x, y } of pixelLineCells({ x: line.x0, y: line.y0 }, { x: line.x1, y: line.y1 })) {
     for (let dy = negativeOffset; dy <= positiveOffset; dy += 1) for (let dx = negativeOffset; dx <= positiveOffset; dx += 1) {
+      if (brushShape === 'round' && (dx - brushCenter) ** 2 + (dy - brushCenter) ** 2 > brushRadius ** 2) continue;
       const index = pointIndex(x + a * dx + b * dy, y + c * dx + d * dy, document.width, document.height);
       if (index >= 0 && (!mask || mask[index]) && document.pixels[index] !== value) { writeTrackedPixel(document, tracker, index, value); changed.push(index); }
     }

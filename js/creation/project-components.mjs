@@ -31,7 +31,7 @@ export async function freezeProjectComponents(project, { resolveSourceImage } = 
   let adapter;
   const resolve = resolveSourceImage || (async (ref) => {
     adapter ||= createIndexedDbDraftAdapter();
-    const [{ resolveLocalDrawRevision }, { documentRgba }] = await Promise.all([import('./spot-difference-core.mjs?rev=20261116-normal-release-2'), import('./draw-core.mjs?rev=20261116-normal-release-2')]);
+    const [{ resolveLocalDrawRevision }, { documentRgba }] = await Promise.all([import('./spot-difference-core.mjs?rev=20261116-normal-release-2'), import('./draw-core.mjs?rev=20261213-brush-shape-1')]);
     const fixed = await resolveLocalDrawRevision(adapter, ref.draftId, ref.revisionId);
     if (fixed.documentHash !== ref.contentHash || fixed.asset.assetId !== ref.assetId) throw new Error('パズルに使った絵の保存版を確認できません。');
     return { width: fixed.document.width, height: fixed.document.height, rgba: documentRgba(fixed.document) };

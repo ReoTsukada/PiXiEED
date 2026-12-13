@@ -5,7 +5,7 @@ import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=2026111
 import { listOwnVersions, mountPictureShelf, savePicture } from './picture-shelf.mjs?rev=20261116-normal-release-2';
 import { snapToWholePixels } from '../pixel-scale.mjs?rev=20260929-claude-integration-1';
 import { createIndexedDbDraftAdapter, createLocalDraftStore } from './local-drafts.mjs';
-import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { documentRgba } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { decodeDrawImageFile } from './draw-import.mjs?rev=20261116-normal-release-2';
 import { prepareSharedCanvasImage } from './shared-image.mjs?rev=20261116-normal-release-2';
 import { imageToDrawDocument } from './pxd-project.mjs?rev=20261116-normal-release-2';

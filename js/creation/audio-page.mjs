@@ -15,7 +15,7 @@ import { createPxdProject } from './pxd-codec.mjs';
 import { mountProjectWorkspace as mountPxdTools } from './project-workspace.mjs?rev=20261128-gallery-three-rows-1';
 import { pxdImageRoles, putPxdImage, readPxdImage, readPxdSharedImage, putPxdSharedImage } from './pxd-project.mjs?rev=20261116-normal-release-2';
 import { assertPxdAudioPixelCompatibility, assignPxdAudioColor, audioCellLink, audioSongImage, detachPxdAudioImage, prepareSharedAudioImageImport, pxdImageToAudioDocument, readPxdAudioLink, readPxdAudioState, resizePxdAudioWorkingImage, setSharedAudioCell, validatePxdAudioBinding, writePxdAudioState } from './pxd-draw-audio.mjs?rev=20261116-normal-release-2';
-import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { documentRgba } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { ANIMATION_MAX_PALETTE_ENTRIES, addAnimationFrame, animationNeedsRgba, composeAnimationFrameRgba, createAnimationFromDraw, getAnimationCelDocument, getAnimationDrawRewardBonusColors, moveAnimationFrame, removeAnimationFrame, removeAnimationLayer, setAnimationPalette, setAnimationDrawRewardBonusColors, setLayerProperties, writeAnimationCel } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { composeMusicProjectionFrame } from './draw-music-core.mjs?rev=20261116-normal-release-2';
 import { mountAnimationControls } from './animation-controls.mjs?rev=20261209-draw-layer-one-display-1';

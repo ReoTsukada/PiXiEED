@@ -14,10 +14,12 @@ export function mountDrawBrushSettings({ scope, host, getState, onChange, before
   const opener = doc.createElement('button'); opener.type = 'button'; opener.id = 'draw-brush-size-open'; opener.className = 'draw-brush-size-open';
   const openerContent = createDrawButtonContent(opener, { icon: 'adjustments', label: '太さ', doc });
   opener.setAttribute('aria-haspopup', 'dialog'); opener.setAttribute('aria-controls', 'draw-brush-settings-panel'); opener.setAttribute('aria-expanded', 'false');
-  const inlineControl = doc.createElement('div'); inlineControl.className = 'draw-brush-size-inline'; inlineControl.setAttribute('role', 'group'); inlineControl.setAttribute('aria-label', '線の太さ');
+  const inlineControl = doc.createElement('div'); inlineControl.className = 'draw-brush-size-inline'; inlineControl.setAttribute('role', 'group'); inlineControl.setAttribute('aria-label', 'ブラシ形状と線の太さ');
+  const shapeButton = doc.createElement('button'); shapeButton.type = 'button'; shapeButton.className = 'draw-brush-shape'; shapeButton.setAttribute('aria-haspopup', 'dialog'); shapeButton.setAttribute('aria-controls', 'draw-brush-shape-panel'); shapeButton.setAttribute('aria-expanded', 'false');
+  shapeButton.innerHTML = '<span class="draw-brush-shape-mark" aria-hidden="true"></span>';
   const inlineRange = doc.createElement('input'); inlineRange.type = 'range'; inlineRange.className = 'draw-brush-size-inline__range'; inlineRange.setAttribute('aria-label', '現在の線の太さ');
   const inlineValue = doc.createElement('output'); inlineValue.className = 'draw-brush-size-inline__value'; inlineValue.setAttribute('aria-live', 'polite');
-  inlineControl.append(inlineRange, inlineValue, opener);
+  inlineControl.append(shapeButton, inlineRange, inlineValue, opener);
   const dialog = doc.createElement('dialog'); dialog.id = 'draw-brush-settings-panel'; dialog.className = 'draw-brush-settings'; dialog.setAttribute('aria-labelledby', 'draw-brush-settings-title');
   dialog.innerHTML = `<header><h2 id="draw-brush-settings-title">サイズ</h2><button type="button" data-brush-close aria-label="サイズ設定を閉じる">閉じる</button></header>
     <div class="draw-brush-settings__sides" role="group" aria-label="設定するマウスボタン"><button type="button" data-brush-side="left">左</button><button type="button" data-brush-side="right">右</button></div>
@@ -27,7 +29,10 @@ export function mountDrawBrushSettings({ scope, host, getState, onChange, before
   createDrawButtonContent(dialog.querySelector('[data-brush-close]'), { icon: 'close', label: '閉じる', doc });
   createDrawButtonContent(dialog.querySelector('[data-brush-side="left"]'), { icon: 'back', label: '左', doc });
   createDrawButtonContent(dialog.querySelector('[data-brush-side="right"]'), { icon: 'forward', label: '右', doc });
-  doc.body.append(dialog);
+  const shapeDialog = doc.createElement('dialog'); shapeDialog.id = 'draw-brush-shape-panel'; shapeDialog.className = 'draw-brush-shape-panel'; shapeDialog.setAttribute('aria-labelledby', 'draw-brush-shape-title');
+  shapeDialog.innerHTML = `<header><h2 id="draw-brush-shape-title">ブラシ形状</h2><button type="button" data-shape-close aria-label="ブラシ形状を閉じる">閉じる</button></header>
+    <div class="draw-brush-shape-panel__options" role="group" aria-label="ブラシ形状"><button type="button" data-brush-shape="square"><span class="draw-brush-shape-mark" aria-hidden="true"></span><span>四角</span></button><button type="button" data-brush-shape="round"><span class="draw-brush-shape-mark" aria-hidden="true"></span><span>丸</span></button></div>`;
+  doc.body.append(dialog, shapeDialog);
   let side = 'left';
   const number = dialog.querySelector('#draw-brush-size-value'), range = dialog.querySelector('#draw-brush-size-range');
   const status = dialog.querySelector('[data-brush-status]');
@@ -43,6 +48,13 @@ export function mountDrawBrushSettings({ scope, host, getState, onChange, before
     inlineRange.setAttribute('aria-valuetext', setting.supported ? `${state.side === 'right' ? '右' : '左'}ボタン ${setting.value}px` : 'この道具はサイズ対象外');
     inlineValue.value = setting.supported ? `${setting.value}px` : '—';
     inlineValue.textContent = inlineValue.value;
+    const shapeSupported = ['pen', 'eraser', 'line'].includes(current.tool);
+    const brushShape = current.brushShape === 'round' ? 'round' : 'square';
+    shapeButton.dataset.shape = brushShape;
+    shapeButton.disabled = !shapeSupported || Boolean(state.blockedReason);
+    shapeButton.setAttribute('aria-label', `ブラシ形状：${brushShape === 'round' ? '丸' : '四角'}${shapeSupported ? '' : '（ペン・消しゴム・直線のみ）'}`);
+    shapeButton.title = shapeButton.getAttribute('aria-label');
+    for (const button of shapeDialog.querySelectorAll('[data-brush-shape]')) button.setAttribute('aria-pressed', String(button.dataset.brushShape === brushShape));
     if (!dialog.open) return;
     const binding = state.bindings[side], config = brushSettingForTool(binding);
     for (const button of dialog.querySelectorAll('[data-brush-side]')) button.setAttribute('aria-pressed', String(button.dataset.brushSide === side));
@@ -60,6 +72,21 @@ export function mountDrawBrushSettings({ scope, host, getState, onChange, before
     (number.disabled ? dialog.querySelector(`[data-brush-side="${side}"]`) : number).focus({ preventScroll: true });
   });
   scope.listen(dialog.querySelector('[data-brush-close]'), 'click', close);
+  scope.listen(shapeButton, 'click', () => {
+    const state = getState();
+    if (state.blockedReason || !['pen', 'eraser', 'line'].includes(state.bindings[state.side || 'left']?.tool) || beforeOpen?.() === false) return;
+    shapeDialog.showModal(); shapeButton.setAttribute('aria-expanded', 'true'); sync();
+    shapeDialog.querySelector(`[data-brush-shape="${state.bindings[state.side || 'left']?.brushShape === 'round' ? 'round' : 'square'}"]`)?.focus({ preventScroll: true });
+  });
+  const closeShape = () => { if (shapeDialog.open) shapeDialog.close(); shapeButton.setAttribute('aria-expanded', 'false'); shapeButton.focus({ preventScroll: true }); };
+  scope.listen(shapeDialog.querySelector('[data-shape-close]'), 'click', closeShape);
+  scope.listen(shapeDialog, 'cancel', event => { event.preventDefault(); closeShape(); });
+  scope.listen(shapeDialog, 'click', event => { if (event.target !== shapeDialog) return; const r = shapeDialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeShape(); });
+  for (const button of shapeDialog.querySelectorAll('[data-brush-shape]')) scope.listen(button, 'click', () => {
+    const state = getState(), targetSide = state.side === 'right' ? 'right' : 'left';
+    if (state.blockedReason || !['pen', 'eraser', 'line'].includes(state.bindings[targetSide]?.tool)) return;
+    if (onChange(targetSide, 'brushShape', button.dataset.brushShape) !== false) { sync(); closeShape(); }
+  });
   scope.listen(dialog, 'cancel', event => { event.preventDefault(); close(); });
   scope.listen(dialog, 'click', event => { if (event.target !== dialog) return; const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) close(); });
   for (const button of dialog.querySelectorAll('[data-brush-side]')) scope.listen(button, 'click', () => { side = button.dataset.brushSide; status.textContent = ''; sync(); });
@@ -74,6 +101,6 @@ export function mountDrawBrushSettings({ scope, host, getState, onChange, before
   }
   scope.listen(number, 'change', () => change(number)); scope.listen(range, 'input', () => change(range));
   scope.listen(inlineRange, 'input', () => { const currentSide = getState().side === 'right' ? 'right' : 'left'; change(inlineRange, currentSide); });
-  scope.add(() => { if (dialog.open) dialog.close(); dialog.remove(); inlineControl.remove(); });
-  sync(); return { opener, inlineControl, sync, close, get isOpen() { return dialog.open; } };
+  scope.add(() => { if (dialog.open) dialog.close(); if (shapeDialog.open) shapeDialog.close(); dialog.remove(); shapeDialog.remove(); inlineControl.remove(); });
+  sync(); return { opener, shapeButton, inlineControl, sync, close, get isOpen() { return dialog.open || shapeDialog.open; } };
 }

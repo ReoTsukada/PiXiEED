@@ -1,5 +1,5 @@
 import { ANIMATION_MAX_DIMENSION } from './animation-core.mjs?rev=20261116-normal-release-2';
-import { strokePixels, validateDrawDocument } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { strokePixels, validateDrawDocument } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { pixelLineCells } from './pixel-input.mjs?rev=20261001-connected-editor-1';
 import { symmetryPoints } from './drawing-symmetry.mjs?rev=20261116-normal-release-2';
 import { visitOpaqueDrawSelection } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';

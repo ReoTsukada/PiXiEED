@@ -14,6 +14,8 @@ export function normalizeDrawInputSettings(value, palette) {
     const matching = typeof binding?.colorHex === 'string' ? palette.findIndex(hex => hex.toLowerCase() === binding.colorHex.toLowerCase()) : -1;
     const color = binding?.color === -1 ? -1 : matching >= 0 ? matching : Number.isInteger(binding?.color) && binding.color >= 0 && binding.color < palette.length ? binding.color : fallback;
     const normalized = { ...(binding && typeof binding === 'object' && !Array.isArray(binding) ? binding : {}), tool: DRAW_INPUT_TOOLS.includes(binding?.tool) ? binding.tool : 'pen', color };
+    if (binding?.brushShape === 'square' || binding?.brushShape === 'round') normalized.brushShape = binding.brushShape;
+    else delete normalized.brushShape;
     normalized.brushSize = boundedInteger(binding?.brushSize, 1, 16);
     normalized.spraySize = boundedSpraySize(binding?.spraySize, binding?.sprayRadius);
     normalized.contiguous = typeof binding?.contiguous === 'boolean' ? binding.contiguous : true;

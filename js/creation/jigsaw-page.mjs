@@ -7,7 +7,7 @@ import { createIndexedDbDraftAdapter, createLocalDraftStore } from './local-draf
 import {
   chunkJigsawPuzzleIds, collectPagedRows, fingerprintBytes, firstPublishedPixfindReferences, isSafeJigsawPixfindOriginalUrl, resolveLocalDrawRevision, validateJigsawSource, JIGSAW_MAX_IMAGE_BYTES, JIGSAW_MAX_SOURCE_PIXELS
 } from './jigsaw-core.mjs?rev=20261116-normal-release-2';
-import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { documentRgba } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import {
   createJigsawLayout, createJigsawWorkspace, migrateLegacyJigsawGame,
   moveJigsawGroup, rotateJigsawGroup, snapJigsawGroup, worldGroupBounds,
