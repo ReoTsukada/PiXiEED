@@ -14,7 +14,7 @@ function command(line,s){
  if(kind==='adjust'&&args.length===3){const [brightness,contrast,saturation]=args.map(Number);return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'exact'}};}
  if(kind==='run'||kind==='erase'){
   const expected=kind==='run'?4:3;if(args.length!==expected)throw Error();
-  const [y,x1,x2]=args.slice(0,3).map(v=>/^\\d{1,4}$/.test(v)?Number(v):NaN);
+  const [y,x1,x2]=args.slice(0,3).map(v=>/^\d{1,4}$/.test(v)?Number(v):NaN);
   if(![y,x1,x2].every(Number.isInteger)||y<0||y>=s.height||x1<0||x2<x1||x2>=s.width)throw Error();
   const colorIndex=kind==='erase'?null:nearest(args[3],s.palette);
   return {type:'pixels.set',...s.active,pixels:Array.from({length:x2-x1+1},(_,i)=>({x:x1+i,y,colorIndex}))};
