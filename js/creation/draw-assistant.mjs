@@ -103,7 +103,7 @@ export function openAssistant(draw,scope,isActive,external){
   <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cddbd6;margin:0 3px 6px"><input type="checkbox" data-cel>今回の依頼に作品情報を添付</label>
   <small data-cel-hint style="display:block;color:#aebdb8;margin:0 3px 5px;font-size:10px"></small>
   <div class="composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="作品の変更を入力"></textarea><button class="send" type="button" data-action="send" aria-label="送信">↑</button></div>
-  <div class="meta"><span role="status">無料の月間利用枠あり</span><details><summary>色補正</summary><div class="adjust"><button type="button" data-action="light">少し明るく</button><button type="button" data-action="vivid">彩度を上げる</button><button type="button" data-action="gray">低彩度</button></div></details><button type="button" data-action="account">Pro</button><button type="button" data-action="external">ChatGPT ↗</button></div>
+  <div class="meta"><span role="status">日次AI枠・日本時間0時に回復</span><details><summary>色補正</summary><div class="adjust"><button type="button" data-action="light">少し明るく</button><button type="button" data-action="vivid">彩度を上げる</button><button type="button" data-action="gray">低彩度</button></div></details><button type="button" data-action="account">Pro</button><button type="button" data-action="external">ChatGPT ↗</button></div>
  </div>`;
 
  const close=d.querySelector('[data-action="close"]'),light=d.querySelector('[data-action="light"]'),vivid=d.querySelector('[data-action="vivid"]'),gray=d.querySelector('[data-action="gray"]'),apply=d.querySelector('[data-action="apply"]'),back=d.querySelector('[data-action="account"]'),other=d.querySelector('[data-action="external"]'),send=d.querySelector('[data-action="send"]');
@@ -124,6 +124,7 @@ export function openAssistant(draw,scope,isActive,external){
  }
  attach.onchange=describeSend;describeSend();
  const controller=new AbortController();
+ const conversation=[];
  const say=(text,kind='assistant')=>{log.querySelector('.welcome')?.remove();const p=document.createElement('div');p.className='message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>d.open&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
  const lock=value=>{for(const b of [light,vivid,gray,send,apply,attach,compare])b.disabled=value;};
@@ -149,13 +150,15 @@ export function openAssistant(draw,scope,isActive,external){
     const cel=attach.checked?describeCel(draw,s):undefined;
     attach.checked=false;describeSend();
     say(prompt,'user');status.textContent='考えています…';
-    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
+    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel,history:conversation.slice(-8)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
-    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今月の無料AI枠を使い切りました。次回の回復を待つか、Proの利用枠をご確認ください。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
-    const budget=data.tier==='pro'?100000000:20000000;
+    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
+    const budget=Number(data.budgetNanoUsd)||(data.tier==='pro'?25000000:5000000);
     const remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
-    left='今月のAI枠 残り約'+remaining+'%';
-    say(data.message);if(input.value.trim()===prompt)input.value='';
+    left='今日のAI枠 残り約'+remaining+'% · 日本時間0時に回復';
+    say(data.message);
+    conversation.push({role:'user',content:prompt},{role:'assistant',content:String(data.message).slice(0,1200)});
+    if(conversation.length>8)conversation.splice(0,conversation.length-8);if(input.value.trim()===prompt)input.value='';
     commands=data.commands;
    }
    status.textContent=left;
