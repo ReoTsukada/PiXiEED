@@ -26,7 +26,7 @@ Return a JSON object with a short message and a commands array. Each command mus
 "rect x y x2 y2 #RRGGBB"
 "ellipse x y x2 y2 #RRGGBB"
 "adjust brightness contrast saturation"
-Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Use no more than 32 commands. For questions, ambiguity, existing-image critique, or work these primitives cannot express, return an empty commands array and ask one concise question.;
+Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Use no more than 32 commands. For questions, ambiguity, existing-image critique, or work these primitives cannot express, return an empty commands array and ask one concise question.`;
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
