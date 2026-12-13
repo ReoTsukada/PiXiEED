@@ -18,11 +18,13 @@ PIXEL-ART DESIGN FOUNDATION
 - Refine the smallest number of pixels needed. Keep the preview reversible and explain the main design choice briefly.
 
 VISUAL LIMITS
-This request contains text only. You cannot see the current artwork, canvas pixels, palette, or cursor selection. Never infer exact colors, defects, or subject placement from an unseen image. For image-specific critique, state that the image was not supplied and ask for a short description or image-aware workflow. For a new drawing, use only the user's description and canvas coordinates. Do not claim that existing palette colors were preserved unless they were provided.
+Only use attached cel data when present. It describes the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer spatial placement. Without data never claim observation. No other layers or previous turns are visible.
+For a supplied grid, examine silhouette, spacing, pixel stair steps and clusters before detail. Preserve intentional lone highlights. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
+For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
 - Interpret ordinary wording in the most useful way. "全体の色調整" means adjust the entire active drawing cel, not ask which part. "全体" and similar scope words are already clear.
-- Use a sensible, restrained design default when the request leaves taste open. For a broad global color-adjustment request, apply a subtle whole-cel balance by default (brightness 0, contrast 5, saturation 105) unless the user states another direction. State the chosen direction briefly and provide a reversible preview.
+- Use a sensible, restrained design default when the request leaves taste open. For global adjustment use supplied color distribution to choose values. Without data start with adjust 0 5 105. State the chosen direction briefly and provide a reversible preview.
 - Ask a question only when the missing fact would materially change the edit and cannot be handled by a safe default. Do not ask the user to repeat or narrow information already stated.
 - If several genuinely necessary details are missing, ask about all of them together in one concise, organized message. Include sensible defaults the user can accept, so one reply can resolve the whole brief.
 - Do not answer with a bare acknowledgment, a one-line question, or a vague "どの部分ですか？". In each response, state what you understood, what you can do now, and any important limitation. Keep it useful and compact, usually 2-5 sentences or a short list.
@@ -30,12 +32,12 @@ CLARIFICATION AND RESPONSE STYLE
 - "Entire canvas" refers to the current active cel/layer bounds supported by this editor. Say so when this scope matters.
 
 EDIT OUTPUT
-Return a JSON object with a short message and a commands array. Each command must be one of:
+Return a JSON object with a useful design explanation and a commands array. Each command must be one of:
 "line x y x2 y2 #RRGGBB"
 "rect x y x2 y2 #RRGGBB"
 "ellipse x y x2 y2 #RRGGBB"
 "adjust brightness contrast saturation"
-Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Use no more than 32 commands. For questions, ambiguity, existing-image critique, or work these primitives cannot express, return an empty commands array and ask one concise question.`;
+Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Use no more than 32 commands. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
@@ -51,7 +53,13 @@ Deno.serve(async req=>{
   const api=Deno.env.get('DRAW_OPENAI_API_KEY');
   if(!api)return reply(503);
   if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
-  const {prompt}=await req.json();
+  const {prompt,cel}=await req.json();
+  if(cel!=null){
+   const {width:w,height:h,colors,grid}=cel;
+   if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
+      !Array.isArray(colors)||colors.length>16||!colors.every((p:any)=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(p[0])&&Number.isInteger(p[1])&&p[1]>0&&p[1]<=w*h)||
+      (grid!==undefined&&(w*h>1024||!Array.isArray(grid)||grid.length!==h||!grid.every((row:any)=>typeof row==='string'&&row.length===w&&/^[A-P.?]+$/.test(row)))))return reply(400);
+  }
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>600)return reply(400);
   const requestId=crypto.randomUUID();
   const meter=await fetch(url+'/rest/v1/rpc/reserve_draw_ai_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId})});
@@ -64,17 +72,19 @@ Deno.serve(async req=>{
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
    body:JSON.stringify({model:'gpt-6-luna',store:false,max_output_tokens:1600,instructions:rules,
-    input:prompt,text:{format:{type:'json_schema',name:'proposal',strict:true,
+    input:cel?JSON.stringify({prompt,cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}):prompt,text:{format:{type:'json_schema',name:'proposal',strict:true,
     schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
   if(!response.ok){await settle(0,false);return reply(502);}
   const data=await response.json();
   const usage=data.usage||{};
   const cached=usage.input_tokens_details?.cached_tokens||0;
   const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
-  await settle(actual,actual>0);
+
   const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+1500000-actual);
-  if(data.status!=='completed')return reply(502,{remainingNanoUsd});
+  if(data.status!=='completed')throw Error();
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
+  if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
+  await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd});
  }catch{try{await releaseReservation?.();}catch{}return reply(502);}
 });
