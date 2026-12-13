@@ -57,7 +57,8 @@ export function mountPro(root,{embedded=false}={}){
   <section class="pro-card"><h3>制作を快適に</h3><p>通常広告の非表示、GPT専用レイヤー、範囲指定、AI編集の復元機能を利用できます。</p></section>
   <section class="pro-card"><h3>GPT連携について</h3><p>内蔵AIは提供開始後、月100回まで。日本時間の毎月1日に更新します。送信後の失敗も利用回数に含む場合があります。外部ChatGPT連携にはご自身のアカウントを使います。</p></section>
  </div>
- <p class="pro-price">月額500円 ／ US$4.99</p>
+ <p class="pro-price">月額500円 ／ US$4.99（税込）</p>
+ <p class="pro-caption"><a style="color:#a4eed9" href="/pro/terms/" target="_blank" rel="noopener">特定商取引法に基づく表記・解約・返金条件</a></p>
  <p class="pro-caption">月ごとの自動更新です。決済・契約の管理はこの画面で行います。</p>
  <details class="pro-faq"><summary>解約した後の作品と共有枠</summary><p class="pro-caption">保存済みの作品は残ります。契約終了後はPro機能と利用上限が切り替わるため、共有枠の状態を確認してから解約してください。</p></details>
  <div role="status" aria-live="polite"></div><div data-actions></div></details>`;
@@ -88,7 +89,7 @@ export function mountPro(root,{embedded=false}={}){
     select.value=s.currency||(navigator.language.startsWith('ja')?'jpy':'usd');select.disabled=!!s.pending;
     actions.append(select);
     status.textContent='初回は申込時にカード決済し、決済確認後に利用開始。毎月自動更新。次回更新前にここで解約できます。期間終了後も作品と買い切り枠は残り、上限以上の場合は新規作成が制限されます。';
-    const link=document.createElement('a');link.href=s.disclosure;link.target="_blank";link.rel="noopener";link.textContent='特定商取引法に基づく表記・返金条件';actions.append(link);
+    status.textContent+=" 途中解約の日割り返金は原則ありません。";
     button('Stripeで申込内容を確認',()=>refresh('checkout',select.value),true);
    }else status.textContent='月額500円 ／ US$4.99 ・ 販売準備中';
   }catch(e){tab?.close();status.textContent=e.message;}
