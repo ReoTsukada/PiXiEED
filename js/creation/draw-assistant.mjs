@@ -112,8 +112,8 @@ export function openAssistant(draw,scope,isActive,external){
  const mobile=()=>window.matchMedia('(max-width: 720px)').matches;
  function syncView(){
   const isMobile=mobile();
-  if(isMobile){d.dataset.mobileView=d.dataset.mobileView||'chat';if(palette&&palette.parentElement!==paletteSlot)paletteSlot.append(palette);toggle.hidden=false;toggle.textContent=d.dataset.mobileView==='palette'?'AI':'色';toggle.setAttribute('aria-label',d.dataset.mobileView==='palette'?'チャットを表示':'パレットを表示');}
-  else{delete d.dataset.mobileView;if(palette&&palette.parentElement===paletteSlot&&paletteParent?.isConnected)paletteParent.insertBefore(palette,paletteNext?.parentElement===paletteParent?paletteNext:null);toggle.hidden=true;}
+  if(isMobile){d.dataset.mobileView=d.dataset.mobileView||'chat';if(palette&&palette.parentElement!==paletteSlot)paletteSlot.append(palette);paletteSlot.hidden=d.dataset.mobileView!=='palette';toggle.hidden=false;toggle.textContent=d.dataset.mobileView==='palette'?'AI':'色';toggle.setAttribute('aria-label',d.dataset.mobileView==='palette'?'チャットを表示':'パレットを表示');}
+  else{delete d.dataset.mobileView;paletteSlot.hidden=true;if(palette&&palette.parentElement===paletteSlot&&paletteParent?.isConnected)paletteParent.insertBefore(palette,paletteNext?.parentElement===paletteParent?paletteNext:null);toggle.hidden=true;}
  }
  toggle.onclick=()=>{d.dataset.mobileView=d.dataset.mobileView==='palette'?'chat':'palette';syncView();};
  window.addEventListener('resize',syncView);
@@ -196,7 +196,7 @@ export function openAssistant(draw,scope,isActive,external){
     }catch{status.textContent='作品の状態を確認し、編集案を作り直してください。';}
     finally{lock(false);apply.hidden=true;}
    };
-  }catch{status.textContent='編集案を作れませんでした。接続や依頼内容をご確認ください。 '+left;}
+  }catch(error){status.textContent=(error?.name==='TimeoutError'?'応答に時間がかかっています。少し待って再送信してください。':'AIに接続できませんでした。通信環境を確認して再送信してください。')+' '+left;}
   finally{lock(false);}
  }
  light.onclick=()=>request(['adjust 15 0 100']);vivid.onclick=()=>request(['adjust 0 0 135']);gray.onclick=()=>request(['adjust 0 0 0']);
