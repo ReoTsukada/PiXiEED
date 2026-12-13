@@ -280,7 +280,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
       await showAssistant('ai');
     }
   });
-  void showAssistant('palette').catch(()=>{});
+  if(isActive())void showAssistant('palette').catch(()=>{});
   scope.listen(dialog.querySelector('[data-launch]'),'click',async()=>{
     try{
       await navigator.clipboard.writeText(connectPrompt.value);
