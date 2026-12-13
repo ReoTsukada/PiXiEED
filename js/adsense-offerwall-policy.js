@@ -123,10 +123,6 @@
   const notify = () => {
     const eligible = isEligible();
     if (!eligible && state === 'eligible') state = 'denied';
-    if (eligible && !cooldownRecorded) {
-      try { window.localStorage?.setItem(OFFERWALL_COOLDOWN_KEY, String(Date.now())); cooldownRecorded = true; }
-      catch { /* Storage restrictions must not block the Offerwall. */ }
-    }
     for (const listener of [...listeners]) {
       try { listener({ eligible, state }); } catch { /* Isolate optional subscribers. */ }
     }
@@ -202,9 +198,17 @@
   googlefc.controlledMessagingFunction = (message) => {
     const types = window.googlefc?.MessageTypeEnum || {};
     const suppressed = [];
-    if (types.OFFERWALL != null && !isEligible()) suppressed.push(types.OFFERWALL);
+    const allowOfferwall = types.OFFERWALL != null && isEligible();
+    if (types.OFFERWALL != null && !allowOfferwall) suppressed.push(types.OFFERWALL);
     if (types.AD_BLOCKING != null && window.__PIXIEED_AD_RECOVERY_ENTRY__?.allowMessage?.() !== true) suppressed.push(types.AD_BLOCKING);
     if (suppressed.length) message.proceed(false, suppressed);
     else message.proceed(true);
+    // This only records that Google requested a permitted decision, not a confirmed impression.
+    // Do not start the 12-hour site cooldown merely because an entry page became eligible.
+    if (allowOfferwall && !cooldownRecorded) {
+      cooldownRecorded = true;
+      try { window.localStorage?.setItem(OFFERWALL_COOLDOWN_KEY, String(Date.now())); }
+      catch { /* Storage restrictions must not block the Offerwall. */ }
+    }
   };
 })();
