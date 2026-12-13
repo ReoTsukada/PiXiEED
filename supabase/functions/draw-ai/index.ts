@@ -55,7 +55,7 @@ Deno.serve(async req=>{
   if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
   const {prompt,cel,history:rawHistory}=await req.json();
   const history=rawHistory??[];
-  if(!Array.isArray(history)||history.length>8||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=1200))return reply(400);
+  if(!Array.isArray(history)||history.length>6||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=400))return reply(400);
   if(cel!=null){
    const {width:w,height:h,colors,grid}=cel;
    if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
