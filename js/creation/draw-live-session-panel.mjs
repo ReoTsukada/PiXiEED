@@ -260,18 +260,27 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   }));
   scope.listen(end,'click',()=>proAction(async()=>{await client.stop('専用モードを終了しました。');draw.disableProTarget();}));
   scope.listen(undo,'click',()=>proAction(()=>draw.undoPro()));
-  let assistant;
+  let assistant, assistantMountPending;
   scope.add(()=>assistant?.close());
   function external(){paintPro();pro.open=Boolean(draw.proTargetStatus?.());dialog.showModal();dialog.scrollTop=0;refreshUsageIfStale();startTicker();}
+  async function showAssistant(mode){
+    if(assistant?.open){assistant.show(mode);return;}
+    if(!assistantMountPending)assistantMountPending=(async()=>{
+      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261214-mobile-ai-toggle-1');
+      if(!scope.disposed)assistant=openAssistant(draw,scope,isActive,external,mode);
+    })();
+    await assistantMountPending;
+    if(!scope.disposed&&assistant?.open)assistant.show(mode);
+  }
   draw.setLiveControls?.({
     phase:()=>latestState.phase,
     observe(fn){dialog.addEventListener('phasechange',fn);return ()=>dialog.removeEventListener('phasechange',fn);},
     async open(){
       if(['waiting','connected','starting'].includes(latestState.phase)||draw.proTargetStatus?.())return external();
-      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261214-mobile-ai-toggle-1');
-      if(scope.disposed)return;\n      if(assistant?.open){assistant.show('ai');return;}\n      assistant=openAssistant(draw,scope,isActive,external);
+      await showAssistant('ai');
     }
   });
+  void showAssistant('palette').catch(()=>{});
   scope.listen(dialog.querySelector('[data-launch]'),'click',async()=>{
     try{
       await navigator.clipboard.writeText(connectPrompt.value);
