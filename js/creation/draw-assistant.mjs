@@ -120,7 +120,7 @@ export function openAssistant(draw,scope,isActive,external){
  const hint=d.querySelector('[data-cel-hint]');
  function describeSend(){
   const a=draw.getAgentState({includePixels:false});
-  hint.textContent=attach.checked?'OpenAIに依頼文、寸法、主な16色の内訳'+(a.width*a.height<=1024?'、現在のコマの画素配置':'')+'を送信します。':'OpenAIには今回の依頼文だけを送信します。';
+  hint.textContent=attach.checked?'OpenAIに今回の依頼文、直近の会話（最大6件）、寸法、主な16色の内訳'+(a.width*a.height<=1024?'、現在のコマの画素配置':'')+'を送信します。':'OpenAIに今回の依頼文と直近の会話（最大6件）を送信します。';
  }
  attach.onchange=describeSend;describeSend();
  const controller=new AbortController();
