@@ -268,7 +268,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
     observe(fn){dialog.addEventListener('phasechange',fn);return ()=>dialog.removeEventListener('phasechange',fn);},
     async open(){
       if(['waiting','connected','starting'].includes(latestState.phase)||draw.proTargetStatus?.())return external();
-      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261213-chat-ui-1');
+      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261213-cel-design-1');
       if(!scope.disposed&&!assistant?.open)assistant=openAssistant(draw,scope,isActive,external);
     }
   });
