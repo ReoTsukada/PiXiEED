@@ -1,6 +1,6 @@
 // Keep the registered session in the existing auth adapter. Never copy its tokens.
-import {memberId, mountPro, proUntil} from './pixieed-pro.mjs?rev=20261213-auth-recovery-2';
-import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-auth-recovery-2';
+import {memberId, mountPro, proUntil} from './pixieed-pro.mjs?rev=20261213-my-page-ux-3';
+import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 const login=document.getElementById('site-signin');
 const auth=createGuestAuthAdapter();
 let previous, syncVersion=0;
@@ -47,7 +47,7 @@ for(const type of ['storage','pageshow','pixieed:account-change'])window.addEven
 login?.addEventListener('click',async()=>{
   login.disabled=true;
   try{
-    const {openDrawAccount}=await import('./creation/draw-account.mjs?rev=20261213-auth-recovery-2');
+    const {openDrawAccount}=await import('./creation/draw-account.mjs?rev=20261213-my-page-ux-3');
     await openDrawAccount();
     sync();
   }catch{login.textContent='再試行する（接続を確認してください）';}
