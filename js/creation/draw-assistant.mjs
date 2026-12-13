@@ -12,6 +12,13 @@ function nearest(hex,palette){
 function command(line,s){
  const [kind,...args]=line.trim().split(/\s+/);
  if(kind==='adjust'&&args.length===3){const [brightness,contrast,saturation]=args.map(Number);return {type:'color.adjust',scope:'cel',...s.active,settings:{brightness,contrast,saturation,paletteMode:'exact'}};}
+ if(kind==='run'||kind==='erase'){
+  const expected=kind==='run'?4:3;if(args.length!==expected)throw Error();
+  const [y,x1,x2]=args.slice(0,3).map(v=>/^\\d{1,4}$/.test(v)?Number(v):NaN);
+  if(![y,x1,x2].every(Number.isInteger)||y<0||y>=s.height||x1<0||x2<x1||x2>=s.width)throw Error();
+  const colorIndex=kind==='erase'?null:nearest(args[3],s.palette);
+  return {type:'pixels.set',...s.active,pixels:Array.from({length:x2-x1+1},(_,i)=>({x:x1+i,y,colorIndex}))};
+ }
  if(!['line','rect','ellipse'].includes(kind)||args.length!==5)throw Error();
  const coord=(v,size)=>{if(!/^\d{1,4}(px)?$/.test(v))throw Error();const n=parseInt(v,10);if(v.endsWith('px')?n>=size:n>1000)throw Error();return v.endsWith('px')?n:Math.round(n*(size-1)/1000);};
  const point=i=>({x:coord(args[i],s.width),y:coord(args[i+1],s.height)});
