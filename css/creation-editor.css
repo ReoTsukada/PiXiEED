@@ -165,9 +165,25 @@ body.creation-editor #audio-pixel-canvas:focus-visible { outline: 3px solid #ffe
   body.creation-editor #main { padding: 8px 12px; }
   body.creation-editor .draw-page { grid-template-areas: "stage controls"; grid-template-columns: minmax(0, 1fr) clamp(250px, 30vw, 370px); grid-template-rows: minmax(0, 1fr); gap: 10px; }
   body.creation-editor .audio-workspace { grid-template-areas: "stage controls"; grid-template-columns: minmax(0, 1fr) clamp(250px, 30vw, 370px); grid-template-rows: minmax(0, 1fr); gap: 10px; }
-  body.creation-editor .creation-editor__controls { max-height: 100%; padding: 10px; }
+  body.creation-editor .creation-editor__controls { max-height: 100%; overflow: visible; padding: 10px; }
   body.creation-editor .creation-editor__palette { grid-template-columns: minmax(0, 1fr); }
-  body.creation-editor .draw-palette { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: min(38vh, 210px); }
+  body.creation-editor .draw-palette { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: min(38vh, 210px); } 
+  body.creation-editor[data-page="draw"] .draw-brush-size-inline {
+    flex: 0 1 176px;
+    width: min(176px, 100%);
+    min-width: 0;
+    gap: 5px;
+  }
+  body.creation-editor[data-page="draw"] .draw-brush-size-inline__range {
+    width: 74px;
+    min-width: 56px;
+    flex: 1 1 74px;
+  }
+  body.creation-editor[data-page="draw"] .draw-brush-size-inline__value {
+    min-width: 32px;
+    width: 32px;
+    text-align: center;
+  }
   body.creation-editor .draw-color { width: 40px; height: 40px; }
   body.creation-editor .audio-tracks { grid-template-columns: repeat(2, minmax(44px, 1fr)); }
   body.creation-editor .audio-track-choice { flex-direction: row; align-items: center; min-height: 54px !important; }
@@ -199,8 +215,18 @@ body.creation-editor #audio-pixel-canvas:focus-visible { outline: 3px solid #ffe
     grid-template-rows: minmax(184px, 1fr) minmax(0, auto);
   }
   body.creation-editor .creation-editor__controls {
-    max-height: min(220px, calc(100dvh - var(--creation-editor-header) - var(--creation-editor-bottom) - 220px));
-    overflow-y: auto;
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+  body.creation-editor[data-page="draw"] .draw-controls {
+    min-height: 0;
+    overflow: visible;
+  }
+  body.creation-editor[data-page="draw"] .draw-palette {
+    touch-action: pan-x;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
 }
 
