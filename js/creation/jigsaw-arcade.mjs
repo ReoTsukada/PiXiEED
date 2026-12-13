@@ -8,7 +8,7 @@
  *  - a completion sound and the best time for the results screen
  */
 import { createIndexedDbDraftAdapter } from './local-drafts.mjs';
-import { documentRgba } from './draw-core.mjs?rev=20261116-normal-release-2';
+import { documentRgba } from './draw-core.mjs?rev=20261213-brush-shape-1';
 import { normalizeJigsawFile } from './jigsaw-file.mjs?rev=20260929-claude-integration-1';
 import { ICON, pixelIcon, sfx, createTimer, formatTime, assembleTitle, floatText } from '../arcade.mjs?rev=20260928-arcade-1';
 
