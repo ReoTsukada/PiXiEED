@@ -1664,7 +1664,7 @@ function installShared(a,opening=false){
   pxdBridge?.markDirty();
 }
 async function sharedController(){
-    const roomUrl='/js/creation/draw-room.mjs?rev=20261213-unified-1';
+    const roomUrl='/js/creation/draw-room.mjs?rev=20261213-auth-recovery-2';
     const {projects}=await import(roomUrl);
     if(scope.disposed)return;
     projectSharing??=projects({
