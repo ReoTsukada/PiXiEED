@@ -92,10 +92,35 @@ export function createGuestAuthAdapter({ fetchImpl = globalThis.fetch, storage =
     if (['guest_refresh','guest_signup'].includes(record.kind)) return user.is_anonymous === true;
     return user.is_anonymous === false && Boolean(user.email_confirmed_at);
   }
+  async function currentRegisteredSession(record, recoveryRaw) {
+    for (const name of [ACCOUNT_KEY, oauthSessionKey]) {
+      let candidate;
+      try { candidate = readSession(storage, name); } catch { continue; }
+      if (!candidate || sessionUserId(candidate) !== record.expectedId) continue;
+      const sourceRaw = readRaw(storage, name);
+      const user = await userFor(candidate);
+      if (!user || user.id !== record.expectedId || user.is_anonymous !== false || !user.email_confirmed_at) continue;
+      // Keep a newer, server-verified session for the same account instead of
+      // letting an interrupted recovery record permanently mask it.
+      if (readRaw(storage, name) !== sourceRaw || readRaw(storage, RECOVERY_KEY) !== recoveryRaw) {
+        throw new Error('ログイン状態が切り替わりました。復旧情報を保持したまま確認してください。');
+      }
+      clearRecovery();
+      return { ...candidate, user, user_id: user.id };
+    }
+    return null;
+  }
   async function recoverPending() {
+    const recoveryRaw = readRaw(storage, RECOVERY_KEY);
     const record = readRecovery();
     if (!record) return null;
-    await assertRecoverySources(record);
+    try { await assertRecoverySources(record); }
+    catch (error) {
+      if (!String(error?.message || '').startsWith('ログイン状態が切り替わりました。')) throw error;
+      const current = await currentRegisteredSession(record, recoveryRaw);
+      if (current) return current;
+      throw error;
+    }
     const user = await userFor(record.session);
     if (!recoveryPolicy(record, user)) throw new Error('認証結果を確認できません。復旧情報を保持して再試行してください。');
     await assertRecoverySources(record);
