@@ -88,7 +88,7 @@ Deno.serve(async req=>{
   if(data.status!=='completed')throw Error();
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
-  if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase)\\s/.test(command.trim())))throw Error();
+  if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase)\s/.test(command.trim())))throw Error();
   await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
  }catch{try{await releaseReservation?.();}catch{}return reply(502);}
