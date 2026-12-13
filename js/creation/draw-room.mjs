@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-auth-recovery-2';
+import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 import {serializeAnimationPool,createAnimationFromSerialized} from './animation-core.mjs?rev=20261116-normal-release-2';
 
 import * as core from './animation-core.mjs?rev=20261116-normal-release-2';
