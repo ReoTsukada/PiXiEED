@@ -18,10 +18,10 @@ declare
  m public.draw_ai_usage_daily%rowtype;
  pro boolean;
  cap bigint;
- rc bigint:=4500000;
+ rc bigint:=2500000;
 begin
  select exists(select 1 from public.pixieed_pro_billing where account=member and until_at>now()) into pro;
- cap:=case when pro then 45000000 else 9000000 end;
+ cap:=case when pro then 25000000 else 5000000 end;
  insert into public.draw_ai_usage_daily(account,usage_day) values(member,d) on conflict do nothing;
  select * into m from public.draw_ai_usage_daily where account=member and usage_day=d for update;
  if m.last_call is not null and m.last_call>now()-interval '4 seconds' then
