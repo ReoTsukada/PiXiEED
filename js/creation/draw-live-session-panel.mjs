@@ -260,10 +260,17 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   }));
   scope.listen(end,'click',()=>proAction(async()=>{await client.stop('専用モードを終了しました。');draw.disableProTarget();}));
   scope.listen(undo,'click',()=>proAction(()=>draw.undoPro()));
+  let assistant;
+  scope.add(()=>assistant?.close());
+  function external(){paintPro();pro.open=Boolean(draw.proTargetStatus?.());dialog.showModal();dialog.scrollTop=0;refreshUsageIfStale();startTicker();}
   draw.setLiveControls?.({
     phase:()=>latestState.phase,
     observe(fn){dialog.addEventListener('phasechange',fn);return ()=>dialog.removeEventListener('phasechange',fn);},
-    open(){paintPro();pro.open=Boolean(draw.proTargetStatus?.());dialog.showModal();dialog.scrollTop=0;refreshUsageIfStale();startTicker();}
+    async open(){
+      if(['waiting','connected','starting'].includes(latestState.phase)||draw.proTargetStatus?.())return external();
+      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261213-ai-1');
+      if(!scope.disposed&&!assistant?.open)assistant=openAssistant(draw,scope,isActive,external);
+    }
   });
   scope.listen(dialog.querySelector('[data-launch]'),'click',async()=>{
     try{
