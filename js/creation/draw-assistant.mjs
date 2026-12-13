@@ -90,7 +90,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  '</style>'+
  '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button class="px-assist-mobile-palette" type="button" data-action="palette">色</button><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><strong>キャンバスを見ながら編集</strong><p>変更したい内容を自然な言葉で伝えてください。編集結果はキャンバスへ直接反映され、Undoで戻せます。</p></div></section>'+
- '<div class="px-assist-composer-wrap"><label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cddbd6;margin:0 2px 5px"><input type="checkbox" data-cel>作品情報も添付</label><small data-cel-hint style="display:block;color:#aebdb8;margin:0 2px 4px;font-size:9px"></small>'+
+ '<div class="px-assist-composer-wrap"><label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cddbd6;margin:0 2px 5px"><input type="checkbox" data-cel>画素配置も添付</label><small data-cel-hint style="display:block;color:#aebdb8;margin:0 2px 4px;font-size:9px"></small>'+
  '<div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="作品の変更や相談を入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div>'+
  '<div class="px-assist-meta"><span role="status">日次AI枠・日本時間0時に回復</span><details><summary>色補正</summary><div class="px-assist-adjust"><button type="button" data-action="light">明るく</button><button type="button" data-action="vivid">彩度＋</button><button type="button" data-action="gray">低彩度</button></div></details></div></div>';
 
