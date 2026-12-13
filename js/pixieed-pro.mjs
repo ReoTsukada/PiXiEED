@@ -55,7 +55,7 @@ export function mountPro(root,{embedded=false}={}){
  <div class="pro-sections">
   <section class="pro-card"><h3>共有キャンバス</h3><p>Proの基本枠と購入済み追加枠を使って、共同編集プロジェクトを管理します。</p></section>
   <section class="pro-card"><h3>制作を快適に</h3><p>通常広告の非表示、GPT専用レイヤー、範囲指定、AI編集の復元機能を利用できます。</p></section>
-  <section class="pro-card"><h3>GPT連携について</h3><p>内蔵AIは提供開始後、月100回まで。日本時間の毎月1日に更新します。送信後の失敗も利用回数に含む場合があります。外部ChatGPT連携にはご自身のアカウントを使います。</p></section>
+  <section class="pro-card"><h3>GPT連携について</h3><p>内蔵AIは毎月の利用枠内で使えます。編集の大きさに応じて利用枠を消費し、残量はDrawのAI画面に表示されます。外部ChatGPT連携にはご自身のアカウントを使います。</p></section>
  </div>
  <p class="pro-price">月額500円 ／ US$4.99（税込）</p>
  <p class="pro-caption"><a style="color:#a4eed9" href="/pro/terms/" target="_blank" rel="noopener">特定商取引法に基づく表記・解約・返金条件</a></p>
