@@ -80,7 +80,7 @@ export function strokePixels(document, from, to, value, { trusted = false, track
   for (const { x, y } of pixelLineCells({ x: line.x0, y: line.y0 }, { x: line.x1, y: line.y1 })) {
     for (let dy = negativeOffset; dy <= positiveOffset; dy += 1) for (let dx = negativeOffset; dx <= positiveOffset; dx += 1) {
       if (brushShape === 'round' && (dx - brushCenter) ** 2 + (dy - brushCenter) ** 2 > brushRadius ** 2) continue;
-      const index(x + a * dx + b * dy, y + c * dx + d * dy, document.width, document.height);
+      const index = pointIndex(x + a * dx + b * dy, y + c * dx + d * dy, document.width, document.height);
       if (index >= 0 && (!mask || mask[index]) && document.pixels[index] !== value) { writeTrackedPixel(document, tracker, index, value); changed.push(index); }
     }
   }
