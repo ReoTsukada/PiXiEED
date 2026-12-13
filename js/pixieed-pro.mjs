@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../data/site-config.js?rev=20261004-puzzle-share-1';
-import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-auth-recovery-2';
+import {createGuestAuthAdapter} from './social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 const cacheKey='pixieed:pro:v1';
 export function memberId(){
  try{for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token']){
@@ -43,10 +43,24 @@ export function mountPro(root,{embedded=false}={}){
  #pro summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px}
  #pro strong{font-size:17px}#pro small{color:#9ce7cf}#pro button,#pro select{border:1px solid #609c93;color:white;background:#20424a;border-radius:10px;padding:10px 13px;margin:4px;font:inherit;cursor:pointer}
  #pro button.primary{background:#8ae8cf;color:#12312e;font-weight:bold}#pro a{color:#a6f2de}#pro button:disabled{opacity:.55}
- </style><details><summary><strong>PiXiEED Pro</strong><small>プランを確認 ＋</small></summary>
- <p>共有キャンバス合計5枠 ＋ 購入済みの枠<br>通常広告の非表示・GPT専用レイヤー・範囲指定・AI編集の復元</p>
- <p>ChatGPTは別途接続が必要です。接続時間や回数の上限は無料版と共通です。AIの利用料金は含まれません。</p>
- <div role="status"></div><div data-actions></div></details>`;
+ #pro .pro-lead{margin:12px 0;color:#d9e8e9}#pro .pro-sections{display:grid;gap:9px;margin:14px 0}
+ #pro .pro-card{border:1px solid #355b60;border-radius:12px;padding:12px;background:#172e34}
+ #pro .pro-card h3{font-size:14px;margin:0 0 4px;color:#a4eed9}#pro .pro-card p{margin:0;color:#e0ecec}
+ #pro .pro-price{font-size:16px;font-weight:700;margin:12px 0 4px}#pro .pro-caption{font-size:12px;color:#c3d5d9;margin:0}
+ #pro [role=status]{color:#e6f4f3;margin:10px 0;min-height:1.5em}
+ #pro details.pro-faq{margin:12px 0;border-top:1px solid #355b60;padding-top:10px}
+ #pro details.pro-faq summary{font-size:13px;color:#d6e6e7}
+ </style><details><summary><strong>PiXiEED Pro</strong><small>プランと機能</small></summary>
+ <p class="pro-lead">PiXiEEDの制作・共有機能を広げる月額プランです。</p>
+ <div class="pro-sections">
+  <section class="pro-card"><h3>共有キャンバス</h3><p>Proの基本枠と購入済み追加枠を使って、共同編集プロジェクトを管理します。</p></section>
+  <section class="pro-card"><h3>制作を快適に</h3><p>通常広告の非表示、GPT専用レイヤー、範囲指定、AI編集の復元機能を利用できます。</p></section>
+  <section class="pro-card"><h3>GPT連携について</h3><p>ChatGPTへの接続は別途必要です。接続時間と利用回数の上限は接続先のプランに従い、AI利用料金はPiXiEED Proに含まれません。</p></section>
+ </div>
+ <p class="pro-price">月額500円 ／ US$4.99</p>
+ <p class="pro-caption">月ごとの自動更新です。決済・契約の管理はこの画面で行います。</p>
+ <details class="pro-faq"><summary>解約した後の作品と共有枠</summary><p class="pro-caption">保存済みの作品は残ります。契約終了後はPro機能と利用上限が切り替わるため、共有枠の状態を確認してから解約してください。</p></details>
+ <div role="status" aria-live="polite"></div><div data-actions></div></details>`;
  const details=root.querySelector('details'),status=root.querySelector('[role=status]'),actions=root.querySelector('[data-actions]'),label=root.querySelector('small');
  let busy=false;
  function button(name,fn,primary=false){
