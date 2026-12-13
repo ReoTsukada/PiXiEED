@@ -47,3 +47,12 @@ These public references inform engineering principles, not imitation of their ar
 - [XPixel FLUX.2](https://x.com/rya_nooo/status/2129915739645890846) and [its public implementation](https://github.com/rhinoc/xpixel-flux2): target a true 1x integer grid and native transparency. Treat this as a possible separate generation backend, not as a replacement for the chat/editor assistant. The repository licenses its code under Apache-2.0 and the trained weights under CC BY-SA 4.0. Its model card says derivative weights must retain CC BY-SA 4.0 and generated images may be used freely; review attribution and deployment obligations and evaluate quality and hosting cost before commercial integration.
 
 For PiXiEED, any future image-generation path should produce a candidate, normalize it to the requested native grid and palette, validate alpha and dimensions, and apply it as a reversible layer/region operation. It must not silently replace untouched parts of a project.
+
+
+## PiXiEED native action loop
+
+The assistant receives compact, non-image editor context on each request: canvas dimensions, palette, frame durations, layer names and status, plus the selected frame/layer indices. Pixel rows remain opt-in and are sent only when the user enables artwork attachment. Raw project identifiers are never sent to the model.
+
+Natural-language proposals are translated into the existing Draw operation planner. Supported actions include palette-based fills when a spatial grid is attached, centered canvas resize, percentage scaling, frame creation/duration/selection, layer creation/selection, pixel runs and erases, shapes, and color adjustment. Resize or scaling is isolated to one command so old-canvas coordinates cannot be applied to a changed canvas. The planner validates the full batch against current project revision and binding before applying it as an undoable edit.
+
+After application the UI uses the editor's returned state and change count to report dimensions and changed pixels where available. This confirms that the operation was applied and the resulting document state was returned; it does not claim a separate visual critique of the artwork. Grid-dependent fill/run/erase commands are rejected when no grid was attached.

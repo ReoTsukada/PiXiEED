@@ -20,8 +20,8 @@ PIXEL-ART DESIGN FOUNDATION
 - Refine the smallest number of pixels needed. Explain the main design choice briefly; the editor applies the change to the live canvas and the user can undo it.
 
 VISUAL LIMITS
-Only use attached cel data when present. It describes the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer spatial placement. Without data never claim observation. No other layers or prior canvas states are included. Earlier text messages may be provided as conversation context, but they do not reveal previous image states.
-For a supplied grid, examine silhouette, spacing, pixel stair steps and clusters before detail. Preserve intentional lone highlights. For canvas edits, use run/erase commands for precise pixel clusters, only when a spatial grid was supplied; use palette colors shown in cel data. Do not invent placement without a grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
+The editor context, when present, contains dimensions, palette, frame durations and layer names/status. It does not contain pixels; never claim to see the artwork from metadata alone. Attached cel data describes only the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer pixel placement. Earlier text messages do not reveal previous image states.
+Use supplied editor metadata for frame/layer selection and existing palette colors. Frame/layer indices are zero-based. Use run/erase/fill only when a spatial grid was supplied. Fill uses exact x y pixels and may affect a connected region, so choose it only when the grid makes the target unambiguous. Never invent placement without grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
 For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
@@ -41,7 +41,15 @@ Return a JSON object with a useful design explanation and a commands array. Each
 "rect x y x2 y2 #RRGGBB"
 "ellipse x y x2 y2 #RRGGBB"
 "adjust brightness contrast saturation"
-Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Use no more than 32 commands. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
+"fill x y #RRGGBB" (exact pixel; only with supplied grid)
+"resize width height" (center anchor; only when directly requested)
+"scale percent" (1..800; only when directly requested)
+"frame-add" (duplicate active frame)
+"frame-duration milliseconds" (active frame, 1..60000)
+"frame-select zeroBasedIndex"
+"layer-add name"
+"layer-select zeroBasedIndex"
+Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Resize/scale must be the only command in a response because pixel coordinates depend on canvas dimensions. Use no more than 32 commands. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
@@ -57,9 +65,18 @@ Deno.serve(async req=>{
   const api=Deno.env.get('DRAW_OPENAI_API_KEY');
   if(!api)return reply(503);
   if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
-  const {prompt,cel,history:rawHistory}=await req.json();
+  const {prompt,cel,editor,history:rawHistory}=await req.json();
   const history=rawHistory??[];
   if(!Array.isArray(history)||history.length>6||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=400))return reply(400);
+  if(editor!=null){
+   const {width:w,height:h,palette,frames,layers,activeFrameIndex,activeLayerIndex}=editor;
+   if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=1028)||
+      !Array.isArray(palette)||palette.length>256||!palette.every((color:string)=>typeof color==='string'&&/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(color))||
+      !Array.isArray(frames)||frames.length>64||!frames.every((f:any)=>f&&typeof f==='object'&&Number.isFinite(f.durationMs)&&f.durationMs>=1&&f.durationMs<=60000)||
+      !Array.isArray(layers)||layers.length>64||!layers.every((l:any)=>l&&typeof l.name==='string'&&l.name.length<=80&&typeof l.visible==='boolean'&&typeof l.locked==='boolean'&&typeof l.role==='string'&&l.role.length<=20)||
+      !Number.isInteger(activeFrameIndex)||activeFrameIndex<0||activeFrameIndex>=frames.length||
+      !Number.isInteger(activeLayerIndex)||activeLayerIndex<0||activeLayerIndex>=layers.length)return reply(400);
+  }
   if(cel!=null){
    const {width:w,height:h,colors,grid}=cel;
    if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
@@ -78,7 +95,7 @@ Deno.serve(async req=>{
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
    body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'high'},max_output_tokens:2400,instructions:rules,
-    input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:cel?JSON.stringify({prompt,cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}):prompt}],text:{format:{type:'json_schema',name:'proposal',strict:true,
+    input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}],text:{format:{type:'json_schema',name:'proposal',strict:true,
     schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
   if(!response.ok){await settle(0,false);return reply(502);}
   const data=await response.json();
@@ -90,7 +107,7 @@ Deno.serve(async req=>{
   if(data.status!=='completed')throw Error();
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
-  if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase)\s/.test(command.trim())))throw Error();
+  if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase|fill)\s/.test(command.trim())))throw Error();
   await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
  }catch{try{await releaseReservation?.();}catch{}return reply(502);}
