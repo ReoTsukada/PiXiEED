@@ -35,7 +35,6 @@ body[data-page="draw"] .draw-feature-actions > .draw-selection-controls__deselec
   color: #17232d !important;
 }
 body[data-page="draw"] .draw-feature-actions > [hidden] { display: none !important; }
-body[data-page="draw"] .draw-feature-actions:has(> .draw-selection-controls__deselect[hidden]) { grid-template-columns: minmax(0, 1fr); }
 body[data-page="draw"] .draw-feature-actions > button:focus-visible {
   outline: 3px solid #8ecdf0;
   outline-offset: 2px;

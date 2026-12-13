@@ -25,7 +25,7 @@ function describeCel(draw,s){
  return {width,height,colors,grid};
 }
 
-export function openAssistant(draw,scope,isActive,external){
+export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette'),row=palette?.parentElement;
  if(!palette||!row)return null;
  const paletteParent=palette.parentElement,paletteNext=palette.nextSibling;
@@ -33,11 +33,14 @@ export function openAssistant(draw,scope,isActive,external){
  const aiTab=document.createElement('button');aiTab.type='button';aiTab.textContent='AI';aiTab.setAttribute('role','tab');aiTab.setAttribute('aria-selected','false');
  const colorTab=document.createElement('button');colorTab.type='button';colorTab.textContent='色';colorTab.setAttribute('role','tab');colorTab.setAttribute('aria-selected','true');
  switcher.append(aiTab,colorTab);
+ const mobileToggle=document.createElement('button');mobileToggle.type='button';mobileToggle.className='px-assist-mobile-toggle';mobileToggle.textContent='AI';mobileToggle.setAttribute('aria-label','AIチャットを表示');
+ const featureActions=document.querySelector('.draw-feature-actions');featureActions?.append(mobileToggle);
  const pane=document.createElement('section');pane.className='px-assist-panel';pane.setAttribute('aria-label','PiXiEED AI');pane.hidden=true;
  pane.innerHTML='<style>'+
  '.px-assist-switch{display:flex;gap:5px;margin:0 0 8px;padding:3px;border:1px solid #ffffff20;border-radius:11px;background:#141e24;color:#eef5f2}'+
  '.px-assist-switch button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:inherit;font:600 12px system-ui;cursor:pointer}'+
  '.px-assist-switch button[aria-selected=true]{background:#30434a;color:#ffe080}'+
+ '.px-assist-mobile-toggle{display:none;box-sizing:border-box;width:44px;min-width:44px;height:44px;min-height:44px;place-items:center;border:1px solid #ffffff38!important;border-radius:11px!important;background:#26333d!important;color:#f3f6f7!important;font:700 11px/1.1 system-ui,sans-serif!important;cursor:pointer}'+
  '.px-assist-panel{box-sizing:border-box;width:100%;height:clamp(250px,38vh,430px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52656a;border-radius:12px;background:rgba(17,29,34,.96);color:#eef5f2;font:13px/1.5 system-ui,-apple-system,sans-serif;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
   '.draw-control-row #draw-palette[hidden]{display:none!important}'+
@@ -47,6 +50,7 @@ export function openAssistant(draw,scope,isActive,external){
  '.px-assist-panel button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}'+
  '.px-assist-panel button:hover{background:#ffffff15}'+
  '.px-assist-head button{min-height:28px;padding:4px 8px;border:1px solid #ffffff2e;border-radius:8px;font-size:11px}'+
+ '.px-assist-head .px-assist-mobile-palette{display:none}'+
  '.px-assist-thread{overflow:auto;flex:1;min-height:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}'+
  '.px-assist-welcome{margin:8px 2px;color:#e8edf2}.px-assist-welcome strong{font-size:13px;color:#fff}.px-assist-welcome p{margin:.4em 0;color:#b5c5c0;font-size:11px}'+
  '.px-assist-message{width:fit-content;max-width:94%;padding:7px 10px;border-radius:12px;margin:6px 0}.px-assist-message.user{margin-left:auto;background:#244a46df;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-right:auto;background:#26333be6;border:1px solid #ffffff14}'+
@@ -59,9 +63,9 @@ export function openAssistant(draw,scope,isActive,external){
  '.px-assist-meta [role=status]{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
  '.px-assist-meta a{color:#c6d8d0;text-decoration:none}.px-assist-meta details{position:relative}.px-assist-meta summary{cursor:pointer;list-style:none;padding:4px 6px;border-radius:8px}.px-assist-meta summary::-webkit-details-marker{display:none}'+
  '.px-assist-adjust{display:flex;gap:4px;flex-wrap:wrap;padding:5px}.px-assist-adjust button{font-size:10px;border:1px solid #ffffff30;border-radius:7px;padding:5px}'+
- '@media(max-width:720px){.px-assist-panel{height:min(42dvh,360px);min-height:220px}.px-assist-thread{padding:7px 8px}.px-assist-welcome{margin:5px 2px}}'+
+ '@media(max-width:720px){.px-assist-panel{height:min(42dvh,360px);min-height:220px}.px-assist-thread{padding:7px 8px}.px-assist-welcome{margin:5px 2px}.px-assist-switch{display:none}.px-assist-mobile-toggle{display:grid}.px-assist-head .px-assist-mobile-palette{display:block}.draw-feature-actions{grid-template-columns:minmax(0,1fr) 44px!important}.draw-feature-actions>.draw-brush-size-inline{grid-column:1;grid-row:1}.draw-feature-actions>.px-assist-mobile-toggle,.draw-feature-actions>.draw-selection-controls__deselect{grid-column:2;grid-row:1}.draw-feature-actions:has(>.draw-selection-controls__deselect:not([hidden])) .px-assist-mobile-toggle{display:none!important}}'+
  '</style>'+
- '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
+ '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button class="px-assist-mobile-palette" type="button" data-action="palette">色</button><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><strong>キャンバスを見ながら編集</strong><p>変更したい内容を自然な言葉で伝えてください。編集結果はキャンバスへ直接反映され、Undoで戻せます。</p></div></section>'+
  '<div class="px-assist-composer-wrap"><label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cddbd6;margin:0 2px 5px"><input type="checkbox" data-cel>作品情報も添付</label><small data-cel-hint style="display:block;color:#aebdb8;margin:0 2px 4px;font-size:9px"></small>'+
  '<div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="作品の変更や相談を入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div>'+
@@ -72,8 +76,8 @@ export function openAssistant(draw,scope,isActive,external){
  const send=pane.querySelector('[data-action="send"]'),buttons=[...pane.querySelectorAll('.px-assist-adjust button')],hint=pane.querySelector('[data-cel-hint]');
  const controller=new AbortController(),conversation=[];
  let destroyed=false;
- function show(mode){const chat=mode==='ai';pane.hidden=!chat;palette.hidden=chat;aiTab.setAttribute('aria-selected',String(chat));colorTab.setAttribute('aria-selected',String(!chat));row.dataset.assistantMode=chat?'ai':'palette';if(chat)input.focus({preventScroll:true});}
- aiTab.onclick=()=>show('ai');colorTab.onclick=()=>show('palette');
+ function show(mode){const chat=mode==='ai';pane.hidden=!chat;palette.hidden=chat;aiTab.setAttribute('aria-selected',String(chat));colorTab.setAttribute('aria-selected',String(!chat));mobileToggle.textContent=chat?'色':'AI';mobileToggle.setAttribute('aria-label',chat?'色パレットに戻る':'AIチャットを表示');row.dataset.assistantMode=chat?'ai':'palette';if(chat)input.focus({preventScroll:true});}
+ aiTab.onclick=()=>show('ai');colorTab.onclick=()=>show('palette');mobileToggle.onclick=()=>show(pane.hidden?'ai':'palette');pane.querySelector('[data-action="palette"]').onclick=()=>show('palette');
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>!destroyed&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
  const lock=value=>{send.disabled=value;attach.disabled=value;for(const b of buttons)b.disabled=value;};
