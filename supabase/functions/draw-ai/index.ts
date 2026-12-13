@@ -53,7 +53,9 @@ Deno.serve(async req=>{
   const api=Deno.env.get('DRAW_OPENAI_API_KEY');
   if(!api)return reply(503);
   if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
-  const {prompt,cel}=await req.json();
+  const {prompt,cel,history:rawHistory}=await req.json();
+  const history=rawHistory??[];
+  if(!Array.isArray(history)||history.length>6||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=400))return reply(400);
   if(cel!=null){
    const {width:w,height:h,colors,grid}=cel;
    if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
@@ -71,8 +73,8 @@ Deno.serve(async req=>{
   releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
-   body:JSON.stringify({model:'gpt-6-luna',store:false,max_output_tokens:1600,instructions:rules,
-    input:cel?JSON.stringify({prompt,cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}):prompt,text:{format:{type:'json_schema',name:'proposal',strict:true,
+   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'high'},max_output_tokens:2400,instructions:rules,
+    input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:cel?JSON.stringify({prompt,cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}):prompt}],text:{format:{type:'json_schema',name:'proposal',strict:true,
     schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
   if(!response.ok){await settle(0,false);return reply(502);}
   const data=await response.json();
@@ -80,11 +82,11 @@ Deno.serve(async req=>{
   const cached=usage.input_tokens_details?.cached_tokens||0;
   const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
 
-  const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+1500000-actual);
+  const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+(reservation.reserve||2500000)-actual);
   if(data.status!=='completed')throw Error();
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
   await settle(actual,true);
-  return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd});
+  return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
  }catch{try{await releaseReservation?.();}catch{}return reply(502);}
 });
