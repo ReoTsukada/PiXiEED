@@ -150,15 +150,15 @@ export function openAssistant(draw,scope,isActive,external){
     const cel=attach.checked?describeCel(draw,s):undefined;
     attach.checked=false;describeSend();
     say(prompt,'user');status.textContent='考えています…';
-    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel,history:conversation.slice(-8)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
+    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
     if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部ChatGPT連携は利用できます。':'AIの返答を取得できませんでした。';return;}
     const budget=Number(data.budgetNanoUsd)||(data.tier==='pro'?25000000:5000000);
     const remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
     left='今日のAI枠 残り約'+remaining+'% · 日本時間0時に回復';
     say(data.message);
-    conversation.push({role:'user',content:prompt},{role:'assistant',content:String(data.message).slice(0,1200)});
-    if(conversation.length>8)conversation.splice(0,conversation.length-8);if(input.value.trim()===prompt)input.value='';
+    conversation.push({role:'user',content:prompt},{role:'assistant',content:String(data.message).slice(0,400)});
+    if(conversation.length>6)conversation.splice(0,conversation.length-6);if(input.value.trim()===prompt)input.value='';
     commands=data.commands;
    }
    status.textContent=left;
