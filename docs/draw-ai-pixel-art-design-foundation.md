@@ -29,7 +29,7 @@ The assistant receives canvas dimensions, the most-used palette colors, and rece
 
 - Briefly explain the design choice behind a proposal.
 - Return an empty edit list for questions, ambiguous requirements, or operations that the available commands cannot express.
-- The editor applies accepted AI commands directly to the live canvas and supports Undo. Describe the proposed change accurately; do not promise a separate preview step.
+- The editor applies AI commands directly to the live canvas and supports Undo. Describe the proposed change accurately; do not promise a separate preview step.
 - Do not copy reference art. Apply requested visual qualities to the user's own subject.
 
 
@@ -44,6 +44,6 @@ These public references inform engineering principles, not imitation of their ar
 
 - [Pixel Studio by DEXTUNE](https://x.com/dextune/status/2130973300377395215): make edits bounded and verify that pixels outside the chosen edit region remain untouched; preserve non-target animation frames.
 - [PixelForge AI by DEXTUNE](https://x.com/dextune/status/2131403381457535280): keep AI work inside the same live canvas, layers, palette, and undo history as manual editing, with useful game-asset exports.
-- [XPixel FLUX.2](https://x.com/rya_nooo/status/2129915739645890846) and [its public implementation](https://github.com/rhinoc/xpixel-flux2): target a true 1x integer grid and native transparency. Treat this as a possible separate generation backend, not as a replacement for the chat/editor assistant. The repository identifies its code and model weights under different licenses; review the weight terms and evaluate quality and hosting cost before commercial integration.
+- [XPixel FLUX.2](https://x.com/rya_nooo/status/2129915739645890846) and [its public implementation](https://github.com/rhinoc/xpixel-flux2): target a true 1x integer grid and native transparency. Treat this as a possible separate generation backend, not as a replacement for the chat/editor assistant. The repository licenses its code under Apache-2.0 and the trained weights under CC BY-SA 4.0. Its model card says derivative weights must retain CC BY-SA 4.0 and generated images may be used freely; review attribution and deployment obligations and evaluate quality and hosting cost before commercial integration.
 
 For PiXiEED, any future image-generation path should produce a candidate, normalize it to the requested native grid and palette, validate alpha and dimensions, and apply it as a reversible layer/region operation. It must not silently replace untouched parts of a project.
