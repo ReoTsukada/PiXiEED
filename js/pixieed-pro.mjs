@@ -55,7 +55,7 @@ export function mountPro(root,{embedded=false}={}){
  <div class="pro-sections">
   <section class="pro-card"><h3>共有キャンバス</h3><p>Proの基本枠と購入済み追加枠を使って、共同編集プロジェクトを管理します。</p></section>
   <section class="pro-card"><h3>制作を快適に</h3><p>通常広告の非表示、GPT専用レイヤー、範囲指定、AI編集の復元機能を利用できます。</p></section>
-  <section class="pro-card"><h3>GPT連携について</h3><p>ChatGPTへの接続は別途必要です。接続時間と利用回数の上限は接続先のプランに従い、AI利用料金はPiXiEED Proに含まれません。</p></section>
+  <section class="pro-card"><h3>GPT連携について</h3><p>内蔵AIは提供開始後、月100回まで。日本時間の毎月1日に更新します。送信後の失敗も利用回数に含む場合があります。外部ChatGPT連携にはご自身のアカウントを使います。</p></section>
  </div>
  <p class="pro-price">月額500円 ／ US$4.99</p>
  <p class="pro-caption">月ごとの自動更新です。決済・契約の管理はこの画面で行います。</p>
