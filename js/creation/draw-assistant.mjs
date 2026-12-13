@@ -67,7 +67,7 @@ export function openAssistant(draw,scope,isActive,external){
  '<div class="px-assist-meta"><span role="status">日次AI枠・日本時間0時に回復</span><details><summary>色補正</summary><div class="px-assist-adjust"><button type="button" data-action="light">明るく</button><button type="button" data-action="vivid">彩度＋</button><button type="button" data-action="gray">低彩度</button></div></details></div></div>';
 
  row.insertBefore(switcher,palette);row.insertBefore(pane,palette);
- const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status]'),attach=pane.querySelector('[data-cel]');
+ const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status"]'),attach=pane.querySelector('[data-cel]');
  const send=pane.querySelector('[data-action="send"]'),buttons=[...pane.querySelectorAll('.px-assist-adjust button')],hint=pane.querySelector('[data-cel-hint]');
  const controller=new AbortController(),conversation=[];
  let destroyed=false;
