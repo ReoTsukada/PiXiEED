@@ -98,7 +98,17 @@ async function selectMode(mode) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
     await openSourceRail();
-    const sourceKind = mode === 'input' ? 'text' : 'file';
+    if (mode === 'output') {
+      // Changing the output category must keep the already-loaded media source.
+      await openSettingsRail();
+      const imageTab = page.locator('#sc-output-tab-image');
+      await withVisibleControl(imageTab, async control => {
+        if (await control.getAttribute('aria-selected') !== 'true') await control.click();
+      });
+      await page.waitForFunction(() => document.querySelector('#main')?.textConversion?.snapshot().mode === 'output');
+      return;
+    }
+    const sourceKind = 'text';
     const sourceChoice = page.locator(`[data-ui-source="${sourceKind}"]`);
     if (await sourceChoice.isVisible()) {
       if (await sourceChoice.getAttribute('aria-pressed') !== 'true') await sourceChoice.click();
