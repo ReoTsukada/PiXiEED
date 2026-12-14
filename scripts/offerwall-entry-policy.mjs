@@ -1,4 +1,4 @@
-export const OFFERWALL_ENTRY_POLICY_VERSION = '20261209-draw-entry-offerwall-1';
+export const OFFERWALL_ENTRY_POLICY_VERSION = '20261214-offerwall-gate-fix-1';
 export const OFFERWALL_TOOL_PATHS = Object.freeze([
   '/tools/start/convert/',
   '/tools/start/draw/',
