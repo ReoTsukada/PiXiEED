@@ -142,7 +142,7 @@ test('animated PNG with excessive expansion is rejected before decode', async ()
 test('large image selections can be mixed and are individually downscaled', async () => {
   const makeDeps = () => ({
     documentRef: canvasDocument(),
-    createImageBitmapImpl: async (_blob, options) => ({ width: options.resizeWidth, height: options.resizeHeight, close() {} })
+    createImageBitmapImpl: async (_blob, options) => ({ width: options?.resizeWidth || 32, height: options?.resizeHeight || 32, close() {} })
   });
   const result = await importOutputFiles([
     localFile('large.png', pngHeader(8192, 4096)),
