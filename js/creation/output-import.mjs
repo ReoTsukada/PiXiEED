@@ -126,7 +126,7 @@ async function decodeHeicWithWasm(file, signal, { createImageBitmapImpl = global
       catch (error) { reject(error); }
     });
     checkAbort(signal);
-    if (target.width === width && target.height === height) return { width, height, data: new Uint8Array(data), delayMs: 500, resized: false };
+    if (target.width === width && target.height === height) return { width, height, data: new Uint8Array(data.buffer), delayMs: 500, resized: false };
     if (typeof createImageBitmapImpl !== 'function' || !documentRef?.createElement) throw new Error('HEIC/HEIFを縮小できません。JPEG/PNGへ変換してお試しください。');
     let bitmap; let canvas;
     try {
@@ -136,7 +136,7 @@ async function decodeHeicWithWasm(file, signal, { createImageBitmapImpl = global
       if (!context) throw new Error('縮小プレビューを作れません。');
       context.drawImage(bitmap, 0, 0, target.width, target.height);
       const result = context.getImageData(0, 0, target.width, target.height);
-      return { width: target.width, height: target.height, data: new Uint8Array(result.data), delayMs: 500, resized: true };
+      return { width: target.width, height: target.height, data: new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength), delayMs: 500, resized: true };
     } finally { bitmap?.close?.(); if (canvas) canvas.width = canvas.height = 1; }
   } finally { image.free?.(); decoder.free?.(); }
 }
