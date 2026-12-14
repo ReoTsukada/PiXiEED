@@ -29,7 +29,7 @@ test('settings use native closed disclosures without changing consent or storage
 
 test('profile loads the local shelf and preserves focus, touch targets and mobile input size', () => {
   assert.match(html, /profile-workspace\.css\?rev=20261212-my-layout-1/);
-  assert.match(html, /src="\/js\/profile-work-shelf\.mjs\?rev=20261212-my-layout-1"/);
+  assert.match(html, /src="\/js\/profile-work-shelf\.mjs\?rev=20261128-work-shelf-1"/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /min-height:44px/);
   assert.match(css, /input\{min-height:48px;font-size:16px/);
