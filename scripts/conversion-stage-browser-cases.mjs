@@ -101,12 +101,14 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   assert.equal(await withVisibleControl(page, page.locator('[data-width]'), control => control.inputValue()), '20');
   assert.equal(await page.locator('#output-nav-export').innerText(), 'JPEGを保存', 'two inputs still mean one current output');
   await withVisibleControl(page, page.locator('.sc-material-strip'), control => control.scrollIntoViewIfNeeded());
-  const layout=await page.evaluate(()=>{const rect=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};const main=document.querySelector('#main'),composer=document.querySelector('.sc-unified-composer'),strip=document.querySelector('.sc-material-strip'),preview=document.querySelector('.sc-result-surface');return {viewportWidth:innerWidth,main:rect(main),composer:rect(composer),strip:rect(strip),preview:rect(preview),stripInComposer:composer.contains(strip)};});
-  assert.equal(layout.stripInComposer,true,'materials remain inside their settings/composer pane');
-  assert.ok(layout.strip.left>=layout.composer.left-1&&layout.strip.right<=layout.composer.right+1&&layout.strip.top<layout.composer.bottom&&layout.strip.bottom>layout.composer.top,`materials remain reachable within the composer scroll region ${JSON.stringify(layout)}`);
-  assert.ok(layout.preview.width>0&&layout.preview.top>=layout.main.top-1&&layout.preview.bottom<=layout.main.bottom+1,`the output region remains within the workspace ${JSON.stringify(layout)}`);
-  if(layout.viewportWidth>=960)assert.ok(layout.preview.left>=layout.composer.right-1,`desktop settings and result remain in separate columns ${JSON.stringify(layout)}`);
-  else assert.ok(layout.preview.top>=layout.composer.bottom-1,`mobile settings and result remain vertically stacked ${JSON.stringify(layout)}`);
+  const layout=await page.evaluate(()=>{const rect=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};const main=document.querySelector('#main'),composer=document.querySelector('.sc-unified-composer'),output=document.querySelector('#output-layout'),strip=document.querySelector('.sc-material-strip'),preview=document.querySelector('.sc-result-surface'),state=main.textConversion.snapshot(),materials=main.conversionMaterials.getState();return {viewportWidth:innerWidth,mode:state.mode,inlineMaterials:state.mode==='media'&&Boolean(materials.loaded),main:rect(main),composer:rect(composer),output:rect(output),strip:rect(strip),preview:rect(preview),stripInComposer:composer.contains(strip),stripInOutput:output.contains(strip)};});
+  assert.equal(layout.stripInComposer,layout.inlineMaterials,'media-mode materials are inline; other modes keep them in the output workspace');
+  assert.ok(layout.stripInComposer||layout.stripInOutput,'materials remain inside their active settings/composer pane');
+  const pane=layout.inlineMaterials?layout.composer:layout.output;
+  assert.ok(pane&&layout.strip.left>=pane.left-1&&layout.strip.right<=pane.right+1&&layout.strip.top<pane.bottom&&layout.strip.bottom>pane.top,'materials remain reachable inside their active pane: '+JSON.stringify(layout));
+  assert.ok(layout.preview.width>0&&layout.preview.top>=layout.main.top-1&&layout.preview.bottom<=layout.main.bottom+1,'the output region remains within the workspace: '+JSON.stringify(layout));
+  if(layout.inlineMaterials&&layout.viewportWidth>=960)assert.ok(layout.preview.left>=layout.composer.right-1,'desktop settings and result remain in separate columns: '+JSON.stringify(layout));
+  else if(layout.inlineMaterials)assert.ok(layout.preview.top>=layout.composer.bottom-1,'mobile settings and result remain vertically stacked: '+JSON.stringify(layout));
   const activeBeforeHover=(await materialState()).activeId;
   const other=page.locator('.sc-material-card').last();await page.mouse.move(0,0);await page.locator('[data-sc-settings-open]').focus();
   await withVisibleControl(page, other, async card => {
