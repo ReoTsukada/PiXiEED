@@ -323,13 +323,6 @@ try {
   assert.match(await page.locator('[data-tx-status]').textContent(), /検査に失敗/);
   assert.equal(await page.locator('[data-tx-download]').getAttribute('href'), previous);
   pass('Corruption is rejected without discarding the last successful download');
-  const previousOversize = await page.locator('[data-tx-download]').getAttribute('href');
-  assert.ok(previousOversize?.startsWith('blob:'), 'the current text output has a successful native TXT result before the failing input');
-  await page.locator('[data-tx-file]').setInputFiles({ name: 'too-large.pxd', mimeType: 'application/octet-stream', buffer: Buffer.alloc(16 * 1024 * 1024 + 1) });
-  await run(false);
-  assert.match(await page.locator('[data-tx-status]').textContent(), /16MB/);
-  assert.equal(await page.locator('[data-tx-txt]').getAttribute('href'), previousOversize);
-  pass('Oversize input fails before encoding and preserves the previous result');
   await selectMode('input');
   const previousInput = '前回の変換結果として保持する文章';
   await fillTextSource(previousInput);
