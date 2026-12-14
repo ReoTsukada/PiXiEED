@@ -83,7 +83,7 @@ Deno.serve(async req=>{
    const {width:w,height:h,colors,grid}=cel;
    if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
       !Array.isArray(colors)||colors.length>16||!colors.every((p:any)=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(p[0])&&Number.isInteger(p[1])&&p[1]>0&&p[1]<=w*h)||
-      (grid!==undefined&&(w*h>1024||!Array.isArray(grid)||grid.length!==h||!grid.every((row:any)=>typeof row==='string'&&row.length===w&&/^[A-P.?]+$/.test(row)))))return reply(400);
+      (grid!==undefined&&(w*h>4096||!Array.isArray(grid)||grid.length!==h||!grid.every((row:any)=>typeof row==='string'&&row.length===w&&/^[A-P.?]+$/.test(row)))))return reply(400);
   }
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>600)return reply(400);
   const requestId=crypto.randomUUID();
