@@ -223,6 +223,10 @@ try {
   assert.equal(await page.locator('[data-format]').inputValue(), 'png');
   pass('Incompatible audio target shows explanation and keeps a valid image output');
   await open('/output/work/?mode=convert&to=qoi&text=input');
+  const sourceRail=page.locator('[data-output-rail="source"]');
+  if(await sourceRail.isVisible()&&await sourceRail.getAttribute('aria-pressed')!=='true')await sourceRail.click();
+  const textChoice=page.locator('[data-ui-source="text"]');await textChoice.waitFor({state:'visible'});
+  if(await textChoice.getAttribute('aria-pressed')==='true')await textChoice.click();
   const textEdit=page.locator('[data-sc-edit-source]');await textEdit.waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'false');
   await textEdit.click();await page.locator('[data-tx-source]').waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.convert-intent').count(),0);
   pass('Text input mode takes precedence over a conversion intent');
