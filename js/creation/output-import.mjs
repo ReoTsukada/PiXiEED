@@ -260,9 +260,18 @@ async function decodeCanvasImage(blob, signal, {
   const sourceSize = sourceWidth > 0 && sourceHeight > 0 ? { width: sourceWidth, height: sourceHeight } : null;
   const target = sourceSize ? boundedPreviewDimensions(sourceSize.width, sourceSize.height, { maxEdge: MAX_EDGE, maxPixels: MAX_STILL_PIXELS }) : null;
   const needsResize = target && (target.width !== sourceSize.width || target.height !== sourceSize.height);
-  const bitmap = await createImageBitmapImpl(blob, needsResize ? {
-    resizeWidth: target.width, resizeHeight: target.height, resizeQuality: 'high'
-  } : undefined);
+  let bitmap;
+  if (needsResize) {
+    try {
+      bitmap = await createImageBitmapImpl(blob, {
+        resizeWidth: target.width, resizeHeight: target.height, resizeQuality: 'high'
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      // Older decoders may not accept resize options; the canvas below still bounds the RGBA allocation.
+      bitmap = await createImageBitmapImpl(blob);
+    }
+  } else bitmap = await createImageBitmapImpl(blob);
   try {
     checkAbort(signal);
     const { width, height } = bitmap;
