@@ -31,7 +31,7 @@ const BUILD_AD_PAGES = ['events/index.html'];
 const EVENT_NO_AD_PAGES = eventCatalog.ids.map(id => `events/${id}/index.html`);
 const EXCLUDED_PAGES = [
   ...SOCIAL_NO_AD_PAGES,
-  'privacy/index.html', 'terms/index.html', 'profile/index.html', 'collection/index.html', 'admin/index.html',
+  'privacy/index.html', 'terms/index.html', 'pro/terms/index.html', 'profile/index.html', 'collection/index.html', 'admin/index.html',
   '404.html', 'shops/index.html', 'game/index.html', 'camera-media-test.html', 'pixel-camera-studio.html',
   'home/index.html', 'works/index.html', 'pixfind/index.html', 'telescope/index.html', 'play/index.html',
   // The published game and its non-published authoring template both stay ad-free.
