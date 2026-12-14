@@ -105,7 +105,7 @@ async function selectMode(mode) {
       await withVisibleControl(imageTab, async control => {
         if (await control.getAttribute('aria-selected') !== 'true') await control.click();
       });
-      await page.waitForFunction(() => document.querySelector('#main')?.textConversion?.snapshot().mode === 'output');
+      await page.waitForFunction(() => document.querySelector('#sc-output-tab-image')?.getAttribute('aria-selected') === 'true');
       return;
     }
     const sourceKind = 'text';
