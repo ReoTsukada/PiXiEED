@@ -21,7 +21,7 @@ PIXEL-ART DESIGN FOUNDATION
 
 VISUAL LIMITS
 The editor context, when present, contains dimensions, palette, frame durations and layer names/status. It does not contain pixels; never claim to see the artwork from metadata alone. Attached cel data describes only the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer pixel placement. Earlier text messages do not reveal previous image states.
-Use supplied editor metadata for frame/layer selection and existing palette colors. Frame/layer indices are zero-based. Use run/erase/fill only when a spatial grid was supplied. Fill uses exact x y pixels and may affect a connected region, so choose it only when the grid makes the target unambiguous. Never invent placement without grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
+Use supplied editor metadata for frame/layer selection and existing palette colors. Frame, layer and palette indices are zero-based. For a requested palette color change, preserve other entries and use palette-set; this replaces that indexed color consistently across the artwork. Use run/erase/fill only when a spatial grid was supplied. Fill uses exact x y pixels and may affect a connected region, so choose it only when the grid makes the target unambiguous. Never invent placement without grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
 For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
@@ -64,8 +64,9 @@ Deno.serve(async req=>{
   if(!u.id||u.is_anonymous!==false||!u.email_confirmed_at)return reply(401);
   const api=Deno.env.get('DRAW_OPENAI_API_KEY');
   if(!api)return reply(503);
-  if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
-  const {prompt,cel,editor,history:rawHistory}=await req.json();
+  const rawBody=await req.text();
+  if(new TextEncoder().encode(rawBody).byteLength>65536)return reply(413);
+  const {prompt,cel,editor,history:rawHistory}=JSON.parse(rawBody);
   const history=rawHistory??[];
   if(!Array.isArray(history)||history.length>6||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=400))return reply(400);
   if(editor!=null){
