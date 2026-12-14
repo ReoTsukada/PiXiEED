@@ -49,69 +49,46 @@ function describeCel(draw,s){
 }
 
 export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
- const palette=document.querySelector('#draw-palette'),row=palette?.parentElement;
- const featureActions=document.querySelector('.draw-feature-actions');
- if(!palette||!row||!featureActions)return null;
- const mobileToggle=document.createElement('button');mobileToggle.type='button';mobileToggle.className='px-assist-mobile-toggle';mobileToggle.textContent='AI';mobileToggle.setAttribute('aria-label','AIチャットを表示');
- featureActions.append(mobileToggle);
+ const palette=document.querySelector('#draw-palette');
+ if(!palette||!document.querySelector('.draw-board'))return null;
  const pane=document.createElement('section');pane.className='px-assist-panel';pane.setAttribute('aria-label','PiXiEED AI');pane.hidden=true;
  featureActions.append(pane);
  pane.innerHTML='<style>'+
- '.px-assist-switch{display:flex;gap:5px;margin:0 0 8px;padding:3px;border:1px solid #ffffff20;border-radius:11px;background:#141e24;color:#eef5f2}'+
- '.px-assist-switch button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:inherit;font:600 12px system-ui;cursor:pointer}'+
- '.px-assist-switch button[aria-selected=true]{background:#30434a;color:#ffe080}'+
- ' .px-assist-mobile-toggle{display:grid;box-sizing:border-box;width:44px;min-width:44px;height:44px;min-height:44px;place-items:center;border:1px solid #ffffff38!important;border-radius:11px!important;background:#26333d!important;color:#f3f6f7!important;font:700 11px/1.1 system-ui,sans-serif!important;cursor:pointer}'+
- '.px-assist-panel{box-sizing:border-box;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52656a;border-radius:12px;background:rgba(17,29,34,.96);color:#eef5f2;font:13px/1.4 system-ui,-apple-system,sans-serif;color-scheme:dark}'+
+ '.px-assist-panel{box-sizing:border-box;position:fixed;inset:var(--creation-editor-header) 0 var(--creation-editor-bottom);z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
-  '.draw-control-row #draw-palette[hidden]{display:none!important}'+
- '.px-assist-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #ffffff1b;background:linear-gradient(100deg,#163b3a,#20313b)}'+
- '.px-assist-mark{width:20px;height:20px;flex:none;border-radius:6px;background:linear-gradient(#e75445 0 0) 2px 2px/6px 6px no-repeat,linear-gradient(#ffe066 0 0) 12px 2px/6px 6px no-repeat,linear-gradient(#4c82c3 0 0) 2px 12px/6px 6px no-repeat,linear-gradient(#6d9b68 0 0) 12px 12px/6px 6px no-repeat,#17232d}'+
- '.px-assist-head strong{font-size:12px;letter-spacing:.03em;margin-right:auto}'+
- '.px-assist-panel button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}'+
- '.px-assist-panel button:hover{background:#ffffff15}'+
- '.px-assist-head button{min-height:28px;padding:4px 8px;border:1px solid #ffffff2e;border-radius:8px;font-size:11px}'+
- '.px-assist-head button:not(.px-assist-mobile-palette){display:none!important}'+
- '.px-assist-composer-wrap>label,.px-assist-composer-wrap>small,.px-assist-meta details{display:none!important}'+
- '.px-assist-feature-slot{display:block}'+
- '.draw-feature-actions[data-assistant-mode=ai]{display:flex!important;flex:0 0 clamp(132px,18dvh,168px);min-height:0;grid-template-columns:minmax(0,1fr)!important;gap:0;overflow:hidden}'+
- '.draw-feature-actions[data-assistant-mode=ai]>.px-assist-panel{display:flex;flex:1 1 auto;min-width:0}'+
- '.draw-feature-actions[data-assistant-mode=ai]>*:not(.px-assist-panel){display:none!important}'+
- 'body.draw-desktop-active .draw-desktop-features .draw-feature-actions[data-assistant-mode=ai]{display:flex!important;flex-direction:column;grid-template-columns:minmax(0,1fr)!important;flex:1 1 auto;min-height:180px}'+
- 'body.draw-desktop-active .draw-desktop-features .draw-feature-actions[data-assistant-mode=ai]>.px-assist-panel{width:100%;min-height:0}'+
- '@media(min-width:721px){.draw-feature-actions[data-assistant-mode=ai]{flex:1 1 180px;min-height:150px}}'+
- '.px-assist-head .px-assist-mobile-palette{display:block}'+
- '.px-assist-thread{overflow:auto;flex:1;min-height:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}'+
- '.px-assist-welcome{margin:8px 2px;color:#e8edf2}.px-assist-welcome strong{font-size:13px;color:#fff}.px-assist-welcome p{margin:.4em 0;color:#b5c5c0;font-size:11px}'+
- '.px-assist-message{width:fit-content;max-width:94%;padding:7px 10px;border-radius:12px;margin:6px 0}.px-assist-message.user{margin-left:auto;background:#244a46df;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-right:auto;background:#26333be6;border:1px solid #ffffff14}'+
- '.px-assist-composer-wrap{flex:none;padding:5px 6px;border-top:1px solid #ffffff20;background:rgba(17,29,34,.76)}'+
- '.px-assist-composer{display:flex;align-items:end;gap:6px;padding:5px;background:rgba(27,43,47,.96);border:1px solid #92b5a94a;border-radius:13px}'+
- '.px-assist-panel textarea{box-sizing:border-box;flex:1;min-width:0;min-height:34px;max-height:48px;resize:none;border:0;outline:0;background:transparent;color:#fff;padding:6px;font:inherit;font-size:13px;line-height:1.35}'+
- '.px-assist-send{flex:none;width:36px;height:36px;border-radius:11px!important;background:#ffd35a!important;color:#18242a!important;font-size:19px!important;font-weight:800!important}'+
+ 'body.draw-ai-active #main{padding:0!important}'+
+ 'body.draw-ai-active .draw-page{display:grid!important;grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important}'+
+ 'body.draw-ai-active .draw-board{grid-area:stage;min-width:0;min-height:0;border:0!important;border-radius:0!important;background:transparent!important}'+
+ 'body.draw-ai-active #draw-canvas{width:min(96vw,96dvh)!important;max-height:100%!important}'+
+ 'body.draw-ai-active .draw-controls,body.draw-ai-active .draw-control-dock,body.draw-ai-active .draw-meta{display:none!important}'+
+ '.px-assist-head{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;gap:8px;min-height:34px;pointer-events:none}'+
+ '.px-assist-head strong{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 8px #000}'+
+ '.px-assist-head button,.px-assist-send{pointer-events:auto;border:1px solid #ffffff38;border-radius:999px;background:#15222cbb;color:#fff;font:inherit;cursor:pointer;backdrop-filter:blur(12px)}'+
+ '.px-assist-head button{margin-left:auto;width:36px;height:36px;font-size:20px}'+
+ '.px-assist-thread{position:absolute;left:0;right:0;top:54px;bottom:88px;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto;scrollbar-width:thin}'+
+ '.px-assist-welcome{max-width:min(680px,92vw);margin:8px auto;color:#fff;text-align:center;text-shadow:0 1px 8px #000}.px-assist-welcome p{margin:.4em 0;color:#e5ecec;font-size:12px}'+
+ '.px-assist-message{box-sizing:border-box;width:fit-content;max-width:min(680px,92vw);padding:9px 12px;border-radius:16px;margin:8px auto;backdrop-filter:blur(12px);box-shadow:0 2px 16px #0002}.px-assist-message.user{margin-right:max(0px,calc((100vw - 680px)/2));background:#244a46df;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-left:max(0px,calc((100vw - 680px)/2));background:#18252bd9;border:1px solid #ffffff20}'+
+ '.px-assist-composer-wrap{position:absolute;left:0;right:0;bottom:8px;padding:0 12px;pointer-events:none}'+
+ '.px-assist-composer{box-sizing:border-box;display:flex;align-items:end;gap:7px;width:min(760px,100%);margin:0 auto;padding:7px;background:#17232bdd;border:1px solid #ffffff35;border-radius:22px;box-shadow:0 4px 24px #0003;backdrop-filter:blur(14px);pointer-events:auto}'+
+ '.px-assist-panel textarea{box-sizing:border-box;flex:1;min-width:0;min-height:38px;max-height:120px;resize:none;border:0;outline:0;background:transparent;color:#fff;padding:9px 10px;font:inherit;font-size:14px;line-height:1.4}'+
+ '.px-assist-send{flex:none;width:38px;height:38px;background:#f5d15e;color:#19262d;border-color:transparent;font-size:20px;font-weight:800}'+
+ '.px-assist-meta{width:min(760px,100%);min-height:18px;margin:3px auto 0;padding:0 10px;color:#edf1ef;font-size:10px;text-align:center;text-shadow:0 1px 8px #000;pointer-events:none}'+
  '.px-assist-panel button:disabled{opacity:.48;cursor:wait}'+
- '.px-assist-meta{display:flex;align-items:center;gap:7px;min-height:22px;padding:4px 2px 0;color:#b7c7c2;font-size:10px}'+
- '.px-assist-meta [role=status]{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
- '.px-assist-meta a{color:#c6d8d0;text-decoration:none}.px-assist-meta details{position:relative}.px-assist-meta summary{cursor:pointer;list-style:none;padding:4px 6px;border-radius:8px}.px-assist-meta summary::-webkit-details-marker{display:none}'+
- '.px-assist-adjust{display:flex;gap:4px;flex-wrap:wrap;padding:5px}.px-assist-adjust button{font-size:10px;border:1px solid #ffffff30;border-radius:7px;padding:5px}'+
- '@media(max-width:720px){.px-assist-thread{padding:5px 7px}.px-assist-welcome{margin:3px 1px}.px-assist-mobile-toggle{display:grid}}'+
+ '@media(max-width:520px){.px-assist-thread{top:48px;bottom:84px;padding-inline:9px}.px-assist-head{top:7px;left:9px;right:9px}.px-assist-composer-wrap{bottom:6px;padding-inline:8px}}'+
  '</style>'+
- '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button class="px-assist-mobile-palette" type="button" data-action="palette">色</button><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
- '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><strong>キャンバスを見ながら編集</strong><p>変更したい内容を自然な言葉で伝えてください。編集結果はキャンバスへ直接反映され、Undoで戻せます。</p></div></section>'+
- '<div class="px-assist-composer-wrap"><label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cddbd6;margin:0 2px 5px"><input type="checkbox" data-cel>画素配置も添付</label><small data-cel-hint style="display:block;color:#aebdb8;margin:0 2px 4px;font-size:9px"></small>'+
- '<div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div>'+
- '<div class="px-assist-meta"><span role="status">日次AI枠・日本時間0時に回復</span><details><summary>色補正</summary><div class="px-assist-adjust"><button type="button" data-action="light">明るく</button><button type="button" data-action="vivid">彩度＋</button><button type="button" data-action="gray">低彩度</button></div></details></div></div>';
-
-
- const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status"]'),attach=pane.querySelector('[data-cel]');
- const send=pane.querySelector('[data-action="send"]'),buttons=[...pane.querySelectorAll('.px-assist-adjust button')],hint=pane.querySelector('[data-cel-hint]');
+ '<div class="px-assist-head"><strong>PiXiEED AI</strong><button type="button" data-action="close" aria-label="チャットを閉じる">×</button></div>'+
+ '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><p>キャンバスを見ながら、変更したい内容を入力してください。</p></div></section>'+
+ '<div class="px-assist-composer-wrap"><div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div><div class="px-assist-meta"><span role="status">依頼文・キャンバス寸法・パレット・コマとレイヤー構成を送信します</span></div></div>';
+ document.body.append(pane);
+ const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status"]');
+ const send=pane.querySelector('[data-action="send"]');
  const controller=new AbortController(),conversation=[];
  let destroyed=false;
- function show(mode){const chat=mode==='ai';pane.hidden=!chat;mobileToggle.textContent='AI';mobileToggle.setAttribute('aria-label','AIチャットを表示');featureActions.dataset.assistantMode=chat?'ai':'palette';if(chat)input.focus({preventScroll:true});}
- mobileToggle.onclick=()=>show(pane.hidden?'ai':'palette');pane.querySelector('[data-action="palette"]').onclick=()=>show('palette');
+ function show(mode){const chat=mode==='ai';pane.hidden=!chat;document.body.classList.toggle('draw-ai-active',chat);if(chat)input.focus({preventScroll:true});}
+ pane.querySelector('[data-action="close"]').onclick=()=>show('palette');
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>!destroyed&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
- const lock=value=>{send.disabled=value;attach.disabled=value;for(const b of buttons)b.disabled=value;};
- function describeSend(){const a=draw.getAgentState({includePixels:false});hint.textContent='依頼文・寸法・パレット・コマとレイヤー構成・直近の会話（最大6件）をAIへ送信します。'+(attach.checked?' 画素配置も添付します。':' 画素配置は送信しません。');}
- attach.onchange=describeSend;describeSend();
+ const lock=value=>{send.disabled=value;};
  async function request(local){
   const prompt=input.value.trim();if(!local&&!prompt){input.focus();return;}
   lock(true);let left='',hasGrid=false;
@@ -124,7 +101,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;if(timeline!==draw.getTimeline())throw Error();
-    const editor=describeEditor(s),cel=attach.checked?describeCel(draw,s):undefined;hasGrid=Boolean(cel?.grid);attach.checked=false;describeSend();
+    const editor=describeEditor(s),cel=describeCel(draw,s);hasGrid=Boolean(cel?.grid);
     say(prompt,'user');status.textContent='考えています…';
     const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
@@ -159,11 +136,10 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  buttons[0].onclick=()=>request(['adjust 15 0 100']);buttons[1].onclick=()=>request(['adjust 0 0 135']);buttons[2].onclick=()=>request(['adjust 0 0 0']);
  input.addEventListener('keydown',e=>{if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)void request();}});
  send.onclick=e=>{e.preventDefault();if(!send.disabled)void request();};
- pane.querySelector('[data-action="account"]').onclick=()=>{show('palette');draw.openAccount();};
- pane.querySelector('[data-action="external"]').onclick=()=>{show('palette');external();};
+
  const reset=()=>show('palette');window.addEventListener('pixieed:account-change',reset,{signal:controller.signal});
  window.addEventListener('storage',e=>{if(!e.key||/session|auth-token/.test(e.key))reset();},{signal:controller.signal});
- const close=()=>{if(destroyed)return;destroyed=true;controller.abort();pane.remove();mobileToggle.remove();palette.hidden=false;delete featureActions.dataset.assistantMode;};
+ const close=()=>{if(destroyed)return;destroyed=true;controller.abort();document.body.classList.remove('draw-ai-active');pane.remove();palette.hidden=false;};
  if(scope?.add)scope.add(close);
  show('ai');
  return {get open(){return !destroyed;},close,show};
