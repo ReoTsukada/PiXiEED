@@ -1,5 +1,5 @@
 /** Ordinary inline Display units after complete six-artwork groups. */
-import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=20261128-gallery-three-rows-1';
+import { projectGalleryAdPositions } from '../creation/project-gallery.mjs?rev=20261212-grid-1';
 export { projectGalleryAdPositions };
 import { getAdsenseLoader } from '../display-ads.mjs?rev=20261205-display-ad-boundary-1';
 import { claimProjectGalleryAdRequest, hasProjectGalleryAdRequest,
