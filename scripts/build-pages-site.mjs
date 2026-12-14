@@ -344,7 +344,7 @@ export async function buildPagesSite({ root = sourceRoot, output, esbuildPath } 
     const siteStartupDelivery = unique.includes('js/app.js') && unique.includes('js/home-startup.mjs')
       ? await optimizeSiteStartupDelivery({ root: destination, files: unique, esbuildPath }) : null;
     const socialStartupDelivery = finishSocialStartupDelivery ? await finishSocialStartupDelivery() : null;
-    return { files: unique.length + 1 + (runtimeDelivery ? 1 : 0), puzzlePages, eventPages, output: destination, runtimeDelivery, siteStartupDelivery, socialStartupDelivery };
+    return { files: unique.length + 3 + (runtimeDelivery ? 1 : 0), puzzlePages, eventPages, output: destination, runtimeDelivery, siteStartupDelivery, socialStartupDelivery };
   } catch (error) {
     if (created) await rm(destination, { recursive: true, force: true });
     throw error;
