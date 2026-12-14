@@ -84,8 +84,8 @@ body.creation-editor .creation-editor__controls {
   align-self: stretch;
   min-height: 0;
   padding: 8px;
-  overflow: hidden;
-  overscroll-behavior: none;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--creation-panel-edge);
   border-radius: 16px;
   background: var(--creation-panel);
@@ -380,3 +380,7 @@ body.creation-editor .draw-brush-shape-panel__options button[aria-pressed="true"
   body.creation-editor[data-page="draw"] .draw-brush-size-inline { flex: 0 1 216px; width: min(216px, 100%); gap: 4px; }
   body.creation-editor[data-page="draw"] .draw-brush-size-inline__range { min-width: 50px; }
 }
+
+
+/* Draw keeps its control surface fixed; only its palette row scrolls horizontally. */
+body.creation-editor[data-page="draw"] .creation-editor__controls { overflow:hidden; overscroll-behavior:none; }
