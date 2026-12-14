@@ -166,7 +166,9 @@ async function selectWorkspace(selector, value) {
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else if (['encode', 'pixels', 'base64', 'dataurl'].includes(value)) {
         const codeTools = page.locator('.sc-unified-code-tools');
-        if (!(await codeTools.evaluate(node => node.open))) await codeTools.locator('summary').click();
+        if (!(await codeTools.evaluate(node => node.open))) {
+          await withVisibleControl(codeTools.locator('summary'), () => {});
+        }
         const codeOpen = page.locator('[data-sc-unified-code-open]');
         if (await codeOpen.isVisible()) await withVisibleControl(codeOpen, button => button.click());
         await withVisibleControl(page.locator('[data-sc-unified-code-format]'), select => select.selectOption(value));
