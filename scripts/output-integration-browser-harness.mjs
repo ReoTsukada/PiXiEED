@@ -165,12 +165,15 @@ async function selectWorkspace(selector, value) {
         await withVisibleControl(page.locator('[data-sc-unified-art-style]'), select => select.selectOption(value));
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else if (['encode', 'pixels', 'base64', 'dataurl'].includes(value)) {
-        const codeTools = page.locator('.sc-unified-code-tools');
-        if (!(await codeTools.evaluate(node => node.open))) {
-          await withVisibleControl(codeTools.locator('summary'), () => {});
+        const purpose = page.locator('[data-sc-unified-purpose]');
+        if (await purpose.isVisible() && await purpose.inputValue() !== 'restore') {
+          await withVisibleControl(purpose, select => select.selectOption('restore'));
         }
+        const codeTools = page.locator('.sc-unified-code-tools');
         const codeOpen = page.locator('[data-sc-unified-code-open]');
-        if (await codeOpen.isVisible()) await withVisibleControl(codeOpen, button => button.click());
+        if (!(await codeTools.evaluate(node => node.open)) && await codeOpen.isVisible()) {
+          await withVisibleControl(codeOpen, button => button.click());
+        }
         await withVisibleControl(page.locator('[data-sc-unified-code-format]'), select => select.selectOption(value));
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else {
