@@ -375,6 +375,9 @@ async function decodeImageFile(file, signal, dependencies) {
   checkAbort(signal);
   const type = imageType(header);
   if (!type) {
+    if (String(file.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
+      throw new Error('詳細ワークスペースではSVG画像を素材にできません。PNGまたはJPEGへ変換してからお試しください。');
+    }
     try {
       return { frames: [{ ...(await decodeCanvasImage(file, signal, dependencies)), name: file.name || '画像' }], totalPlays: 1 };
     } catch (error) {
