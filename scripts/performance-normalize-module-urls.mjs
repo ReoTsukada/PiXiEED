@@ -20,12 +20,12 @@ const targets = new Map([
   ['home-artworks.mjs', 'rev=20261112-posted-random-1'],
   ['home-artwork-settings.mjs', 'rev=20261112-home-review-1'],
   ['home-artwork-settings.css', 'rev=20261112-profile-workspace-1'],
-  ['profile-workspace.css', 'rev=20261112-profile-workspace-1'],
+  ['profile-workspace.css', 'rev=20261212-my-layout-1'],
   ['draw-brush-settings.css', 'rev=20261107-brush-camera-1'],
   ['creation-mode-motion.mjs', 'rev=20261107-mode-continuity-1'],
   ['tool-start-routes.mjs', 'rev=20261110-output-result-1'],
   ['audio-entry.mjs', 'rev=20261107-gallery-1'],
-  ['audio-page.mjs', 'rev=20261107-gallery-1'],
+  ['audio-page.mjs', 'rev=20261209-draw-layer-one-display-1'],
   ['tool-direct.mjs', 'rev=20261108-gallery-first-ad-1'],
   ['tool-shell.mjs', 'rev=20261108-gallery-first-ad-1'],
   ['creation-runtime.mjs', 'rev=20261107-gallery-1'],
@@ -34,7 +34,7 @@ const targets = new Map([
   ['draw-music.mjs', 'rev=20261106-button-icon-audit-1'],
   ['draw-audio-timbre-panel.mjs', 'rev=20261106-button-icon-audit-1'],
   ['tool-project-import.mjs', 'rev=20261107-gallery-1'],
-  ['project-workspace.mjs', 'rev=20261107-gallery-1'],
+  ['project-workspace.mjs', 'rev=20261212-sync-tiles-1'],
   ['tool-workspace-state.mjs', 'rev=20261024-common-tool-start-1'],
   ['tool-offerwall-entry.mjs', 'rev=20261110-output-result-1'],
   ['public-navigation.mjs', 'rev=20261024-common-tool-start-1'],
@@ -50,7 +50,7 @@ const targets = new Map([
   ['app.js', 'rev=20261024-common-tool-start-1'],
   ['site-header.mjs', 'rev=20261024-common-tool-start-1'],
   ['page-navigation.mjs', 'rev=20261024-common-tool-start-1'],
-  ['adsense-offerwall-policy.js', 'rev=20261209-draw-entry-offerwall-1'],
+  ['adsense-offerwall-policy.js', 'rev=20261214-offerwall-gate-fix-1'],
   ['conversion-entry.mjs', 'rev=20261209-output-no-placeholders-1'],
   ['conversion-display-ad.mjs', 'rev=20261110-output-result-1'],
   ['tool-help.mjs', 'rev=20261107-brush-camera-1'],
@@ -104,6 +104,14 @@ async function walk(directory, files = []) {
   return files;
 }
 
+// The runtime manifest is the source of truth for current module URLs.
+for (const [name, query] of targets) {
+  const matches = Object.entries(cacheRevisions).filter(([path]) => path === name || path.endsWith('/' + name));
+  if (matches.length !== 1) continue;
+  const suffix = query.includes('&') ? query.slice(query.indexOf('&')) : '';
+  targets.set(name, `rev=${matches[0][1]}${suffix}`);
+}
+
 function normalize(source, file) {
   let changed = source;
   for (const [name, query] of targets) {
@@ -140,7 +148,7 @@ function normalize(source, file) {
     const resumeTargets = new Set(['js/tool-direct.mjs', 'js/tool-shell.mjs']);
     const galleryAdTargets = new Set(['js/tool-direct.mjs', 'js/tool-shell.mjs']);
     const galleryTargets = new Set(["js/creation/audio-entry.mjs", "js/creation/audio-page.mjs", "js/creation/creation-camera.mjs", "js/creation/creation-modes.mjs", "js/creation/draw-entry.mjs", "js/creation/draw-page.mjs", "js/creation/hidden-object-page.mjs", "js/creation/jigsaw-page.mjs", "js/creation/project-workspace.mjs", "js/creation/pxd-ui.mjs", "js/creation/spot-difference-page.mjs", "js/creation/tool-project-import.mjs", "js/pixel-lens/app.mjs", "js/pixel-lens/entry.mjs", "js/tool-shell.mjs", "js/creation/creation-runtime.mjs", "js/tool-direct.mjs", "js/creation/tool-project-store.mjs", "js/creation/project-gallery.mjs", "js/creation/pxd-store.mjs", "css/project-workspace.css"]);
-    const revision = lazyGalleryTargets.has(target) ? '20261109-lazy-gallery-1' : importPreviewTargets.has(target) ? '20261109-import-preview-gallery-1' : ellipseTargets.has(target) ? '20261109-ellipse-geometry-1' : target === 'data/project-gallery-ad-config.mjs' ? '20261206-chooser-empty-ad-1' : managerTargets.has(target) ? '20261108-gallery-canvas-viewport-1' : galleryAdTargets.has(target) ? '20261108-gallery-first-ad-1' : galleryTargets.has(target) ? '20261107-gallery-1' : resumeTargets.has(target) ? '20261107-resume-same-project-1' : brushCameraTargets.has(target) ? '20261107-brush-camera-1' : cameraLayoutTargets.has(target) ? '20261212-camera-header-toggle-1' : continuityTargets.has(target) ? '20261107-mode-continuity-1' : iconAuditTargets.has(target) ? '20261106-button-icon-audit-1' : target === 'js/adsense-offerwall-policy.js' ? '20261209-draw-entry-offerwall-1' : target === 'js/creation/conversion-entry.mjs' ? '20261110-output-layout-7' : ['js/ads/conversion-display-ad.mjs', 'js/creation/output-page.mjs', 'js/tool-offerwall-entry.mjs', 'js/tool-start-routes.mjs'].includes(target) ? '20261110-output-result-1' : '20261024-common-tool-start-1';
+    const revision = cacheRevisions[target] || (lazyGalleryTargets.has(target) ? '20261109-lazy-gallery-1' : importPreviewTargets.has(target) ? '20261109-import-preview-gallery-1' : ellipseTargets.has(target) ? '20261109-ellipse-geometry-1' : target === 'data/project-gallery-ad-config.mjs' ? '20261206-chooser-empty-ad-1' : managerTargets.has(target) ? '20261108-gallery-canvas-viewport-1' : galleryAdTargets.has(target) ? '20261108-gallery-first-ad-1' : galleryTargets.has(target) ? '20261107-gallery-1' : resumeTargets.has(target) ? '20261107-resume-same-project-1' : brushCameraTargets.has(target) ? '20261107-brush-camera-1' : cameraLayoutTargets.has(target) ? '20261212-camera-header-toggle-1' : continuityTargets.has(target) ? '20261107-mode-continuity-1' : iconAuditTargets.has(target) ? '20261106-button-icon-audit-1' : target === 'js/adsense-offerwall-policy.js' ? '20261209-draw-entry-offerwall-1' : target === 'js/creation/conversion-entry.mjs' ? '20261110-output-layout-7' : ['js/ads/conversion-display-ad.mjs', 'js/creation/output-page.mjs', 'js/tool-offerwall-entry.mjs', 'js/tool-start-routes.mjs'].includes(target) ? '20261110-output-result-1' : '20261024-common-tool-start-1');
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=' + revision) : query + (query ? '&' : '?') + 'rev=' + revision;
     return `${quote}${path}${next}${quote}`;
   });
@@ -148,7 +156,7 @@ function normalize(source, file) {
     if (/^[a-z][a-z\d+.-]*:/i.test(path)) return whole;
     const target = path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(relative(root, file)), path));
     if (!outputOfferwallTargets.has(target)) return whole;
-    const revision = target === 'js/home-startup.mjs' ? '20261128-home-play-motion-1' : '20261111-output-offerwall-1';
+    const revision = target === 'js/home-startup.mjs' ? '20261128-home-play-motion-1' : (cacheRevisions[target] || '20261111-output-offerwall-1');
     const next = /[?&]rev=/.test(query) ? query.replace(/([?&])rev=[^&]*/, '$1rev=' + revision) : query + (query ? '&' : '?') + 'rev=' + revision;
     return `${quote}${path}${next}${quote}`;
   });

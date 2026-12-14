@@ -1,5 +1,5 @@
 import { TIMELINE_LIMITS, validateTimeline } from './conversion-timeline.mjs?rev=20261117-normal-apply-1';
-import { fitOutputFrames } from './output-import.mjs?rev=20261020-format-conversion-1';
+import { fitOutputFrames } from './output-import.mjs?rev=20261214-heic-import-1';
 
 const rawFrames = asset => asset.rawFrames || asset.frames || [];
 const fitNotice = '画像は共通サイズにそろえ、余白を追加して表示します。';

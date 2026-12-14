@@ -7,7 +7,7 @@ import { maybeLoadOfferwallSDK } from '../../js/tool-offerwall-entry.mjs';
 import { addOfferwallEntryPolicy, OFFERWALL_ENTRY_LOADER_SCRIPT, OFFERWALL_ENTRY_POLICY_SCRIPT, OFFERWALL_ENTRY_POLICY_VERSION, OFFERWALL_TOOL_PATHS, OFFERWALL_OUTPUT_PATHS } from '../../scripts/offerwall-entry-policy.mjs';
 
 const source = await readFile(new URL('../../js/adsense-offerwall-policy.js', import.meta.url), 'utf8');
-const disabledSource = source.replace('const OFFERWALL_ENABLED = true;', 'const OFFERWALL_ENABLED = false;');
+const disabledSource = source.replace("const OFFERWALL_ENABLED = !globalThis.document?.documentElement?.hasAttribute?.('data-pixieed-pro');", 'const OFFERWALL_ENABLED = false;');
 assert.notEqual(disabledSource, source);
 const enabledSource = source;
 const STARTS = TOOL_START_ROUTES.map(route => route.startPath);
@@ -42,7 +42,7 @@ function setup({ url = `https://pixieed.jp${STARTS[0]}`, frame = false, enumValu
 test('Offerwall registry matches only the disclosed Draw and converter entries', () => {
   const eligibleStarts = ['/tools/start/convert/', '/tools/start/draw/'];
   assert.deepEqual(OFFERWALL_TOOL_PATHS, eligibleStarts);
-  assert.equal(OFFERWALL_ENTRY_POLICY_VERSION, '20261209-draw-entry-offerwall-1');
+  assert.equal(OFFERWALL_ENTRY_POLICY_VERSION, '20261214-offerwall-gate-fix-1');
   assert.match(OFFERWALL_ENTRY_LOADER_SCRIPT, /20261111-output-offerwall-1/);
   for (const path of STARTS) {
     const state = setup({ url: `https://pixieed.jp${path}` });

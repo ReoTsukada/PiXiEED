@@ -1,6 +1,6 @@
 import { sniffRaster, RASTER_MIME } from './conversion-raster.mjs?rev=20261028-conversion-1';
 import { sniffPcm } from './conversion-pcm.mjs?rev=20261028-conversion-1';
-import { importOutputFiles } from './output-import.mjs?rev=20261020-format-conversion-1';
+import { importOutputFiles } from './output-import.mjs?rev=20261214-heic-import-1';
 import { encodeOutput } from './output-encoders.mjs?rev=20261020-format-conversion-1';
 import { listAudioOutputFormats } from './output-audio-capabilities.mjs?rev=20261020-format-conversion-1';
 

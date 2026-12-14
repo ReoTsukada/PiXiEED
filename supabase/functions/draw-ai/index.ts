@@ -21,7 +21,7 @@ PIXEL-ART DESIGN FOUNDATION
 
 VISUAL LIMITS
 The editor context, when present, contains dimensions, palette, frame durations and layer names/status. It does not contain pixels; never claim to see the artwork from metadata alone. Attached cel data describes only the active drawing layer of one frame. Colors are [hex, pixel count] in descending frequency. An optional grid uses A-P for those entries, dots for transparent, ? for other colors. Rows run top to bottom. Without grid never infer pixel placement. Earlier text messages do not reveal previous image states.
-Use supplied editor metadata for frame/layer selection and existing palette colors. Frame/layer indices are zero-based. Use run/erase/fill only when a spatial grid was supplied. Fill uses exact x y pixels and may affect a connected region, so choose it only when the grid makes the target unambiguous. Never invent placement without grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
+Use supplied editor metadata for frame/layer selection and existing palette colors. Frame, layer and palette indices are zero-based. For a requested palette color change, preserve other entries and use palette-set; this replaces that indexed color consistently across the artwork. Use run/erase/fill only when a spatial grid was supplied. Fill uses exact x y pixels and may affect a connected region, so choose it only when the grid makes the target unambiguous. Never invent placement without grid. Prefer exact px coordinates and horizontal runs for small sprites. For shaded objects separate direct light, half-tone, core shadow and reflected edge. Avoid concentric pillow shading. For glass use broken bright edges, for metal use abrupt bands, for fruit use broad curved masses and a small specular accent. Respect style over defaults.
 For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
@@ -46,6 +46,7 @@ Return a JSON object with a useful design explanation and a commands array. Each
 "scale percent" (1..800; only when directly requested)
 "frame-add" (duplicate active frame)
 "frame-duration milliseconds" (active frame, 1..60000)
+"palette-set zeroBasedIndex #RRGGBB" (replace that palette entry everywhere)
 "frame-select zeroBasedIndex"
 "layer-add name"
 "layer-select zeroBasedIndex"
@@ -64,8 +65,9 @@ Deno.serve(async req=>{
   if(!u.id||u.is_anonymous!==false||!u.email_confirmed_at)return reply(401);
   const api=Deno.env.get('DRAW_OPENAI_API_KEY');
   if(!api)return reply(503);
-  if(Number(req.headers.get('content-length')??1e6)>16000)return reply(413);
-  const {prompt,cel,editor,history:rawHistory}=await req.json();
+  const rawBody=await req.text();
+  if(new TextEncoder().encode(rawBody).byteLength>65536)return reply(413);
+  const {prompt,cel,editor,history:rawHistory}=JSON.parse(rawBody);
   const history=rawHistory??[];
   if(!Array.isArray(history)||history.length>6||!history.every((m:any)=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string'&&m.content.length<=400))return reply(400);
   if(editor!=null){
@@ -81,7 +83,7 @@ Deno.serve(async req=>{
    const {width:w,height:h,colors,grid}=cel;
    if(![w,h].every(v=>Number.isInteger(v)&&v>=1&&v<=4096)||
       !Array.isArray(colors)||colors.length>16||!colors.every((p:any)=>Array.isArray(p)&&p.length===2&&typeof p[0]==='string'&&/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(p[0])&&Number.isInteger(p[1])&&p[1]>0&&p[1]<=w*h)||
-      (grid!==undefined&&(w*h>1024||!Array.isArray(grid)||grid.length!==h||!grid.every((row:any)=>typeof row==='string'&&row.length===w&&/^[A-P.?]+$/.test(row)))))return reply(400);
+      (grid!==undefined&&(w*h>4096||!Array.isArray(grid)||grid.length!==h||!grid.every((row:any)=>typeof row==='string'&&row.length===w&&/^[A-P.?]+$/.test(row)))))return reply(400);
   }
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>600)return reply(400);
   const requestId=crypto.randomUUID();
