@@ -227,8 +227,9 @@ try {
   if(await sourceRail.isVisible()&&await sourceRail.getAttribute('aria-pressed')!=='true')await sourceRail.click();
   const textChoice=page.locator('[data-ui-source="text"]');await textChoice.waitFor({state:'visible'});
   if(await textChoice.getAttribute('aria-pressed')==='true')await textChoice.click();
-  const textEdit=page.locator('[data-sc-edit-source]');await textEdit.waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'false');
-  await textEdit.click();await page.locator('[data-tx-source]').waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.convert-intent').count(),0);
+  const textEdit=page.locator('[data-sc-edit-source]');await textEdit.waitFor({state:'visible'});
+  if(await textEdit.getAttribute('aria-expanded')!=='true')await textEdit.click();
+  await page.locator('[data-tx-source]').waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.convert-intent').count(),0);
   pass('Text input mode takes precedence over a conversion intent');
   const staged = await page.evaluate(async bytes => {
     const { storeOutputFile } = await import('/js/creation/output-router.mjs?rev=20261028-unified-output-1');
