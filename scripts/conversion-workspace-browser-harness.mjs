@@ -239,7 +239,7 @@ if(server.listening){
   assert.deepEqual(await readFile(await inspectorDownload.path()),jpeg,'inspection leaves the downloaded JPEG bytes unchanged');
   const dims=await page.evaluate(async bytes=>{const blob=new Blob([new Uint8Array(bytes)],{type:'image/jpeg'});const img=new Image();img.src=URL.createObjectURL(blob);await img.decode();return [img.naturalWidth,img.naturalHeight];},[...jpeg]);assert.deepEqual(dims,[20,40]);pass('one-click JPEG save yields valid 20x40 output; source inspector hover/Escape keeps preview and saved bytes unchanged');
   assert.equal(await page.locator('.public-destination-nav #output-nav-export').count(), 1, 'primary save remains in the global destination bar');
-  assert.equal(await page.locator('.public-destination-nav [data-public-nav="create"]').count(), 1, 'global Create navigation retained');
+  assert.deepEqual(await page.locator('.public-destination-nav [data-public-nav]').evaluateAll(nodes => nodes.map(node => node.dataset.publicNav)), ['home', 'shop', 'me'], 'workspace navigation retains the current destination links');
   await checkConversionMaterialStage({page,png,pass});
   const imageTab=page.locator('#sc-output-tab-image'),textTab=page.locator('#sc-output-tab-text');
   assert.equal(await imageTab.getAttribute('role'),'tab');assert.equal(await textTab.getAttribute('role'),'tab');
