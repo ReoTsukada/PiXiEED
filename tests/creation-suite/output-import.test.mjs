@@ -388,7 +388,7 @@ test('oversized static PNG is safely reduced while oversized animation is reject
     ImageDecoderImpl: class { constructor() { throw new Error('decoder must not be created'); } },
     createImageBitmapImpl: async () => { throw new Error('static decoder must not run'); },
     documentRef: canvasDocument()
-  }), /アニメーションPNG/);
+  }), /アニメーションの展開サイズ/);
 });
 
 test('known WAV duration is bounded before decodeAudioData starts', async () => {
