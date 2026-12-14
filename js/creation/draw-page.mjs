@@ -1,4 +1,4 @@
-import {sharedItems} from './shared-project-cards.mjs?rev=20261212-grid-1';
+import {sharedItems} from './shared-project-cards.mjs?rev=20261214-lazy-social-auth-1';
 import { planSharedProjectSettings } from './shared-project-core.mjs?rev=20261116-normal-release-2';
 import { readPxdAudioLink } from './pxd-audio-link.mjs?rev=20261006-draw-startup-1';
 import { mountToolHeaderControls } from '../tool-header-controls.mjs?rev=20261111-output-offerwall-1&nav=20261016-tool-operations-1';
