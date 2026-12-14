@@ -152,7 +152,7 @@ async function decodeHeicImage(file, signal, dependencies) {
         if (!context) throw new Error('HEIC画像を読み込めません。');
         context.drawImage(bitmap, 0, 0);
         const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-        return { width: canvas.width, height: canvas.height, data: new Uint8Array(pixels.data), delayMs: 500, resized: false };
+        return { width: canvas.width, height: canvas.height, data: new Uint8Array(pixels.data), delayMs: 500, resized: bitmap.width >= MAX_EDGE || bitmap.height >= MAX_EDGE };
       } finally { canvas.width = canvas.height = 1; }
     } finally { bitmap.close?.(); }
   } catch (error) {
