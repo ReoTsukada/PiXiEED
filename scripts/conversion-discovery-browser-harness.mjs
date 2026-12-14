@@ -195,7 +195,9 @@ try {
   const signature = { qoi: [0, 'qoif'], tiff: [0, 'II'], ico: null, tga: null, ppm: [0, 'P6'], bmp: [0, 'BM'], aiff: [8, 'AIFF'], au: [0, '.snd'] };
   for (const [slug, target] of Object.entries({ qoi:'qoi', tga:'tga', tiff:'tiff', ico:'ico', netpbm:'ppm', bmp:'bmp', aiff:'aiff', au:'au' })) {
     await open(`/output/formats/${slug}/`); await page.locator('.format-intro [data-output-start]').click();
-    await page.locator('.convert-intent').waitFor({ state: 'visible' });await waitForWorkspaceReady();
+    const intent = page.locator('.convert-intent');await intent.waitFor({ state: 'attached' });
+    assert.equal(await intent.isVisible(), false, 'selected intent stays behind the initial source picker until a source exists');
+    await waitForWorkspaceReady();
     const audio = ['aiff','au'].includes(target);
     await page.locator('[data-file]').setInputFiles({ name: audio ? 'sample.aiff' : 'sample.png', mimeType: audio ? 'audio/aiff' : 'image/png', buffer: audio ? aiff : png });
     await page.waitForFunction(target => document.querySelector('[data-format]')?.value === target, target);
