@@ -124,7 +124,8 @@ if(server.listening){
   },count);
   const resizeViewport=async(width,height)=>{
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>{const panel=document.querySelector('#sc-settings-panel');return Boolean(panel&&!panel.open);});
+    // The settings panel is modal on mobile and inline on desktop, so viewport
+    // changes intentionally preserve its current open state.
     await stable();
   };
   const checkEmptyArea = async label => {
