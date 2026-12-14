@@ -1,7 +1,7 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs';
 
 export async function listShared(signal){
+  const {createGuestAuthAdapter}=await import('../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3');
   const session=await createGuestAuthAdapter().getSession();
   if(!session||session.user.is_anonymous)return [];
   const res=await fetch(config.url+'/rest/v1/rpc/draw_project_v2',{
@@ -15,6 +15,7 @@ export async function listShared(signal){
 const cache=new Map();
 let queue=Promise.resolve();
 async function preview(id){
+  const {createGuestAuthAdapter}=await import('../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3');
   const auth=await createGuestAuthAdapter().getSession();
   if(!auth||auth.user.is_anonymous)throw Error();
   const key=auth.user.id+':'+id,old=cache.get(key);
