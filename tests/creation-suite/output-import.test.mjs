@@ -138,7 +138,7 @@ test('animated PNG limits and compressed file size are checked before decoding',
   await assert.rejects(importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], {
     ...deps, documentRef: canvasDocument(), createImageBitmapImpl: async (_blob, options) => ({ width: options.resizeWidth, height: options.resizeHeight, close() {} })
   }), /4096/);
-  await assert.rejects(importOutputFiles([typedFile('too-many-pixels.png', pngHeader(4096, 4096, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションPNG/);
+  await assert.rejects(importOutputFiles([typedFile('too-many-pixels.png', pngHeader(4096, 4096, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
   const huge = {
     name: 'compressed.png', type: 'image/png', size: 64 * 1024 * 1024 + 1,
     slice(start, end) { return new Blob([pngHeader(4096, 1).slice(start, end)]); },
