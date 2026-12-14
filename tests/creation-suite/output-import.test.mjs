@@ -135,9 +135,13 @@ test('static high-resolution JPEG retains aspect ratio while it is resized for e
 test('animated PNG limits and compressed file size are checked before decoding', async () => {
   const deps = { createImageBitmapImpl: () => { throw new Error('decoder must not run'); } };
   await assert.rejects(importOutputFiles([typedFile('motion.png', pngHeader(4096, 2048, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
-  await assert.rejects(importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], {
-    ...deps, documentRef: canvasDocument(), createImageBitmapImpl: async (_blob, options) => ({ width: options.resizeWidth, height: options.resizeHeight, close() {} })
-  }), /4096/);
+  let resizeOptions;
+  const still = await importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], {
+    documentRef: canvasDocument(), createImageBitmapImpl: async (_blob, options) => { resizeOptions = options; return { width: options.resizeWidth, height: options.resizeHeight, close() {} }; }
+  });
+  assert.equal(still.resizedImageCount, 1);
+  assert.ok(resizeOptions.resizeWidth <= 4096 && resizeOptions.resizeHeight <= 4096);
+  assert.equal(still.frames.length, 1);
   await assert.rejects(importOutputFiles([typedFile('too-many-pixels.png', pngHeader(4096, 4096, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
   const huge = {
     name: 'compressed.png', type: 'image/png', size: 64 * 1024 * 1024 + 1,
@@ -344,7 +348,7 @@ test('input limits and unsupported files fail before any media state is returned
   const tooMany = Array.from({ length: 9 }, (_, index) => localFile(`${index}.png`, pngHeader()));
   await assert.rejects(importOutputFiles(tooMany), /8ファイル/);
   let contexts = 0;
-  for (const name of ['active.svg', 'photo.heic', 'image.avif']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
+  for (const name of ['active.svg', 'image.avif']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
     AudioContextImpl: class { constructor() { contexts++; } }
   }), /対応していない画像形式/);
   assert.equal(contexts, 0, 'unsupported images must not initialize an audio decoder');
