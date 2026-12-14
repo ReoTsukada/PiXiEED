@@ -13,6 +13,7 @@
     "esbuild": "0.25.5"
   },
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "1.2.4"
+    "@cloudflare/workers-oauth-provider": "1.2.4",
+    "libheif-js": "1.23.7"
   }
 }
