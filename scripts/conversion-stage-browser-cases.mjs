@@ -113,6 +113,8 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   await withVisibleControl(page, other, async card => {
     assert.equal(await card.locator('[data-remove-material]').isVisible(), false, 'unselected actions stay quiet without hover/focus');
     await card.hover();
+    const options = card.locator('.sc-material-options');
+    if (await options.count() && !(await options.evaluate(node => node.open))) await options.locator('summary').click();
     assert.equal(await card.locator('[data-remove-material]').isVisible(), true);
     assert.equal(await card.locator('[data-sc-material-replace]').isVisible(), true);
     assert.equal((await materialState()).activeId, activeBeforeHover, 'hover does not select another material');
