@@ -21,7 +21,7 @@
   "js/creation/jigsaw-file.mjs": "20260929-claude-integration-1",
   "js/creation/mode-entry.mjs": "20261016-tool-shell-1",
   "js/creation/output-handoff.mjs": "20261111-output-offerwall-1",
-  "js/creation/output-page.mjs": "20261206-output-auto-preview-1",
+  "js/creation/output-page.mjs": "20261214-image-resize-import-1",
   "js/creation/pixfind-play.mjs": "20261128-pixfind-results-1",
   "js/creation/project-components-ui.mjs": "20261116-normal-release-2",
   "js/creation/project-components.mjs": "20261116-normal-release-2",
