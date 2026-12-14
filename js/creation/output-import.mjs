@@ -570,7 +570,7 @@ export async function importOutputFiles(files, { signal, onProgress = () => {}, 
   if (selected.length > MAX_FILES) throw new RangeError('一度に8ファイルまで追加できます。');
   const bytes = selected.reduce((sum, file) => sum + (Number(file?.size) || 0), 0);
   if (bytes > MAX_TOTAL_BYTES) throw new RangeError('選んだファイルの合計が128MBを超えています。数を減らしてください。');
-preview-flow  const output = { frames: [], totalPlays: 1, audio: null, video: null, resizedImageCount: 0 };
+  const output = { frames: [], totalPlays: 1, audio: null, video: null, resizedImageCount: 0 };
   let audioContext = null;
   try {
     for (let index = 0; index < selected.length; index += 1) {
