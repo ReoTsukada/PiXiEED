@@ -66,6 +66,9 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   const choose = async (selector, file) => withVisibleControl(page, page.locator(selector).first(), async control => {
     const chooser = page.waitForEvent('filechooser'); await control.click(); await (await chooser).setFiles(file);
   });
+  const openMaterialOptions = async card => {
+    await openMaterialOptions(card);
+  };
   const file = name => ({ name, mimeType: 'image/png', buffer: png });
   assert.equal((await materialState()).assets.length, 1);
   const previewSpace=await page.locator('.sc-result-surface').boundingBox();
@@ -154,17 +157,17 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   assert.notEqual(beforeUnselectedRemoval.assets.at(-1).id, beforeUnselectedRemoval.activeId, 'remove a material other than the active preview');
   const unselectedLast = page.locator('.sc-material-card').last();
   await withVisibleControl(page, unselectedLast, async card => {
-    await card.hover();
+    await card.hover(); await openMaterialOptions(card);
     assert.equal(await card.locator('[data-remove-material]').isVisible(), true);
     await card.locator('[data-remove-material]').click();
   });
   await count(2);
   assert.equal((await materialState()).activeId, beforeUnselectedRemoval.activeId, 'deleting the unselected last material preserves the active selection');
   const nextLast = page.locator('.sc-material-card').last();
-  await withVisibleControl(page, nextLast, async card => { await card.hover(); await card.locator('[data-remove-material]').click(); });
+  await withVisibleControl(page, nextLast, async card => { await card.hover(); await openMaterialOptions(card); await card.locator('[data-remove-material]').click(); });
   await count(1);
   assert.equal(await withVisibleControl(page, page.locator('.sc-material-strip'), control => control.isVisible()), true);
-  await withVisibleControl(page, page.locator('.sc-material-card').last(), async card => { await card.hover(); await card.locator('[data-remove-material]').click(); }); await count(0);
+  await withVisibleControl(page, page.locator('.sc-material-card').last(), async card => { await card.hover(); await openMaterialOptions(card); await card.locator('[data-remove-material]').click(); }); await count(0);
   await withVisibleControl(page, page.locator('[data-sc-material-undo]'), control => control.click()); await count(1);
   assert.equal(await withVisibleControl(page, page.locator('[data-width]'), control => control.inputValue()), '20');
   assert.equal(await withVisibleControl(page, page.locator(formatSelector), control => control.inputValue()), 'jpeg');
