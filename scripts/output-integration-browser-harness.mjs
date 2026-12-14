@@ -101,11 +101,13 @@ async function selectMode(mode) {
     if (mode === 'output') {
       // Changing the output category must keep the already-loaded media source.
       await openSettingsRail();
-      const imageTab = page.locator('#sc-output-tab-image');
-      await withVisibleControl(imageTab, async control => {
+      const sourceMode = await page.locator('#main').evaluate(node => node.textConversion.snapshot().mode);
+      const outputTab = page.locator(sourceMode === 'input' ? '#sc-output-tab-text' : '#sc-output-tab-image');
+      await withVisibleControl(outputTab, async control => {
         if (await control.getAttribute('aria-selected') !== 'true') await control.click();
       });
-      await page.waitForFunction(() => document.querySelector('#sc-output-tab-image')?.getAttribute('aria-selected') === 'true');
+      await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('aria-selected') === 'true',
+        sourceMode === 'input' ? '#sc-output-tab-text' : '#sc-output-tab-image');
       return;
     }
     const sourceKind = 'text';
