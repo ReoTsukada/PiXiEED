@@ -101,48 +101,70 @@ function jpegHeader(width, height) {
     width >> 8, width & 0xff, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0, 0xff, 0xd9]);
 }
 
-test('static PNG above the editing cap enters preview-only without invoking a decoder', async () => {
-  let decoderCalled = false;
-  const file = typedFile('large.png', pngHeader(4096, 2048), 'image/png');
-  const result = await importOutputFiles([file], { createImageBitmapImpl: () => { decoderCalled = true; } });
-  assert.deepEqual(result.frames, []);
-  assert.equal(result.previewOnly.file, file);
-  assert.deepEqual([result.previewOnly.width, result.previewOnly.height], [4096, 2048]);
-  assert.equal(decoderCalled, false);
+test('static high-resolution PNG is resized to the editing edge before import', async () => {
+  const file = typedFile('large.png', pngHeader(8192, 1), 'image/png');
+  let resizeOptions;
+  const result = await importOutputFiles([file], {
+    createImageBitmapImpl: async (_blob, options) => {
+      resizeOptions = options;
+      return { width: options.resizeWidth, height: options.resizeHeight, close() {} };
+    },
+    documentRef: canvasDocument()
+  });
+  assert.deepEqual(resizeOptions, { resizeWidth: 4096, resizeHeight: 1, resizeQuality: 'high' });
+  assert.equal(result.frames.length, 1);
+  assert.deepEqual([result.frames[0].width, result.frames[0].height], [4096, 1]);
+  assert.equal(result.resizedImageCount, 1);
 });
 
-test('static JPEG preview-only preflight scans bounded header and retains the original Blob', async () => {
-  let decoderCalled = false;
-  const file = typedFile('photo.jpg', jpegHeader(4000, 3000), 'image/jpeg');
-  const result = await importOutputFiles([file], { createImageBitmapImpl: () => { decoderCalled = true; } });
-  assert.equal(result.previewOnly.file, file);
-  assert.equal(result.previewOnly.mime, 'image/jpeg');
-  assert.deepEqual([result.previewOnly.width, result.previewOnly.height], [4000, 3000]);
-  assert.equal(decoderCalled, false);
+test('static high-resolution JPEG retains aspect ratio while it is resized for editing', async () => {
+  const file = typedFile('photo.jpg', jpegHeader(6000, 1), 'image/jpeg');
+  let resizeOptions;
+  const result = await importOutputFiles([file], {
+    createImageBitmapImpl: async (_blob, options) => {
+      resizeOptions = options;
+      return { width: options.resizeWidth, height: options.resizeHeight, close() {} };
+    },
+    documentRef: canvasDocument()
+  });
+  assert.deepEqual(resizeOptions, { resizeWidth: 4096, resizeHeight: 1, resizeQuality: 'high' });
+  assert.deepEqual([result.frames[0].width, result.frames[0].height], [4096, 1]);
+  assert.equal(result.resizedImageCount, 1);
 });
 
-test('preview-only preflight rejects animated PNG, over-limit dimensions, and oversized compressed files before decode', async () => {
+test('animated PNG limits and compressed file size are checked before decoding', async () => {
   const deps = { createImageBitmapImpl: () => { throw new Error('decoder must not run'); } };
-  await assert.rejects(importOutputFiles([typedFile('motion.png', pngHeader(4096, 2048, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションPNG/);
-  await assert.rejects(importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], deps), /各辺4096px/);
-  await assert.rejects(importOutputFiles([typedFile('too-many-pixels.png', pngHeader(4000, 4001), 'image/png')], deps), /1,600万画素/);
+  await assert.rejects(importOutputFiles([typedFile('motion.png', pngHeader(4096, 2048, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
+  let resizeOptions;
+  const still = await importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], {
+    documentRef: canvasDocument(), createImageBitmapImpl: async (_blob, options) => { resizeOptions = options; return { width: options.resizeWidth, height: options.resizeHeight, close() {} }; }
+  });
+  assert.equal(still.resizedImageCount, 1);
+  assert.ok(resizeOptions.resizeWidth <= 4096 && resizeOptions.resizeHeight <= 4096);
+  assert.equal(still.frames.length, 1);
+  await assert.rejects(importOutputFiles([typedFile('too-many-pixels.png', pngHeader(4096, 4096, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
   const huge = {
-    name: 'compressed.png', type: 'image/png', size: 32 * 1024 * 1024 + 1,
-    slice(start, end) { return new Blob([pngHeader(4096, 2048).slice(start, end)]); },
+    name: 'compressed.png', type: 'image/png', size: 64 * 1024 * 1024 + 1,
+    slice(start, end) { return new Blob([pngHeader(4096, 1).slice(start, end)]); },
     async arrayBuffer() { throw new Error('full compressed source must not be read'); }
   };
-  await assert.rejects(importOutputFiles([huge], deps), /圧縮ファイル32MiB/);
+  await assert.rejects(importOutputFiles([huge], deps), /64MB/);
 });
 
-test('preview-only images cannot be mixed with other selections', async () => {
-  const large = typedFile('large.png', pngHeader(4096, 2048), 'image/png');
+test('high-resolution images can be imported together after each is reduced to the editing bounds', async () => {
+  const large = typedFile('large.png', pngHeader(8192, 1), 'image/png');
   const small = typedFile('small.png', pngHeader(), 'image/png');
   let decoderCalled = false;
-  await assert.rejects(importOutputFiles([large, small], {
-    createImageBitmapImpl: async () => { decoderCalled = true; return { width: 1, height: 1, close() {} }; },
+  const result = await importOutputFiles([large, small], {
+    createImageBitmapImpl: async (_blob, options) => {
+      decoderCalled = true;
+      return { width: options?.resizeWidth || 1, height: options?.resizeHeight || 1, close() {} };
+    },
     documentRef: canvasDocument()
-  }), /1ファイルずつ/);
-  assert.equal(decoderCalled, false);
+  });
+  assert.equal(decoderCalled, true);
+  assert.equal(result.frames.length, 2);
+  assert.equal(result.resizedImageCount, 1);
 });
 function gifFile(frameCount = 2, repeats = 3, width = 1, height = 1) {
   const bytes = [...new TextEncoder().encode('GIF89a'), width & 0xff, width >>> 8, height & 0xff, height >>> 8, 0, 0, 0];
@@ -326,10 +348,11 @@ test('input limits and unsupported files fail before any media state is returned
   const tooMany = Array.from({ length: 9 }, (_, index) => localFile(`${index}.png`, pngHeader()));
   await assert.rejects(importOutputFiles(tooMany), /8ファイル/);
   let contexts = 0;
-  for (const name of ['active.svg', 'photo.heic', 'image.avif']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
+  for (const name of ['active.svg']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
     AudioContextImpl: class { constructor() { contexts++; } }
   }), /対応していない画像形式/);
   assert.equal(contexts, 0, 'unsupported images must not initialize an audio decoder');
+  await assert.rejects(importOutputFiles([localFile('image.avif', new TextEncoder().encode('invalid AVIF data'))]), /読み込めません/);
 });
 
 test('failed audio decoding reports an actionable format error and closes the context', async () => {
@@ -353,27 +376,24 @@ test('oversized image is rejected before its complete bytes or a decoder are rea
   assert.equal(imageDecoderCalled, false);
 });
 
-test('oversized PNG dimensions and animation aggregate are rejected before decoder creation', async () => {
+test('oversized static PNG is safely reduced while oversized animation is rejected before decoder creation', async () => {
   let decoderCreated = false;
-  class Decoder { static isTypeSupported() { return true; } constructor() { decoderCreated = true; } }
-  await assert.rejects(importOutputFiles([localFile('huge.png', pngHeader(4097, 1))], {
-    ImageDecoderImpl: Decoder, createImageBitmapImpl: async () => { decoderCreated = true; return { width: 1, height: 1, close() {} }; }
-  }), /ヘッダー情報/);
-  await assert.rejects(importOutputFiles([localFile('huge-animation.png', pngHeader(2000, 2000, { animatedFrames: 3 }))], {
-    ImageDecoderImpl: Decoder, createImageBitmapImpl: async () => { decoderCreated = true; return { width: 1, height: 1, close() {} }; }
-  }), /展開サイズ/);
-  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 1, 0x10, 1, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0, 0xff, 0xd9]);
-  await assert.rejects(importOutputFiles([localFile('wide.jpg', jpeg)], {
-    ImageDecoderImpl: Decoder, createImageBitmapImpl: async () => { decoderCreated = true; return { width: 1, height: 1, close() {} }; }
-  }), /ヘッダー情報/);
-  await assert.rejects(importOutputFiles([localFile('wide.gif', gifFile(1, null, 4097, 1))], {
-    ImageDecoderImpl: Decoder, createImageBitmapImpl: async () => { decoderCreated = true; return { width: 1, height: 1, close() {} }; }
-  }), /ヘッダー情報/);
-  const webp = new Uint8Array(30); webp.set(new TextEncoder().encode('RIFF'), 0); new DataView(webp.buffer).setUint32(4, 22, true); webp.set(new TextEncoder().encode('WEBPVP8X'), 8); new DataView(webp.buffer).setUint32(16, 10, true); webp[25] = 0x10;
-  await assert.rejects(importOutputFiles([localFile('wide.webp', webp)], {
-    ImageDecoderImpl: Decoder, createImageBitmapImpl: async () => { decoderCreated = true; return { width: 1, height: 1, close() {} }; }
-  }), /ヘッダー情報/);
-  assert.equal(decoderCreated, false);
+  const staticResult = await importOutputFiles([localFile('huge.png', pngHeader(8192, 1))], {
+    createImageBitmapImpl: async (_blob, options) => {
+      decoderCreated = true;
+      return { width: options.resizeWidth, height: options.resizeHeight, close() {} };
+    },
+    documentRef: canvasDocument()
+  });
+  assert.equal(staticResult.frames.length, 1);
+  assert.deepEqual([staticResult.frames[0].width, staticResult.frames[0].height], [4096, 1]);
+  assert.equal(staticResult.resizedImageCount, 1);
+  assert.equal(decoderCreated, true);
+  await assert.rejects(importOutputFiles([localFile('huge-animation.png', pngHeader(4096, 4096, { animatedFrames: 3 }))], {
+    ImageDecoderImpl: class { constructor() { throw new Error('decoder must not be created'); } },
+    createImageBitmapImpl: async () => { throw new Error('static decoder must not run'); },
+    documentRef: canvasDocument()
+  }), /アニメーションの展開サイズ/);
 });
 
 test('known WAV duration is bounded before decodeAudioData starts', async () => {

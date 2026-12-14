@@ -105,7 +105,7 @@ export function mountProjectStartPicker({ onChoose = () => {}, onCancel = () => 
     const request=sharedRequest=new AbortController();
     const timer=setTimeout(()=>request.abort(),15000);
     try{
-      const cards=await import('./shared-project-cards.mjs?rev=20261212-grid-1');
+      const cards=await import('./shared-project-cards.mjs?rev=20261214-lazy-social-auth-1');
       const result=await cards.listShared(request.signal);
       if(!active()||!dialog.open||request!==sharedRequest)return;
       rooms=result;gallery.setShared(cards.sharedItems(rooms,room=>choose({sharedRoom:room})));renderRooms();

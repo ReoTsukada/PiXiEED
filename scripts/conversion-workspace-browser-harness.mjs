@@ -124,7 +124,8 @@ if(server.listening){
   },count);
   const resizeViewport=async(width,height)=>{
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>{const panel=document.querySelector('#sc-settings-panel');return Boolean(panel&&!panel.open);});
+    // The settings panel is modal on mobile and inline on desktop, so viewport
+    // changes intentionally preserve its current open state.
     await stable();
   };
   const checkEmptyArea = async label => {
@@ -198,8 +199,12 @@ if(server.listening){
   await resizeViewport(390,844);await openOutputRail('settings');
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});
   await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
-  await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
-  await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
+  if(await dialog.evaluate(e=>e.open)){await page.locator('[data-sc-settings-close]').click();await closed();}
+  await resizeViewport(1365,900);
+  assert.equal(await dialog.evaluate(e=>e.open),true,'desktop media workspace keeps the settings panel available');
+  assert.equal(await dialog.evaluate(e=>e.matches(':modal')),false,'desktop media settings remain in the inline side panel');
+  assert.equal(await dialog.isVisible(),true,'desktop settings panel is visible beside the preview');
+  await noOverflow('desktop inline settings');
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
@@ -233,8 +238,8 @@ if(server.listening){
   const [inspectorDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#output-nav-export').click()]);
   assert.deepEqual(await readFile(await inspectorDownload.path()),jpeg,'inspection leaves the downloaded JPEG bytes unchanged');
   const dims=await page.evaluate(async bytes=>{const blob=new Blob([new Uint8Array(bytes)],{type:'image/jpeg'});const img=new Image();img.src=URL.createObjectURL(blob);await img.decode();return [img.naturalWidth,img.naturalHeight];},[...jpeg]);assert.deepEqual(dims,[20,40]);pass('one-click JPEG save yields valid 20x40 output; source inspector hover/Escape keeps preview and saved bytes unchanged');
-  assert.equal(await page.locator('.sc-save-actions #output-nav-export').count(), 1, 'primary save has a dedicated action bar');
-  assert.equal(await page.locator('.public-destination-nav [data-public-nav="create"]').count(), 1, 'global Create navigation retained');
+  assert.equal(await page.locator('.public-destination-nav #output-nav-export').count(), 1, 'primary save remains in the global destination bar');
+  assert.deepEqual(await page.locator('.public-destination-nav [data-public-nav]').evaluateAll(nodes => nodes.map(node => node.dataset.publicNav)), ['home', 'shop', 'me'], 'workspace navigation retains the current destination links');
   await checkConversionMaterialStage({page,png,pass});
   const imageTab=page.locator('#sc-output-tab-image'),textTab=page.locator('#sc-output-tab-text');
   assert.equal(await imageTab.getAttribute('role'),'tab');assert.equal(await textTab.getAttribute('role'),'tab');

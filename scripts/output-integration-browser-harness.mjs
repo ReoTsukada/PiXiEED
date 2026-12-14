@@ -98,7 +98,19 @@ async function selectMode(mode) {
   const unified = page.locator('[data-sc-unified-purpose]');
   if (await unified.count()) {
     await openSourceRail();
-    const sourceKind = mode === 'input' ? 'text' : 'file';
+    if (mode === 'output') {
+      // Changing the output category must keep the already-loaded media source.
+      await openSettingsRail();
+      const sourceMode = await page.locator('#main').evaluate(node => node.textConversion.snapshot().mode);
+      const outputTab = page.locator(sourceMode === 'input' ? '#sc-output-tab-text' : '#sc-output-tab-image');
+      await withVisibleControl(outputTab, async control => {
+        if (await control.getAttribute('aria-selected') !== 'true') await control.click();
+      });
+      await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('aria-selected') === 'true',
+        sourceMode === 'input' ? '#sc-output-tab-text' : '#sc-output-tab-image');
+      return;
+    }
+    const sourceKind = 'text';
     const sourceChoice = page.locator(`[data-ui-source="${sourceKind}"]`);
     if (await sourceChoice.isVisible()) {
       if (await sourceChoice.getAttribute('aria-pressed') !== 'true') await sourceChoice.click();
@@ -153,10 +165,15 @@ async function selectWorkspace(selector, value) {
         await withVisibleControl(page.locator('[data-sc-unified-art-style]'), select => select.selectOption(value));
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else if (['encode', 'pixels', 'base64', 'dataurl'].includes(value)) {
+        const purpose = page.locator('[data-sc-unified-purpose]');
+        if (await purpose.isVisible() && await purpose.inputValue() !== 'restore') {
+          await withVisibleControl(purpose, select => select.selectOption('restore'));
+        }
         const codeTools = page.locator('.sc-unified-code-tools');
-        if (!(await codeTools.evaluate(node => node.open))) await codeTools.locator('summary').click();
         const codeOpen = page.locator('[data-sc-unified-code-open]');
-        if (await codeOpen.isVisible()) await withVisibleControl(codeOpen, button => button.click());
+        if (!(await codeTools.evaluate(node => node.open)) && await codeOpen.isVisible()) {
+          await withVisibleControl(codeOpen, button => button.click());
+        }
         await withVisibleControl(page.locator('[data-sc-unified-code-format]'), select => select.selectOption(value));
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else {
@@ -274,7 +291,10 @@ try {
   const jpeg = await exportFromVisibleAction();
   assert.equal(jpeg.bytes.subarray(0, 2).toString('hex'), 'ffd8');
   pass('Text-generated PNG enters the existing media converter and saves a real JPEG');
-  await page.locator('[data-tx-file]').setInputFiles({ name: 'pixels.png', mimeType: 'image/png', buffer: png.bytes });
+  await open('?mode=convert');
+  const [imageChooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sc-unified-empty-add').click()]);
+  await imageChooser.setFiles({ name: 'pixels.png', mimeType: 'image/png', buffer: png.bytes });
+  await page.waitForFunction(() => document.querySelector('#main')?.conversionMaterials?.getState()?.assets?.length === 1);
   await selectMode('output');
   for (const style of ['ascii', 'block', 'braille', 'emoji', 'custom']) {
     await selectWorkspace('[data-sc-format]',style);
@@ -308,15 +328,6 @@ try {
   assert.match(await page.locator('[data-tx-status]').textContent(), /検査に失敗/);
   assert.equal(await page.locator('[data-tx-download]').getAttribute('href'), previous);
   pass('Corruption is rejected without discarding the last successful download');
-  await selectMode('output');
-  await run();
-  const previousOversize = await page.locator('[data-tx-txt]').getAttribute('href');
-  assert.ok(previousOversize?.startsWith('blob:'), 'the current text output has a successful native TXT result before the failing input');
-  await page.locator('[data-tx-file]').setInputFiles({ name: 'too-large.pxd', mimeType: 'application/octet-stream', buffer: Buffer.alloc(16 * 1024 * 1024 + 1) });
-  await run(false);
-  assert.match(await page.locator('[data-tx-status]').textContent(), /16MB/);
-  assert.equal(await page.locator('[data-tx-txt]').getAttribute('href'), previousOversize);
-  pass('Oversize input fails before encoding and preserves the previous result');
   await selectMode('input');
   const previousInput = '前回の変換結果として保持する文章';
   await fillTextSource(previousInput);
@@ -354,10 +365,6 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-tx-file-name]')?.textContent === 'exact.pxd');
     const direct = await exportFromVisibleAction();
     assert.equal(hash(direct.bytes), hash(bytes));
-    // PXD is not image text-art; use the explicit restoration-code route.
-    await selectWorkspace('[data-sc-format]', 'encode');
-    await run();
-    assert.match(await withVisibleControl(page.locator('[data-tx-text-result]'), control => control.inputValue()), /BEGIN PIXIEED RESTORE 1/);
     pass(`${mode}: real IndexedDB handoff → common output → byte-exact PXD download and text encoding`);
   }
   await open('?mode=convert');

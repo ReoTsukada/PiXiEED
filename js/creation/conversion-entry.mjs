@@ -32,7 +32,7 @@ try {
         const { mountConversionPage } = await import('./conversion-page.mjs?rev=20261209-output-no-placeholders-1');
         mountConversionPage();
       } else {
-        const { outputPageReady } = await import('./output-page.mjs?rev=20261206-output-auto-preview-1');
+        const { outputPageReady } = await import('./output-page.mjs?rev=20261214-image-resize-import-1');
         await outputPageReady;
       }
       const failure = main.querySelector('[role="alert"]');

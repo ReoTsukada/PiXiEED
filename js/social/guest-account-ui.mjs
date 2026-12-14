@@ -1,5 +1,5 @@
 import { createGuestAccountController } from './guest-account.mjs';
-import { createGuestAuthAdapter } from './guest-auth-adapter.mjs';
+import { createGuestAuthAdapter } from './guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 import { createLocalLoginTransfer } from './local-login-transfer.mjs';
 
 const mounted = new WeakMap();

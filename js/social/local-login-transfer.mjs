@@ -1,5 +1,5 @@
 import { flushLocalWorkSaves } from '../creation/local-work-save-hook.mjs';
-import { createGuestAuthAdapter } from './guest-auth-adapter.mjs';
+import { createGuestAuthAdapter } from './guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 import { getDefaultLocalWorkOwnership, localWorkSessionFingerprint } from '../creation/local-work-ownership.mjs';
 
 const INTENT = 'PiXiEED:local-work-login:v1';

@@ -195,7 +195,9 @@ try {
   const signature = { qoi: [0, 'qoif'], tiff: [0, 'II'], ico: null, tga: null, ppm: [0, 'P6'], bmp: [0, 'BM'], aiff: [8, 'AIFF'], au: [0, '.snd'] };
   for (const [slug, target] of Object.entries({ qoi:'qoi', tga:'tga', tiff:'tiff', ico:'ico', netpbm:'ppm', bmp:'bmp', aiff:'aiff', au:'au' })) {
     await open(`/output/formats/${slug}/`); await page.locator('.format-intro [data-output-start]').click();
-    await page.locator('.convert-intent').waitFor({ state: 'visible' });await waitForWorkspaceReady();
+    const intent = page.locator('.convert-intent');await intent.waitFor({ state: 'attached' });
+    assert.equal(await intent.isVisible(), false, 'selected intent stays behind the initial source picker until a source exists');
+    await waitForWorkspaceReady();
     const audio = ['aiff','au'].includes(target);
     await page.locator('[data-file]').setInputFiles({ name: audio ? 'sample.aiff' : 'sample.png', mimeType: audio ? 'audio/aiff' : 'image/png', buffer: audio ? aiff : png });
     await page.waitForFunction(target => document.querySelector('[data-format]')?.value === target, target);
@@ -221,8 +223,13 @@ try {
   assert.equal(await page.locator('[data-format]').inputValue(), 'png');
   pass('Incompatible audio target shows explanation and keeps a valid image output');
   await open('/output/work/?mode=convert&to=qoi&text=input');
-  const textEdit=page.locator('[data-sc-edit-source]');await textEdit.waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'false');
-  await textEdit.click();await page.locator('[data-tx-source]').waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.convert-intent').count(),0);
+  const sourceRail=page.locator('[data-output-rail="source"]');
+  if(await sourceRail.isVisible()&&await sourceRail.getAttribute('aria-pressed')!=='true')await sourceRail.click();
+  const textChoice=page.locator('[data-ui-source="text"]');await textChoice.waitFor({state:'visible'});
+  if(await textChoice.getAttribute('aria-pressed')==='true')await textChoice.click();
+  const textEdit=page.locator('[data-sc-edit-source]');await textEdit.waitFor({state:'visible'});
+  if(await textEdit.getAttribute('aria-expanded')!=='true')await textEdit.click();
+  await page.locator('[data-tx-source]').waitFor({state:'visible'});assert.equal(await textEdit.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('.convert-intent').count(),0);
   pass('Text input mode takes precedence over a conversion intent');
   const staged = await page.evaluate(async bytes => {
     const { storeOutputFile } = await import('/js/creation/output-router.mjs?rev=20261028-unified-output-1');

@@ -139,7 +139,7 @@ export function createSocialServerActions({ postingPolicy: policy = postingPolic
   async function recoveredAuthSession() {
     if (readRawStored(storage, 'PiXiEED:auth-session-recovery:v1') === null) return null;
     try {
-      const { createGuestAuthAdapter } = await import('./guest-auth-adapter.mjs');
+      const { createGuestAuthAdapter } = await import('./guest-auth-adapter.mjs?rev=20261213-my-page-ux-3');
       const restored = await createGuestAuthAdapter({config, storage, fetchImpl:boundedFetch, timeoutMs}).getSession();
       if (!restored?.access_token || !UUID.test(String(restored.user?.id || ''))) throw new Error('unverified');
       return {...restored,user_id:restored.user.id,owner:restored.user.is_anonymous === false};
