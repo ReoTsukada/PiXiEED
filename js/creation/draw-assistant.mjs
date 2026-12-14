@@ -42,7 +42,7 @@ function describeEditor(s){
   layers:s.layers.slice(0,64).map(l=>({name:String(l.name||'レイヤー').slice(0,80),visible:Boolean(l.visible),locked:Boolean(l.locked),role:String(l.role||'art').slice(0,20)}))};
 }
 function describeCel(draw,s){
- const {width,height}=s,counts=new Map(),small=width*height<=1024;let pixels;
+ const {width,height}=s,counts=new Map(),small=width*height<=4096;let pixels;
  for(let y=0;y<height;){const rows=Math.min(height-y,Math.floor(65536/width));const part=draw.getAgentState({includePixels:true,region:{x:0,y,width,height:rows}}).cel.pixels;if(small)pixels=part;for(const i of part)if(i>=0&&!/^#.{6}00$/i.test(s.palette[i]))counts.set(i,(counts.get(i)||0)+1);y+=rows;}
  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,16),colors=top.map(([i,n])=>[s.palette[i],n]),keys=new Map(top.map(([i],n)=>[i,String.fromCharCode(65+n)]));
  const grid=small?Array.from({length:height},(_,y)=>pixels.slice(y*width,(y+1)*width).map(i=>keys.get(i)??(counts.has(i)?'?':'.')).join('')):undefined;
