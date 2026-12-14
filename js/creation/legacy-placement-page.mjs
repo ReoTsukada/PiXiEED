@@ -12,7 +12,7 @@ if (root && new URLSearchParams(location.search).get('view') === 'posts') {
   async function loadGoogleBridge() {
     if (googleBridge) return googleBridge;
     const [{ createGuestAuthAdapter }, { createGuestAccountController }, { createGuestGoogleBridge }] = await Promise.all([
-      import('../social/guest-auth-adapter.mjs'), import('../social/guest-account.mjs'), import('../social/guest-google-bridge.mjs')
+      import('../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3'), import('../social/guest-account.mjs'), import('../social/guest-google-bridge.mjs')
     ]);
     const auth = createGuestAuthAdapter();
     const accountController = createGuestAccountController({ auth });
@@ -730,7 +730,7 @@ document.querySelector('[data-local-work-summary]')?.addEventListener('click', a
   button.disabled = true;
   status.textContent = '端末内の関連付け情報を確認しています…';
   try {
-    const [{ createLocalLoginTransfer }, { createGuestAuthAdapter }] = await Promise.all([import('../social/local-login-transfer.mjs'),import('../social/guest-auth-adapter.mjs')]);
+    const [{ createLocalLoginTransfer }, { createGuestAuthAdapter }] = await Promise.all([import('../social/local-login-transfer.mjs'),import('../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3')]);
     const auth = createGuestAuthAdapter();
     const session = await auth.getSession();
     const accountId = session?.user?.is_anonymous === false ? session.user.id : undefined;
