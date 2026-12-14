@@ -84,7 +84,7 @@
         <div class="guide-format-copy">
           <h3>画像</h3><p>PNG・JPEG・WebP・GIF・APNGと、BMP（24/32bit非圧縮）、TIFF（8bit RGB/グレー・非圧縮/PackBits/LZW・先頭ページ）、TGA（RGB/グレー、RLE対応）、QOI、ICO（PNG内包または24/32bit）、PBM・PGM・PPM・PAMを読み込めます。</p>
           <p>PNG・JPEG・WebP・GIF・APNG・SVG・BMP・TIFF・TGA・QOI・ICO・PBM・PGM・PPM・PAMへ保存できます。WebP保存とアニメーションの読み込みはブラウザーによります。APNG保存は複数コマの素材に表示されます。ICO保存は単一サイズ・最大256px。静的SVGの読み込みは外部参照なし、2MB・5000要素までです。</p>
-          <p>各辺4096px・合計800万画素・1ファイル64MBまで。簡易変換で一度に選べるのは8ファイル・合計128MBまでです。複数選択は画像専用で、アニメーションは600コマ以内です。GIFは10ms刻み・最短20msに調整します。TIFFのCMYK・JPEG/Deflate圧縮・16bitや、HEIC/HEIF・PSD・RAW等は未対応です。SVG保存は画素を四角形で表す方式で、輪郭のベクター化ではありません。JPEG等は透過部分を背景色に合成します。画像のICC・EXIF・レイヤー等は保持しません。</p>
+          <p>簡易変換は各辺4096px・800万画素・1ファイル64MBまでです。詳細ワークスペースの静止画像は、ドット絵カメラの上限に合わせて縦横比を保ったまま各辺4096px・最大1,677万画素へ自動縮小します。詳細ワークスペースは1ファイル64MB・一度に8ファイル・合計128MBまでです。アニメーションは各辺4096px・展開800万画素・600コマ以内です。複数選択は画像専用で、GIFは10ms刻み・最短20msに調整します。TIFFのCMYK・JPEG/Deflate圧縮・16bitや、PSD・RAW等は未対応です。HEIC/HEIFなど形式判定できない画像は、ブラウザーが読み込める場合に限り取り込めます。SVG保存は画素を四角形で表す方式で、輪郭のベクター化ではありません。JPEG等は透過部分を背景色に合成します。画像のICC・EXIF・レイヤー等は保持しません。</p>
           <h3>音声</h3><p>AIFF/AIFCのPCM、AUのPCM・浮動小数点・μ-law・A-lawと、ブラウザーが読み込めるMP3・WAV等を読み込めます。WAV・AIFF・AUは16/24/32bit PCMで保存可能。対応環境ではM4A・WebM・Oggも選べます。FLACは16bit固定で保存できます。MP3出力は未対応です。</p>
           <p>120秒以内・モノラル/ステレオ・8〜48kHz・64MBまで。ブラウザー依存の一部入力は4MBまでです。読み込み時に再サンプリングされることがあります。圧縮形式は長さ程度の作成時間が必要で、先頭40ms・末尾80msの無音を加えます。元のタグは保持しません。</p>
           <div class="capability-table-wrap"><table class="capability-table"><caption>従来のワークスペースの対応形式</caption><thead><tr><th scope="col">素材</th><th scope="col">保存形式</th><th scope="col">注意点</th></tr></thead><tbody>
