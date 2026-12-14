@@ -116,7 +116,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
    if(!commands.length){status.textContent=(left?left+' · ':'')+'今回はキャンバスの変更はありません。';return;}
    if(commands.length>32||!valid()||timeline!==draw.getTimeline())throw Error();
    if(!hasGrid&&commands.some(c=>/^fill\s/.test(c.trim())))throw Error();
-   const parsed=commands.map(c=>command(c,s));
+   const commandState={...s,palette:[...s.palette]};const parsed=commands.map(c=>{const op=command(c,commandState);if(op.type==='palette.replace')commandState.palette[op.index]=op.color;return op;});
    if(parsed.some(op=>op.type==='canvas.resize'||op.type==='canvas.scale')&&parsed.length>1)throw Error();
    const operation={type:'batch',operations:parsed};
    const prepare=()=>prepareDrawAgentPlan(timeline,s.active,operation,{});
