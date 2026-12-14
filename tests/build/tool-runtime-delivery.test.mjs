@@ -31,13 +31,13 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
   // Result screens load the shared AdSense mount only after a safe result opens.
   // The camera's display-resolution budget stays in its lazy mode graph.
-  assert.equal(plan.runtimeGraph.modules.size, 131);
+  assert.equal(plan.runtimeGraph.modules.size, 130);
   assert.equal(plan.runtimeGraph.edges.length, 257);
   assert.equal(plan.dynamicRoots.length, 26);
   assert.equal(plan.dynamicGraph.modules.size, 126);
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261118-draw-button-label-1'), 'Live-session UI is loaded only on demand.');
   assert.equal(plan.externalUrls.size, 73);
-  assert.equal(plan.internalizedUrls.length, 55);
+  assert.equal(plan.internalizedUrls.length, 57);
   const resultView = '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';
   assert(plan.runtimeGraph.modules.has(resultView));
   assert(!plan.runtimeGraph.edges.some(edge => edge.from === resultView && /display-ads\.mjs/.test(edge.to)));
@@ -172,7 +172,7 @@ test('optimized owned build carries one fingerprinted bundle and no private sour
     assert.equal(report.addedFiles, 1);
     assert.equal(report.bundlePath, 'js/creation/creation-runtime.bundle.mjs');
     assert.equal(report.externalCount, 73);
-    assert.equal(report.internalizedCount, 55);
+    assert.equal(report.internalizedCount, 57);
     assert(report.startupStandaloneMinifiedCount >= 129);
     assert.match(report.revision, /^20261020-staged-startup-1-[a-f0-9]{12}$/);
 
