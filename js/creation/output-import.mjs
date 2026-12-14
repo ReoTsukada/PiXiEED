@@ -323,7 +323,8 @@ async function decodeCanvasImage(blob, signal, {
   documentRef = globalThis.document
 } = {}) {
   checkAbort(signal);
-  if (typeof createImageBitmapImpl !== 'function') throw new Error('このブラウザーは静止画像の読み込みに対応していません。');\n  if (!documentRef?.createElement) throw new Error('このブラウザーでは画像を描画できません。');
+  if (typeof createImageBitmapImpl !== 'function') throw new Error('このブラウザーは静止画像の読み込みに対応していません。');
+  if (!documentRef?.createElement) throw new Error('このブラウザーでは画像を描画できません。');
   const sourceSize = sourceWidth > 0 && sourceHeight > 0 ? { width: sourceWidth, height: sourceHeight } : null;
   const target = sourceSize ? boundedPreviewDimensions(sourceSize.width, sourceSize.height, { maxEdge: MAX_EDGE, maxPixels: MAX_STILL_PIXELS }) : null;
   const needsResize = target && (target.width !== sourceSize.width || target.height !== sourceSize.height);
