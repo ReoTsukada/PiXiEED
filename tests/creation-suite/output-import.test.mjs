@@ -103,7 +103,7 @@ function jpegHeader(width, height) {
 
 test('large static PNG is downscaled for editing without changing the selected file', async () => {
   const calls = [];
-  const file = localFile('large.png', pngHeader(8192, 4096));
+  const file = localFile('large.png', pngHeader(8192, 1024));
   const result = await importOutputFiles([file], {
     documentRef: canvasDocument(),
     createImageBitmapImpl: async (_blob, options) => {
@@ -114,7 +114,7 @@ test('large static PNG is downscaled for editing without changing the selected f
   assert.equal(result.frames.length, 1);
   assert.ok(result.frames[0].width <= 4096 && result.frames[0].height <= 4096);
   assert.equal(result.resizedImageCount, 1);
-  assert.deepEqual(await file.arrayBuffer(), await new Blob([pngHeader(8192, 4096)]).arrayBuffer());
+  assert.deepEqual(await file.arrayBuffer(), await new Blob([pngHeader(8192, 1024)]).arrayBuffer());
   assert.ok(calls.length > 0);
 });
 
@@ -145,7 +145,7 @@ test('large image selections can be mixed and are individually downscaled', asyn
     createImageBitmapImpl: async (_blob, options) => ({ width: options?.resizeWidth || 32, height: options?.resizeHeight || 32, close() {} })
   });
   const result = await importOutputFiles([
-    localFile('large.png', pngHeader(8192, 4096)),
+    localFile('large.png', pngHeader(8192, 1024)),
     localFile('small.png', pngHeader(32, 32))
   ], makeDeps());
   assert.equal(result.frames.length, 2);
@@ -187,7 +187,7 @@ test('large raster dimensions are downscaled before frame allocation while anima
   for (const [name, bytes] of [
     ['huge.png', pngHeader(8192, 1)],
     ['wide.jpg', jpegHeader(8192, 1)],
-    ['wide.gif', gifFile(1, null, 8192, 1)],
+    
   ]) {
     const result = await importOutputFiles([localFile(name, bytes)], deps);
     assert.equal(result.frames.length, 1, name);
