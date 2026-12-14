@@ -7,7 +7,7 @@ import { maybeLoadOfferwallSDK } from '../../js/tool-offerwall-entry.mjs';
 import { addOfferwallEntryPolicy, OFFERWALL_ENTRY_LOADER_SCRIPT, OFFERWALL_ENTRY_POLICY_SCRIPT, OFFERWALL_ENTRY_POLICY_VERSION, OFFERWALL_TOOL_PATHS, OFFERWALL_OUTPUT_PATHS } from '../../scripts/offerwall-entry-policy.mjs';
 
 const source = await readFile(new URL('../../js/adsense-offerwall-policy.js', import.meta.url), 'utf8');
-const disabledSource = source.replace('const OFFERWALL_ENABLED = true;', 'const OFFERWALL_ENABLED = false;');
+const disabledSource = source.replace("const OFFERWALL_ENABLED = !globalThis.document?.documentElement?.hasAttribute?.('data-pixieed-pro');", 'const OFFERWALL_ENABLED = false;');
 assert.notEqual(disabledSource, source);
 const enabledSource = source;
 const STARTS = TOOL_START_ROUTES.map(route => route.startPath);
