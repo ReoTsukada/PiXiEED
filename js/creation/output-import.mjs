@@ -11,6 +11,7 @@ const MAX_FRAMES = 600;
 const MAX_AUDIO_SECONDS = 120;
 const MAX_AUDIO_DECODED_BYTES = 64 * 1024 * 1024;
 const MAX_UNKNOWN_AUDIO_BYTES = 4 * 1024 * 1024;
+const HEIC_DECODER_REVISION = '20261214-heic-wasm-1';
 const MAX_VIDEO_SECONDS = 120;
 const MAX_VIDEO_PIXELS = 8_000_000;
 
@@ -96,6 +97,72 @@ function assertImageHeaderBounds({ width, height, frames = 1, animated = false }
     throw new RangeError('アニメーションの1コマがドット絵カメラの上限を超えています。各辺4096px・1,677万画素以内にしてください。');
   }
   if (animated && pixels * frames > MAX_TIMELINE_PIXELS) throw new RangeError('アニメーションの展開サイズが上限を超えています。サイズを下げるかコマ数を減らしてください。');
+}
+
+function heifBrand(bytes) {
+  if (bytes.length < 16 || String.fromCharCode(...bytes.subarray(4, 8)) !== 'ftyp') return false;
+  const brands = [String.fromCharCode(...bytes.subarray(8, 12))];
+  for (let offset = 16; offset + 4 <= Math.min(bytes.length, 32); offset += 4) brands.push(String.fromCharCode(...bytes.subarray(offset, offset + 4)));
+  return brands.some((brand) => ['heic', 'heix', 'hevc', 'hevx'].includes(brand));
+}
+async function decodeHeicWithWasm(file, signal, { createImageBitmapImpl = globalThis.createImageBitmap, documentRef = globalThis.document, ImageDataImpl = globalThis.ImageData } = {}) {
+  checkAbort(signal);
+  const { default: libheif } = await import('/js/vendor/libheif-wasm-bundle.mjs?rev=' + HEIC_DECODER_REVISION);
+  checkAbort(signal);
+  const decoder = new libheif.HeifDecoder();
+  const images = decoder.decode(new Uint8Array(await file.arrayBuffer()));
+  checkAbort(signal);
+  const image = images?.[0];
+  if (!image) throw new Error('HEIC/HEIFの画像データが見つかりません。');
+  const width = image.get_width(); const height = image.get_height();
+  const target = boundedPreviewDimensions(width, height, { maxEdge: MAX_EDGE, maxPixels: MAX_STILL_PIXELS });
+  const pixels = width * height;
+  if (!Number.isSafeInteger(pixels) || pixels < 1 || pixels > 67_108_864) throw new RangeError('HEIC/HEIFの展開サイズが大きすぎます。端末の安全のため、画像サイズを小さくしてからお試しください。');
+  const data = new Uint8ClampedArray(pixels * 4);
+  const imageData = typeof ImageDataImpl === 'function' ? new ImageDataImpl(data, width, height) : { data, width, height };
+  try {
+    await new Promise((resolve, reject) => {
+      try { image.display(imageData, (result) => result ? resolve() : reject(new Error('HEIC/HEIFの画素を展開できませんでした。'))); }
+      catch (error) { reject(error); }
+    });
+    checkAbort(signal);
+    if (target.width === width && target.height === height) return { width, height, data: new Uint8Array(data.buffer), delayMs: 500, resized: false };
+    if (typeof createImageBitmapImpl !== 'function' || !documentRef?.createElement) throw new Error('HEIC/HEIFを縮小できません。JPEG/PNGへ変換してお試しください。');
+    let bitmap; let canvas;
+    try {
+      bitmap = await createImageBitmapImpl(imageData, { resizeWidth: target.width, resizeHeight: target.height, resizeQuality: 'high' });
+      canvas = documentRef.createElement('canvas'); canvas.width = target.width; canvas.height = target.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('縮小プレビューを作れません。');
+      context.drawImage(bitmap, 0, 0, target.width, target.height);
+      const result = context.getImageData(0, 0, target.width, target.height);
+      return { width: target.width, height: target.height, data: new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength), delayMs: 500, resized: true };
+    } finally { bitmap?.close?.(); if (canvas) canvas.width = canvas.height = 1; }
+  } finally { image.free?.(); decoder.free?.(); }
+}
+async function decodeHeicImage(file, signal, dependencies) {
+  try {
+    const bitmap = await dependencies.createImageBitmapImpl(file, { resizeWidth: MAX_EDGE, resizeHeight: MAX_EDGE, resizeMode: 'contain', resizeQuality: 'high' });
+    try {
+      checkAbort(signal);
+      if (!bitmap.width || !bitmap.height || bitmap.width > MAX_EDGE || bitmap.height > MAX_EDGE || bitmap.width * bitmap.height > MAX_STILL_PIXELS) throw new RangeError('ブラウザーがHEIC画像を安全なサイズへ縮小できませんでした。');
+      const canvas = dependencies.documentRef.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height;
+      try {
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) throw new Error('HEIC画像を読み込めません。');
+        context.drawImage(bitmap, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        return { width: canvas.width, height: canvas.height, data: new Uint8Array(pixels.data), delayMs: 500, resized: bitmap.width >= MAX_EDGE || bitmap.height >= MAX_EDGE };
+      } finally { canvas.width = canvas.height = 1; }
+    } finally { bitmap.close?.(); }
+  } catch (error) {
+    if (error?.name === 'AbortError' || signal?.aborted) throw abortError();
+    try { return await decodeHeicWithWasm(file, signal, dependencies); }
+    catch (wasmError) {
+      if (wasmError?.name === 'AbortError' || signal?.aborted) throw abortError();
+      throw new Error(`${file.name || '選択したHEIC/HEIF画像'}を読み込めませんでした。JPEG/PNGへ変換してからお試しください。`);
+    }
+  }
 }
 
 function imageType(bytes) {
@@ -374,6 +441,10 @@ async function decodeImageFile(file, signal, dependencies) {
   const header = new Uint8Array(await file.slice(0, Math.min(file.size, 32)).arrayBuffer());
   checkAbort(signal);
   const type = imageType(header);
+  if (heifBrand(header)) {
+    const decoded = await decodeHeicImage(file, signal, dependencies);
+    return { frames: [{ ...decoded, name: file.name || '画像' }], totalPlays: 1 };
+  }
   if (!type) {
     if (String(file.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
       throw new Error('詳細ワークスペースではSVG画像を素材にできません。PNGまたはJPEGへ変換してからお試しください。');
