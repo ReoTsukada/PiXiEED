@@ -348,10 +348,11 @@ test('input limits and unsupported files fail before any media state is returned
   const tooMany = Array.from({ length: 9 }, (_, index) => localFile(`${index}.png`, pngHeader()));
   await assert.rejects(importOutputFiles(tooMany), /8ファイル/);
   let contexts = 0;
-  for (const name of ['active.svg', 'image.avif']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
+  for (const name of ['active.svg']) await assert.rejects(importOutputFiles([localFile(name, new TextEncoder().encode('unsupported image bytes'))], {
     AudioContextImpl: class { constructor() { contexts++; } }
   }), /対応していない画像形式/);
   assert.equal(contexts, 0, 'unsupported images must not initialize an audio decoder');
+  await assert.rejects(importOutputFiles([localFile('image.avif', new TextEncoder().encode('invalid AVIF data'))]), /image\\.avif.*読み込めません/);
 });
 
 test('failed audio decoding reports an actionable format error and closes the context', async () => {
