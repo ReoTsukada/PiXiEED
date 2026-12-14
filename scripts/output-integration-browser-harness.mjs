@@ -274,7 +274,10 @@ try {
   const jpeg = await exportFromVisibleAction();
   assert.equal(jpeg.bytes.subarray(0, 2).toString('hex'), 'ffd8');
   pass('Text-generated PNG enters the existing media converter and saves a real JPEG');
-  await page.locator('[data-tx-file]').setInputFiles({ name: 'pixels.png', mimeType: 'image/png', buffer: png.bytes });
+  await open('?mode=convert');
+  const [imageChooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.sc-unified-empty-add').click()]);
+  await imageChooser.setFiles({ name: 'pixels.png', mimeType: 'image/png', buffer: png.bytes });
+  await page.waitForFunction(() => document.querySelector('#main')?.conversionMaterials?.getState()?.assets?.length === 1);
   await selectMode('output');
   for (const style of ['ascii', 'block', 'braille', 'emoji', 'custom']) {
     await selectWorkspace('[data-sc-format]',style);
