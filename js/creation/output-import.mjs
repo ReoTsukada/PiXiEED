@@ -94,7 +94,7 @@ function assertImageHeaderBounds({ width, height, frames = 1, animated = false }
     throw new RangeError('画像のヘッダー情報が不正です。別の画像を選んでください。');
   }
   if (animated && (width > MAX_EDGE || height > MAX_EDGE || pixels > MAX_STILL_PIXELS)) {
-    throw new RangeError('アニメーションの1コマがドット絵カメラの上限を超えています。各辺4096px・1,677万画素以内にしてください。');
+    throw new RangeError('アニメーションPNG/GIF/WebPの1コマがドット絵カメラの上限を超えています。各辺4096px・1,677万画素以内にしてください。');
   }
   if (animated && pixels * frames > MAX_TIMELINE_PIXELS) throw new RangeError('アニメーションの展開サイズが上限を超えています。サイズを下げるかコマ数を減らしてください。');
 }
