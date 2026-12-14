@@ -73,9 +73,11 @@
       "eventIds": [
         "altg-six-senses-dot-art-live-2026-10-09",
         "hip-colorfly-pixel-art-game-exhibition-seoul-2026",
+        "jumpzip-live-pixel-market-2-2027",
         "jumpzip-pixel-art-market-seoul-2026"
       ],
       "areas": [
+        "ソウル特別市・光化門",
         "ソウル特別市・城東区・聖水",
         "ソウル特別市・麻浦区・西橋洞（弘大）",
         "ソウル特別市・龍山区・梨泰院"
@@ -148,6 +150,16 @@
       ],
       "areas": [
         "横浜・みなとみらい"
+      ]
+    },
+    {
+      "id": "region-65fa0c34ff083309",
+      "label": "オンライン",
+      "eventIds": [
+        "the-pixel-art-challenge-4-2026"
+      ],
+      "areas": [
+        "オンライン（itch.io）"
       ]
     },
     {
@@ -399,10 +411,18 @@
       "id": "region-ca1747cb15644b37",
       "label": "スイス",
       "eventIds": [
-        "epfl-coding-club-basel-pixel-art-2026-11-07"
+        "epfl-coding-club-basel-pixel-art-2026-11-07",
+        "epfl-coding-club-delemont-pixel-art-2027-03-06",
+        "epfl-coding-club-lausanne-pixel-art-2027-03-13",
+        "epfl-coding-club-sierre-pixel-art-2027-05-22",
+        "epfl-coding-club-st-gallen-pixel-art-2027-03-17"
       ],
       "areas": [
-        "バーゼル＝シュタット準州・バーゼル市"
+        "ザンクト・ガレン州・ザンクト・ガレン市",
+        "ジュラ州・ドレモン市",
+        "バーゼル＝シュタット準州・バーゼル市",
+        "ヴァレー州・シエール市",
+        "ヴォー州・ローザンヌ市"
       ]
     },
     {
@@ -1042,6 +1062,30 @@
       ]
     },
     {
+      "id": "venue-47a47fb4197bdfec",
+      "label": "172Gギャラリー（光化門駅8番出口内・改札外の地下1階）",
+      "eventIds": [
+        "jumpzip-live-pixel-market-2-2027"
+      ],
+      "region": "韓国",
+      "area": "ソウル特別市・光化門",
+      "sourceUrls": [
+        "https://jumpzip.app/live-pixel-market"
+      ]
+    },
+    {
+      "id": "venue-48dd166d82627d25",
+      "label": "Smartfeld（Lerchenfeldstrasse 3, 9014 St. Gallen）",
+      "eventIds": [
+        "epfl-coding-club-st-gallen-pixel-art-2027-03-17"
+      ],
+      "region": "スイス",
+      "area": "ザンクト・ガレン州・ザンクト・ガレン市",
+      "sourceUrls": [
+        "https://memento.epfl.ch/event/coding-club-for-girls-in-st-gallen-9/"
+      ]
+    },
+    {
       "id": "venue-4cc7f95e9595aa11",
       "label": "Praça do MIS (Museu da Imagem e do Som do Ceará)",
       "eventIds": [
@@ -1087,6 +1131,18 @@
       "area": "札幌市",
       "sourceUrls": [
         "https://tryme12.2-d.jp/12/"
+      ]
+    },
+    {
+      "id": "venue-5274aa4e31d7dd53",
+      "label": "ドレモン市内（公式ページに会場詳細なし）",
+      "eventIds": [
+        "epfl-coding-club-delemont-pixel-art-2027-03-06"
+      ],
+      "region": "スイス",
+      "area": "ジュラ州・ドレモン市",
+      "sourceUrls": [
+        "https://memento.epfl.ch/event/ateliers-coding-club-a-delemont-10/"
       ]
     },
     {
@@ -1537,6 +1593,18 @@
       ]
     },
     {
+      "id": "venue-8e9d9de03188936e",
+      "label": "ローザンヌ市内（公式ページに会場詳細なし）",
+      "eventIds": [
+        "epfl-coding-club-lausanne-pixel-art-2027-03-13"
+      ],
+      "region": "スイス",
+      "area": "ヴォー州・ローザンヌ市",
+      "sourceUrls": [
+        "https://memento.epfl.ch/event/ateliers-coding-club-a-lausanne-9/"
+      ]
+    },
+    {
       "id": "venue-8f5f4e735cf60f70",
       "label": "Bibliothèque du Boisé, Saint-Laurent",
       "eventIds": [
@@ -1825,6 +1893,18 @@
       "area": "宜蘭縣・宜蘭市",
       "sourceUrls": [
         "https://iiic.niu.edu.tw/p/406-1067-75378,r1274.php"
+      ]
+    },
+    {
+      "id": "venue-d774ecef50450149",
+      "label": "シエール市内（公式ページに会場詳細なし）",
+      "eventIds": [
+        "epfl-coding-club-sierre-pixel-art-2027-05-22"
+      ],
+      "region": "スイス",
+      "area": "ヴァレー州・シエール市",
+      "sourceUrls": [
+        "https://memento.epfl.ch/event/ateliers-coding-club-a-sierre-4/"
       ]
     },
     {
@@ -2312,6 +2392,31 @@
       }
     },
     {
+      "id": "source-0aba8908bfd87f6b",
+      "label": "점집 2회 Live Pixel Market — 韓国ピクセルアート限定マーケット",
+      "eventIds": [
+        "jumpzip-live-pixel-market-2-2027"
+      ],
+      "url": "https://jumpzip.app/live-pixel-market",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "韓国"
+      ],
+      "areas": [
+        "ソウル特別市・光化門"
+      ],
+      "venues": [
+        "172Gギャラリー（光化門駅8番出口内・改札外の地下1階）"
+      ],
+      "lastKnownEventDate": "2027-01-31",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-14T00:02:38+00:00",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
       "id": "source-0c2c4a8ddaafaaef",
       "label": "CROSS PICO（クロスピコ）名古屋vol.3 × 名古屋ぴくせるあーと すぽっと",
       "eventIds": [
@@ -2632,6 +2737,31 @@
       }
     },
     {
+      "id": "source-1adda22b706fd4c9",
+      "label": "EPFL Coding Club des filles — Pixel Art（Sierre）",
+      "eventIds": [
+        "epfl-coding-club-sierre-pixel-art-2027-05-22"
+      ],
+      "url": "https://memento.epfl.ch/event/ateliers-coding-club-a-sierre-4/",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "スイス"
+      ],
+      "areas": [
+        "ヴァレー州・シエール市"
+      ],
+      "venues": [
+        "シエール市内（公式ページに会場詳細なし）"
+      ],
+      "lastKnownEventDate": "2027-05-22",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-13T23:18:54+00:00",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
       "id": "source-1c1ddd3a80837b83",
       "label": "Del Píxel al Frame: Com Abordar l'Animació en Pixel Art — ピクセルアートアニメーション講座",
       "eventIds": [
@@ -2780,6 +2910,31 @@
       "check": {
         "result": "official-confirmed",
         "lastCheckedAt": "2026-11-03T11:56:16+00:00",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
+      "id": "source-2318dec91021e3c6",
+      "label": "EPFL Coding Club des filles — Pixel Art（Delémont）",
+      "eventIds": [
+        "epfl-coding-club-delemont-pixel-art-2027-03-06"
+      ],
+      "url": "https://memento.epfl.ch/event/ateliers-coding-club-a-delemont-10/",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "スイス"
+      ],
+      "areas": [
+        "ジュラ州・ドレモン市"
+      ],
+      "venues": [
+        "ドレモン市内（公式ページに会場詳細なし）"
+      ],
+      "lastKnownEventDate": "2027-03-06",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-13T23:18:54+00:00",
         "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
       }
     },
@@ -4609,6 +4764,31 @@
       }
     },
     {
+      "id": "source-71d797eedda86e30",
+      "label": "EPFL Coding Club des filles — Pixel Art（Lausanne）",
+      "eventIds": [
+        "epfl-coding-club-lausanne-pixel-art-2027-03-13"
+      ],
+      "url": "https://memento.epfl.ch/event/ateliers-coding-club-a-lausanne-9/",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "スイス"
+      ],
+      "areas": [
+        "ヴォー州・ローザンヌ市"
+      ],
+      "venues": [
+        "ローザンヌ市内（公式ページに会場詳細なし）"
+      ],
+      "lastKnownEventDate": "2027-03-13",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-13T23:18:54+00:00",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
       "id": "source-71e1cffc3f2b20b3",
       "label": "HeroFestival Marseille — Le Dendrob’AtelierのPixel Art作品出展",
       "eventIds": [
@@ -4918,6 +5098,31 @@
       "check": {
         "result": "official-confirmed",
         "lastCheckedAt": "2026-10-05T06:14:44Z",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
+      "id": "source-85693e558b0e2bd2",
+      "label": "The Pixel Art Challenge #4",
+      "eventIds": [
+        "the-pixel-art-challenge-4-2026"
+      ],
+      "url": "https://itch.io/jam/the-pixel-art-challenge-4",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "オンライン"
+      ],
+      "areas": [
+        "オンライン（itch.io）"
+      ],
+      "venues": [
+        "オンライン（itch.io）"
+      ],
+      "lastKnownEventDate": "2026-12-20",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-13T23:18:54+00:00",
         "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
       }
     },
@@ -7290,6 +7495,31 @@
       }
     },
     {
+      "id": "source-e6e7ed59a7540635",
+      "label": "EPFL Coding Club for Girls — Pixel Art（St. Gallen）",
+      "eventIds": [
+        "epfl-coding-club-st-gallen-pixel-art-2027-03-17"
+      ],
+      "url": "https://memento.epfl.ch/event/coding-club-for-girls-in-st-gallen-9/",
+      "kind": "website",
+      "prefectures": [],
+      "countries": [
+        "スイス"
+      ],
+      "areas": [
+        "ザンクト・ガレン州・ザンクト・ガレン市"
+      ],
+      "venues": [
+        "Smartfeld（Lerchenfeldstrasse 3, 9014 St. Gallen）"
+      ],
+      "lastKnownEventDate": "2027-03-17",
+      "check": {
+        "result": "official-confirmed",
+        "lastCheckedAt": "2026-12-13T23:18:54+00:00",
+        "notes": "イベントの出典本文を確認。次回開催確認は別途必要。"
+      }
+    },
+    {
       "id": "source-eafca86599a780c9",
       "label": "SHIBUYA PIXEL ART",
       "eventIds": [
@@ -7755,5 +7985,5 @@
       }
     }
   ],
-  "updatedAt": "2026-11-06T00:07:44+00:00"
+  "updatedAt": "2026-12-14T06:28:21+00:00"
 }
