@@ -94,7 +94,7 @@
   "js/tool-entry-compat.js": "20261128-gallery-three-rows-1",
   "js/creation/draw-brush-settings.mjs": "20261213-brush-shape-1",
   "css/draw-color-adjustment-panel.css": "20261118-draw-button-label-1",
-  "js/creation/output-import.mjs": "20261020-format-conversion-1",
+  "js/creation/output-import.mjs": "20261214-heic-import-1",
   "js/creation/output-encoders.mjs": "20261020-format-conversion-1",
   "js/creation/output-audio-capabilities.mjs": "20261020-format-conversion-1",
   "js/creation/output-audio-encode.mjs": "20261024-free-tools-1",
