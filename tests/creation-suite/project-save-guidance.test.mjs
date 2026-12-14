@@ -13,6 +13,6 @@ test('local saving and export are distinct, and PXD backup is visible outside se
   assert.match(source, /戻すときは［取り込む］/);
 });
 test('the empty manager uses the existing creation action rather than creating a second data path', () => {
-  assert.match(source, /if \(!projects\.length && errors\.length === 0\) \{[\s\S]*?button\('＋ 最初の作品を作る', 'project-empty-new', \(\) => newButton\.click\(\)\)/);
+  assert.match(source, /if \(!sharedCount && !projects\.length && errors\.length === 0\) \{[\s\S]*?button\('＋ 最初の作品を作る', 'project-empty-new', \(\) => newButton\.click\(\)\)/);
   assert.match(source, /load: \(\) => store\.listProjects\(\), isVisible: \(\) => dialog\.open && !libraryPane\.hidden/);
 });
