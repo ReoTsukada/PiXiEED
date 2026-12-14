@@ -10,7 +10,7 @@ import { readToolOutput, saveToolOutputItems, saveToolOutputMedia, removeToolOut
 import { inspectPixelPng } from '../pixel-png-metadata.mjs?rev=20260928-pixel-roundtrip-1';
 import { encodeOutput } from './output-encoders.mjs?rev=20261020-format-conversion-1';
 import { chooseAudioVideoMimeType } from './audio-video-capabilities.mjs?rev=20261017-output-lazy-1';
-import { boundedPreviewDimensions, createBoundedRasterPreview, fitOutputFrames, importOutputFiles, resolveRasterPreviewDimensions } from './output-import.mjs?rev=20261020-format-conversion-1';
+import { boundedPreviewDimensions, createBoundedRasterPreview, fitOutputFrames, importOutputFiles, resolveRasterPreviewDimensions } from './output-import.mjs?rev=20261214-camera-bounded-import-1';
 import { getEffectiveOutputFps, getOutputTiming, outputFpsToDelayMs } from './output-timing.mjs?rev=20261009-fps-1';
 import { inferIntegerPixelScale, resizeRgbaNearest, shouldAutoSelectPixelOrigin, verifyPixelScaleClaim } from './output-render.mjs?rev=20261104-output-controller-1';
 import { createOutputPreviewFit } from './output-preview-fit.mjs?rev=20261009-display-fit-5';
@@ -22,6 +22,7 @@ import { socialOutputUrl } from '../social/tool-handoff.mjs?rev=20261211-compact
 import { describeOutputMaterialState, replaceOutputMaterialSource, outputMaterialSelectionAfterRemoval } from './output-material-state.mjs?rev=20261101-direct-material-1';
 import { runReadonlyPreview, readonlyPreviewBounds } from './conversion-readonly-preview.mjs?rev=20261105-video-size-1';
 import { validateVideoOutputSize } from './video-output-size.mjs?rev=20261105-video-size-1';
+import { MAX_PIXEL_IMAGE_EDGE, MAX_PIXEL_IMAGE_PIXELS } from '../pixel-scale.mjs';
 
 const MAX_IMAGE_EDGE = 4096;
 const MAX_IMAGE_PIXELS = 16 * 1024 * 1024;
@@ -935,6 +936,9 @@ async function handleImport(files, { replaceAudio = false, replaceSourceId = '' 
     } });
     if (controller.signal.aborted || pageDisposed) return false;
     if (imported.previewOnly && record) throw new Error('この画像はプレビュー専用のため、既存の出力素材には追加できません。現在の出力は保持されています。');
+    const resizeNotice = imported.resizedImageCount
+      ? ` 大きな静止画像${imported.resizedImageCount}件は、ドット絵カメラの上限（各辺${MAX_PIXEL_IMAGE_EDGE}px・最大${MAX_PIXEL_IMAGE_PIXELS.toLocaleString('ja-JP')}画素）に合わせて縮小しました。`
+      : '';
     const newSources = sourcesFromImport(imported);
     if (record) {
       let next = [...mediaSources];
@@ -969,8 +973,8 @@ async function handleImport(files, { replaceAudio = false, replaceSourceId = '' 
       if (replaceAudio) {
         const refreshed = await generateOutputItem({ sourceId: audioBufferSource()?.id, formatValue: 'wav' });
         if (refreshed) targetStatus.textContent = '音声を置き換え、新しいWAVをプレビューできる状態にしました。';
-      } else if (replaceSourceId) targetStatus.textContent = '選択した素材を置き換えました。出力項目はそのまま保持され、次の作成時に新しい素材を反映します。';
-      else targetStatus.textContent = `${selected.length}個のファイルを追加しました。素材の順番と表示時間を調整できます。`;
+      } else if (replaceSourceId) targetStatus.textContent = '選択した素材を置き換えました。出力項目はそのまま保持され、次の作成時に新しい素材を反映します。' + resizeNotice;
+      else targetStatus.textContent = `${selected.length}個のファイルを追加しました。素材の順番と表示時間を調整できます。` + resizeNotice;
       updateSequenceControls(); renderAssets();
     } else {
       let initialBlob; let initialFilename; let metadataValue = {};
@@ -1007,7 +1011,10 @@ async function handleImport(files, { replaceAudio = false, replaceSourceId = '' 
         return false;
       }
       committed = await completeStagedOutputImport(staged, controller, targetStatus);
-      if (committed) return true;
+      if (committed) {
+        if (resizeNotice) targetStatus.textContent += resizeNotice;
+        return true;
+      }
     }
   } catch (error) {
     if (error?.name !== 'AbortError') targetStatus.textContent = error?.message || 'ファイルを読み込めませんでした。元の出力と素材はそのままです。';
