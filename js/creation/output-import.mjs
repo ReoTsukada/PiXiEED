@@ -277,7 +277,10 @@ async function decodeCanvasImage(blob, signal, {
       if (resized) context.imageSmoothingQuality = 'high';
       context.drawImage(bitmap, 0, 0, bounded.width, bounded.height);
       const pixels = context.getImageData(0, 0, bounded.width, bounded.height);
-      return { width: bounded.width, height: bounded.height, data: new Uint8Array(pixels.data), delayMs: 500 };
+      const originalWidth = sourceSize?.width || width;
+      const originalHeight = sourceSize?.height || height;
+      return { width: bounded.width, height: bounded.height, data: new Uint8Array(pixels.data), delayMs: 500,
+        resized: bounded.width !== originalWidth || bounded.height !== originalHeight };
     } finally { canvas.width = canvas.height = 1; }
   } finally { bitmap.close?.(); }
 }
@@ -558,19 +561,20 @@ export async function importOutputFiles(files, { signal, onProgress = () => {}, 
   if (selected.length > MAX_FILES) throw new RangeError('一度に8ファイルまで追加できます。');
   const bytes = selected.reduce((sum, file) => sum + (Number(file?.size) || 0), 0);
   if (bytes > MAX_TOTAL_BYTES) throw new RangeError('選んだファイルの合計が128MBを超えています。数を減らしてください。');
-preview-flow  const output = { frames: [], totalPlays: 1, audio: null, video: null };
+preview-flow  const output = { frames: [], totalPlays: 1, audio: null, video: null, resizedImageCount: 0 };
   let audioContext = null;
   try {
     for (let index = 0; index < selected.length; index += 1) {
       checkAbort(signal);
       const file = selected[index];
       const header = new Uint8Array(await file.slice(0, Math.min(file.size, 32)).arrayBuffer());
-      if (imageType(header) || String(file.type || '').startsWith('image/')) {
+      if (imageType(header) || String(file.type || '').startsWith('image/') || /\.(?:svg|heic|heif|avif|bmp|tiff?|ico|jxl)$/i.test(file.name || '')) {
         const decoded = await decodeImageFile(file, signal, {
           createImageBitmapImpl, ImageDecoderImpl, documentRef,
           onFrameProgress: (framesDone, framesTotal) => onProgress({ current: index + 1, total: selected.length, name: file.name || `ファイル${index + 1}`, frameProgress: framesDone / framesTotal, framesDone, framesTotal })
         });
         if (output.frames.length + decoded.frames.length > MAX_FRAMES) throw new RangeError('画像の合計は600コマまでです。');
+        if (decoded.frames.some((frame) => frame.resized)) output.resizedImageCount += 1;
         if (!output.frames.length && decoded.frames.length > 1) output.totalPlays = decoded.totalPlays;
         output.frames.push(...decoded.frames);
       } else if (/\.(?:svg|heic|heif|avif|bmp|tiff?|ico|jxl)$/i.test(file.name || '')) {
