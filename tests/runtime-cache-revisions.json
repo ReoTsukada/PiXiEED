@@ -142,6 +142,7 @@
   "js/creation/project-gallery.mjs": "20261212-grid-1",
   "js/creation/pxd-store.mjs": "20261116-normal-release-2",
   "css/project-workspace.css": "20261128-gallery-three-rows-1",
+  "css/profile-workspace.css": "20261212-my-layout-1",
   "js/creation/project-start-picker.mjs": "20261213-my-page-ux-3",
   "js/ads/project-gallery-ad.mjs": "20261118-draw-display-ad-1",
   "data/project-gallery-ad-config.mjs": "20261206-chooser-empty-ad-1",
