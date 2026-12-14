@@ -14,6 +14,7 @@ function command(line,s){
  const frameAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const frame=s.frames[Number(index)];if(!frame)throw Error();return frame.id;};
  const layerAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const layer=s.layers[Number(index)];if(!layer||['music','normal'].includes(layer.role)||layer.locked||!layer.visible)throw Error();return layer.id;};
  if(kind==='fill'&&args.length===3){const [x,y]=args.slice(0,2).map(v=>/^\d{1,4}(px)?$/.test(v)?parseInt(v,10):NaN);if(![x,y].every(Number.isInteger)||x>=s.width||y>=s.height)throw Error();return {type:'fill',...s.active,x,y,colorIndex:nearest(args[2],s.palette)};}
+ if(kind==='palette-set'&&args.length===2&&/^\d{1,3}$/.test(args[0])){const index=Number(args[0]);if(index>=s.palette.length)throw Error();return {type:'palette.replace',index,color:args[1]};}
  if(kind==='resize'&&args.length===2){const [width,height]=args.map(Number);if(!args.every(v=>/^\d{1,4}$/.test(v))||width<1||height<1||width>1028||height>1028)throw Error();return {type:'canvas.resize',width,height,anchor:'center'};}
  if(kind==='scale'&&args.length===1&&/^\d{1,3}(?:\.\d)?$/.test(args[0])){const percent=Number(args[0]);if(percent<1||percent>800)throw Error();return {type:'canvas.scale',percent};}
  if(kind==='frame-add'&&args.length===0)return {type:'frame.add',sourceFrameId:'$active',copy:true};
@@ -52,7 +53,6 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette');
  if(!palette||!document.querySelector('.draw-board'))return null;
  const pane=document.createElement('section');pane.className='px-assist-panel';pane.setAttribute('aria-label','PiXiEED AI');pane.hidden=true;
- featureActions.append(pane);
  pane.innerHTML='<style>'+
  '.px-assist-panel{box-sizing:border-box;position:fixed;inset:var(--creation-editor-header) 0 var(--creation-editor-bottom);z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
@@ -105,7 +105,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
     say(prompt,'user');status.textContent='考えています…';
     const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
-    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===503?'AIに接続できません。色補正と外部接続は利用できます。':'AIの返答を取得できませんでした。';return;}
+    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===413?'送信データが大きすぎます。作品のサイズを小さくして再送信してください。':res.status===503?'AIに接続できません。時間をおいて再送信してください。':'AIの返答を取得できませんでした。';return;}
     const budget=Number(data.budgetNanoUsd)||(data.tier==='pro'?25000000:5000000),remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
     left='今日のAI枠 残り約'+remaining+'% · 日本時間0時に回復';say(data.message);
     conversation.push({role:'user',content:prompt},{role:'assistant',content:String(data.message).slice(0,400)});
