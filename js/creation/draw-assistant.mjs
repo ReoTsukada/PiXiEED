@@ -133,7 +133,6 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
   }catch(error){status.textContent=(error?.name==='TimeoutError'?'応答に時間がかかっています。少し待って再送信してください。':'AIに接続できないか、作品の状態が変わりました。状態を確認して再送信してください。')+(left?' '+left:'');}
   finally{lock(false);}
  }
- buttons[0].onclick=()=>request(['adjust 15 0 100']);buttons[1].onclick=()=>request(['adjust 0 0 135']);buttons[2].onclick=()=>request(['adjust 0 0 0']);
  input.addEventListener('keydown',e=>{if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!send.disabled)void request();}});
  send.onclick=e=>{e.preventDefault();if(!send.disabled)void request();};
 
@@ -141,6 +140,6 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  window.addEventListener('storage',e=>{if(!e.key||/session|auth-token/.test(e.key))reset();},{signal:controller.signal});
  const close=()=>{if(destroyed)return;destroyed=true;controller.abort();document.body.classList.remove('draw-ai-active');pane.remove();palette.hidden=false;};
  if(scope?.add)scope.add(close);
- show('ai');
+ show(initialMode);
  return {get open(){return !destroyed;},close,show};
 }
