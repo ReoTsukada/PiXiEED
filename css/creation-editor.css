@@ -110,8 +110,8 @@ body.creation-editor .draw-current span,
 body.creation-editor .audio-current__swatch { position: absolute; inset: 7px; display: block; border: 1px solid #ffffff45; border-radius: 7px; background: var(--draw-color, var(--editor-color, #fff)); }
 body.creation-editor .audio-current { position: relative; }
 body.creation-editor .draw-control-row .draw-current { position: relative; }
-body.creation-editor .draw-palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; max-height: 94px; padding: 3px; }
-body.creation-editor .draw-color { width: 38px; height: 38px; border-color: #e9ece7; }
+body.creation-editor .draw-palette { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; max-height:48px; min-width:0; padding:3px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; touch-action:pan-x; scrollbar-width:thin; }
+body.creation-editor .draw-color { flex:0 0 38px; width:38px; height:38px; border-color:#e9ece7; }
 body.creation-editor .draw-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--creation-yellow); }
 body.creation-editor .audio-tracks { grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 6px; min-width: 0; }
 body.creation-editor .audio-track-choice { min-height: 50px !important; gap: 3px; padding: 5px !important; border: 1px solid #ffffff28 !important; border-radius: 10px; background: #151e25; color: var(--creation-ink); box-shadow: none; }
@@ -167,7 +167,7 @@ body.creation-editor #audio-pixel-canvas:focus-visible { outline: 3px solid #ffe
   body.creation-editor .audio-workspace { grid-template-areas: "stage controls"; grid-template-columns: minmax(0, 1fr) clamp(250px, 30vw, 370px); grid-template-rows: minmax(0, 1fr); gap: 10px; }
   body.creation-editor .creation-editor__controls { max-height: 100%; overflow: visible; padding: 10px; }
   body.creation-editor .creation-editor__palette { grid-template-columns: minmax(0, 1fr); }
-  body.creation-editor .draw-palette { grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: min(38vh, 210px); } 
+  body.creation-editor .draw-palette { display:flex; flex-wrap:nowrap; max-height:48px; overflow-x:auto; overflow-y:hidden; } 
   body.creation-editor[data-page="draw"] .draw-brush-size-inline {
     flex: 0 1 176px;
     width: min(176px, 100%);
@@ -380,3 +380,7 @@ body.creation-editor .draw-brush-shape-panel__options button[aria-pressed="true"
   body.creation-editor[data-page="draw"] .draw-brush-size-inline { flex: 0 1 216px; width: min(216px, 100%); gap: 4px; }
   body.creation-editor[data-page="draw"] .draw-brush-size-inline__range { min-width: 50px; }
 }
+
+
+/* Draw keeps its control surface fixed; only its palette row scrolls horizontally. */
+body.creation-editor[data-page="draw"] .creation-editor__controls { overflow:hidden; overscroll-behavior:none; }

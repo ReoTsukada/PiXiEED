@@ -50,21 +50,18 @@ function describeCel(draw,s){
 
 export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette'),row=palette?.parentElement;
- if(!palette||!row)return null;
- const paletteParent=palette.parentElement,paletteNext=palette.nextSibling;
- const switcher=document.createElement('div');switcher.className='px-assist-switch';switcher.setAttribute('role','tablist');switcher.setAttribute('aria-label','パレットとAI');
- const aiTab=document.createElement('button');aiTab.type='button';aiTab.textContent='AI';aiTab.setAttribute('role','tab');aiTab.setAttribute('aria-selected','false');
- const colorTab=document.createElement('button');colorTab.type='button';colorTab.textContent='色';colorTab.setAttribute('role','tab');colorTab.setAttribute('aria-selected','true');
- switcher.append(aiTab,colorTab);
+ const featureActions=document.querySelector('.draw-feature-actions');
+ if(!palette||!row||!featureActions)return null;
  const mobileToggle=document.createElement('button');mobileToggle.type='button';mobileToggle.className='px-assist-mobile-toggle';mobileToggle.textContent='AI';mobileToggle.setAttribute('aria-label','AIチャットを表示');
- const featureActions=document.querySelector('.draw-feature-actions');featureActions?.append(mobileToggle);
+ featureActions.append(mobileToggle);
  const pane=document.createElement('section');pane.className='px-assist-panel';pane.setAttribute('aria-label','PiXiEED AI');pane.hidden=true;
+ featureActions.append(pane);
  pane.innerHTML='<style>'+
  '.px-assist-switch{display:flex;gap:5px;margin:0 0 8px;padding:3px;border:1px solid #ffffff20;border-radius:11px;background:#141e24;color:#eef5f2}'+
  '.px-assist-switch button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:inherit;font:600 12px system-ui;cursor:pointer}'+
  '.px-assist-switch button[aria-selected=true]{background:#30434a;color:#ffe080}'+
- '.px-assist-mobile-toggle{display:none;box-sizing:border-box;width:44px;min-width:44px;height:44px;min-height:44px;place-items:center;border:1px solid #ffffff38!important;border-radius:11px!important;background:#26333d!important;color:#f3f6f7!important;font:700 11px/1.1 system-ui,sans-serif!important;cursor:pointer}'+
- '.px-assist-panel{box-sizing:border-box;width:100%;height:clamp(250px,38vh,430px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52656a;border-radius:12px;background:rgba(17,29,34,.96);color:#eef5f2;font:13px/1.5 system-ui,-apple-system,sans-serif;color-scheme:dark}'+
+ ' .px-assist-mobile-toggle{display:grid;box-sizing:border-box;width:44px;min-width:44px;height:44px;min-height:44px;place-items:center;border:1px solid #ffffff38!important;border-radius:11px!important;background:#26333d!important;color:#f3f6f7!important;font:700 11px/1.1 system-ui,sans-serif!important;cursor:pointer}'+
+ '.px-assist-panel{box-sizing:border-box;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #52656a;border-radius:12px;background:rgba(17,29,34,.96);color:#eef5f2;font:13px/1.4 system-ui,-apple-system,sans-serif;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
   '.draw-control-row #draw-palette[hidden]{display:none!important}'+
  '.px-assist-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #ffffff1b;background:linear-gradient(100deg,#163b3a,#20313b)}'+
@@ -73,34 +70,43 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  '.px-assist-panel button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}'+
  '.px-assist-panel button:hover{background:#ffffff15}'+
  '.px-assist-head button{min-height:28px;padding:4px 8px;border:1px solid #ffffff2e;border-radius:8px;font-size:11px}'+
- '.px-assist-head .px-assist-mobile-palette{display:none}'+
+ '.px-assist-head button:not(.px-assist-mobile-palette){display:none!important}'+
+ '.px-assist-composer-wrap>label,.px-assist-composer-wrap>small,.px-assist-meta details{display:none!important}'+
+ '.px-assist-feature-slot{display:block}'+
+ '.draw-feature-actions[data-assistant-mode=ai]{display:flex!important;flex:0 0 clamp(132px,18dvh,168px);min-height:0;grid-template-columns:minmax(0,1fr)!important;gap:0;overflow:hidden}'+
+ '.draw-feature-actions[data-assistant-mode=ai]>.px-assist-panel{display:flex;flex:1 1 auto;min-width:0}'+
+ '.draw-feature-actions[data-assistant-mode=ai]>*:not(.px-assist-panel){display:none!important}'+
+ 'body.draw-desktop-active .draw-desktop-features .draw-feature-actions[data-assistant-mode=ai]{display:flex!important;flex-direction:column;grid-template-columns:minmax(0,1fr)!important;flex:1 1 auto;min-height:180px}'+
+ 'body.draw-desktop-active .draw-desktop-features .draw-feature-actions[data-assistant-mode=ai]>.px-assist-panel{width:100%;min-height:0}'+
+ '@media(min-width:721px){.draw-feature-actions[data-assistant-mode=ai]{flex:1 1 180px;min-height:150px}}'+
+ '.px-assist-head .px-assist-mobile-palette{display:block}'+
  '.px-assist-thread{overflow:auto;flex:1;min-height:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;overscroll-behavior:contain}'+
  '.px-assist-welcome{margin:8px 2px;color:#e8edf2}.px-assist-welcome strong{font-size:13px;color:#fff}.px-assist-welcome p{margin:.4em 0;color:#b5c5c0;font-size:11px}'+
  '.px-assist-message{width:fit-content;max-width:94%;padding:7px 10px;border-radius:12px;margin:6px 0}.px-assist-message.user{margin-left:auto;background:#244a46df;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-right:auto;background:#26333be6;border:1px solid #ffffff14}'+
- '.px-assist-composer-wrap{flex:none;padding:7px 8px 8px;border-top:1px solid #ffffff20;background:rgba(17,29,34,.76)}'+
+ '.px-assist-composer-wrap{flex:none;padding:5px 6px;border-top:1px solid #ffffff20;background:rgba(17,29,34,.76)}'+
  '.px-assist-composer{display:flex;align-items:end;gap:6px;padding:5px;background:rgba(27,43,47,.96);border:1px solid #92b5a94a;border-radius:13px}'+
- '.px-assist-panel textarea{box-sizing:border-box;flex:1;min-width:0;min-height:36px;max-height:90px;resize:vertical;border:0;outline:0;background:transparent;color:#fff;padding:7px;font:inherit;font-size:13px;line-height:1.4}'+
+ '.px-assist-panel textarea{box-sizing:border-box;flex:1;min-width:0;min-height:34px;max-height:48px;resize:none;border:0;outline:0;background:transparent;color:#fff;padding:6px;font:inherit;font-size:13px;line-height:1.35}'+
  '.px-assist-send{flex:none;width:36px;height:36px;border-radius:11px!important;background:#ffd35a!important;color:#18242a!important;font-size:19px!important;font-weight:800!important}'+
  '.px-assist-panel button:disabled{opacity:.48;cursor:wait}'+
  '.px-assist-meta{display:flex;align-items:center;gap:7px;min-height:22px;padding:4px 2px 0;color:#b7c7c2;font-size:10px}'+
  '.px-assist-meta [role=status]{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
  '.px-assist-meta a{color:#c6d8d0;text-decoration:none}.px-assist-meta details{position:relative}.px-assist-meta summary{cursor:pointer;list-style:none;padding:4px 6px;border-radius:8px}.px-assist-meta summary::-webkit-details-marker{display:none}'+
  '.px-assist-adjust{display:flex;gap:4px;flex-wrap:wrap;padding:5px}.px-assist-adjust button{font-size:10px;border:1px solid #ffffff30;border-radius:7px;padding:5px}'+
- '@media(max-width:720px){.px-assist-panel{height:min(42dvh,360px);min-height:220px}.px-assist-thread{padding:7px 8px}.px-assist-welcome{margin:5px 2px}.px-assist-switch{display:none}.px-assist-mobile-toggle{display:grid}.px-assist-head .px-assist-mobile-palette{display:block}.draw-feature-actions{grid-template-columns:minmax(0,1fr) 44px!important}.draw-feature-actions>.draw-brush-size-inline{grid-column:1;grid-row:1}.draw-feature-actions>.px-assist-mobile-toggle,.draw-feature-actions>.draw-selection-controls__deselect{grid-column:2;grid-row:1}.draw-feature-actions:has(>.draw-selection-controls__deselect:not([hidden])) .px-assist-mobile-toggle{display:none!important}}'+
+ '@media(max-width:720px){.px-assist-thread{padding:5px 7px}.px-assist-welcome{margin:3px 1px}.px-assist-mobile-toggle{display:grid}}'+
  '</style>'+
  '<div class="px-assist-head"><span class="px-assist-mark" aria-hidden="true"></span><strong>PiXiEED AI</strong><button class="px-assist-mobile-palette" type="button" data-action="palette">色</button><button type="button" data-action="account">Pro</button><button type="button" data-action="external">接続</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><strong>キャンバスを見ながら編集</strong><p>変更したい内容を自然な言葉で伝えてください。編集結果はキャンバスへ直接反映され、Undoで戻せます。</p></div></section>'+
  '<div class="px-assist-composer-wrap"><label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cddbd6;margin:0 2px 5px"><input type="checkbox" data-cel>画素配置も添付</label><small data-cel-hint style="display:block;color:#aebdb8;margin:0 2px 4px;font-size:9px"></small>'+
- '<div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="作品の変更や相談を入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div>'+
+ '<div class="px-assist-composer"><textarea rows="1" maxlength="600" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div>'+
  '<div class="px-assist-meta"><span role="status">日次AI枠・日本時間0時に回復</span><details><summary>色補正</summary><div class="px-assist-adjust"><button type="button" data-action="light">明るく</button><button type="button" data-action="vivid">彩度＋</button><button type="button" data-action="gray">低彩度</button></div></details></div></div>';
 
- row.insertBefore(switcher,palette);row.insertBefore(pane,palette);
+
  const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status"]'),attach=pane.querySelector('[data-cel]');
  const send=pane.querySelector('[data-action="send"]'),buttons=[...pane.querySelectorAll('.px-assist-adjust button')],hint=pane.querySelector('[data-cel-hint]');
  const controller=new AbortController(),conversation=[];
  let destroyed=false;
- function show(mode){const chat=mode==='ai';pane.hidden=!chat;palette.hidden=chat;aiTab.setAttribute('aria-selected',String(chat));colorTab.setAttribute('aria-selected',String(!chat));mobileToggle.textContent=chat?'色':'AI';mobileToggle.setAttribute('aria-label',chat?'色パレットに戻る':'AIチャットを表示');row.dataset.assistantMode=chat?'ai':'palette';if(chat)input.focus({preventScroll:true});}
- aiTab.onclick=()=>show('ai');colorTab.onclick=()=>show('palette');mobileToggle.onclick=()=>show(pane.hidden?'ai':'palette');pane.querySelector('[data-action="palette"]').onclick=()=>show('palette');
+ function show(mode){const chat=mode==='ai';pane.hidden=!chat;mobileToggle.textContent='AI';mobileToggle.setAttribute('aria-label','AIチャットを表示');featureActions.dataset.assistantMode=chat?'ai':'palette';if(chat)input.focus({preventScroll:true});}
+ mobileToggle.onclick=()=>show(pane.hidden?'ai':'palette');pane.querySelector('[data-action="palette"]').onclick=()=>show('palette');
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>!destroyed&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
  const lock=value=>{send.disabled=value;attach.disabled=value;for(const b of buttons)b.disabled=value;};
@@ -157,7 +163,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  pane.querySelector('[data-action="external"]').onclick=()=>{show('palette');external();};
  const reset=()=>show('palette');window.addEventListener('pixieed:account-change',reset,{signal:controller.signal});
  window.addEventListener('storage',e=>{if(!e.key||/session|auth-token/.test(e.key))reset();},{signal:controller.signal});
- const close=()=>{if(destroyed)return;destroyed=true;controller.abort();pane.remove();switcher.remove();palette.hidden=false;delete row.dataset.assistantMode;};
+ const close=()=>{if(destroyed)return;destroyed=true;controller.abort();pane.remove();mobileToggle.remove();palette.hidden=false;delete featureActions.dataset.assistantMode;};
  if(scope?.add)scope.add(close);
  show('ai');
  return {get open(){return !destroyed;},close,show};
