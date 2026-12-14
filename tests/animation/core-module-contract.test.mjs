@@ -7,7 +7,7 @@ import * as versioned from '../../js/creation/animation-core.mjs?rev=20261113-ca
 import * as secondFacade from '../../js/creation/animation-core.mjs?identity-test=another-facade';
 
 const root = new URL('../../', import.meta.url);
-const REV = '20261016-color-capability-1';
+const REV = '20261214-compact-ai-chat-1';
 const CORE = 'js/creation/animation-core.mjs';
 // Every transitive consumer moves together to the alpha-aware canonical core.
 const cacheRevisions = JSON.parse(await readFile(new URL('tests/runtime-cache-revisions.json', root), 'utf8'));
