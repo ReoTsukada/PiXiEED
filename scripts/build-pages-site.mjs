@@ -335,7 +335,7 @@ export async function buildPagesSite({ root = sourceRoot, output, esbuildPath } 
     await mkdir(licenseDirectory, { recursive: true });
     await copyFile(join(sourceRoot, 'node_modules/libheif-js/LICENSE'), join(licenseDirectory, 'libheif-js-LICENSE.txt'));
     await writeFile(join(licenseDirectory, 'heic-decoder.md'),
-      '# HEIC/HEIF decoder\n\nPiXiEED uses libheif-js 1.23.7, including libheif and libde265, as a separately loaded browser library under LGPL-3.0. The decoder file can be replaced independently.\n\n- Package source: https://registry.npmjs.org/libheif-js/-/libheif-js-1.23.7.tgz\n- Upstream libheif: https://github.com/strukturag/libheif/tree/v1.23.7\n- LGPL-3.0: https://www.gnu.org/licenses/lgpl-3.0.txt\n');
+      '# HEIC/HEIF decoder\n\nPiXiEED uses libheif-js 1.23.7, including libheif and libde265, as a separately loaded browser library under LGPL-3.0. The decoder file can be replaced independently.\n\n- Package source: https://registry.npmjs.org/libheif-js/-/libheif-js-1.23.7.tgz\n- Upstream libheif: https://github.com/strukturag/libheif/tree/v1.23.7\n- HEVC decoder source: https://github.com/strukturag/libde265/tree/v1.0.15\n- LGPL-3.0: https://www.gnu.org/licenses/lgpl-3.0.txt\n');
     await writeFile(join(destination, '.nojekyll'), '');
     const finishSocialStartupDelivery = unique.includes('js/social/app.mjs')
       ? await prepareSocialStartupDelivery({ root: destination, files: unique, esbuildPath }) : null;
