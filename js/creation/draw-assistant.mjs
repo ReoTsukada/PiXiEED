@@ -54,9 +54,10 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  if(!palette||!document.querySelector('.draw-board'))return null;
  const pane=document.createElement('section');pane.className='px-assist-panel';pane.setAttribute('aria-label','PiXiEED AI');pane.hidden=true;
  pane.innerHTML='<style>'+
- '.px-assist-panel{box-sizing:border-box;position:fixed;inset:var(--creation-editor-header) 0 var(--creation-editor-bottom);z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
+ '.px-assist-panel{box-sizing:border-box;position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
- 'body.draw-ai-active #main{padding:0!important}'+
+ 'body.draw-ai-active .site-header,body.draw-ai-active .app-tabs{display:none!important}'+
+ 'body.draw-ai-active #main{inset:0!important;padding:0!important}'+
  'body.draw-ai-active .draw-page{display:grid!important;grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important}'+
  'body.draw-ai-active .draw-board{grid-area:stage;min-width:0;min-height:0;border:0!important;border-radius:0!important;background:transparent!important}'+
  'body.draw-ai-active #draw-canvas{width:min(96vw,96dvh)!important;max-height:100%!important}'+
