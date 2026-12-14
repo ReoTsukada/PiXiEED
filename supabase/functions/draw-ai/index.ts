@@ -46,6 +46,7 @@ Return a JSON object with a useful design explanation and a commands array. Each
 "scale percent" (1..800; only when directly requested)
 "frame-add" (duplicate active frame)
 "frame-duration milliseconds" (active frame, 1..60000)
+"palette-set zeroBasedIndex #RRGGBB" (replace that palette entry everywhere)
 "frame-select zeroBasedIndex"
 "layer-add name"
 "layer-select zeroBasedIndex"
