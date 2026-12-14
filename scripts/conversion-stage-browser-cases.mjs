@@ -106,8 +106,8 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   const pane=layout.stripInComposer?layout.composer:layout.output;
   assert.ok(pane&&layout.strip.left>=pane.left-1&&layout.strip.right<=pane.right+1&&layout.strip.top<pane.bottom&&layout.strip.bottom>pane.top,'materials remain reachable inside their active pane: '+JSON.stringify(layout));
   assert.ok(layout.preview.width>0&&layout.preview.top>=layout.main.top-1&&layout.preview.bottom<=layout.main.bottom+1,'the output region remains within the workspace: '+JSON.stringify(layout));
-  if(layout.inlineMaterials&&layout.viewportWidth>=960)assert.ok(layout.preview.left>=layout.composer.right-1,'desktop settings and result remain in separate columns: '+JSON.stringify(layout));
-  else if(layout.inlineMaterials)assert.ok(layout.preview.top>=layout.composer.bottom-1,'mobile settings and result remain vertically stacked: '+JSON.stringify(layout));
+  if(layout.inlineMaterials&&layout.viewportWidth>=960)assert.ok(layout.preview.right<=layout.composer.left+1||layout.preview.left>=layout.composer.right-1,'desktop settings and result remain in separate columns: '+JSON.stringify(layout));
+  else if(layout.inlineMaterials)assert.ok(layout.preview.bottom<=layout.composer.top+1||layout.preview.top>=layout.composer.bottom-1,'mobile settings and result remain vertically stacked: '+JSON.stringify(layout));
   const activeBeforeHover=(await materialState()).activeId;
   const other=page.locator('.sc-material-card').last();await page.mouse.move(0,0);await page.locator('[data-sc-settings-open]').focus();
   await withVisibleControl(page, other, async card => {
