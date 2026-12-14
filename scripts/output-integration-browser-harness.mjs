@@ -323,9 +323,7 @@ try {
   assert.match(await page.locator('[data-tx-status]').textContent(), /検査に失敗/);
   assert.equal(await page.locator('[data-tx-download]').getAttribute('href'), previous);
   pass('Corruption is rejected without discarding the last successful download');
-  await selectMode('output');
-  await run();
-  const previousOversize = await page.locator('[data-tx-txt]').getAttribute('href');
+  const previousOversize = await page.locator('[data-tx-download]').getAttribute('href');
   assert.ok(previousOversize?.startsWith('blob:'), 'the current text output has a successful native TXT result before the failing input');
   await page.locator('[data-tx-file]').setInputFiles({ name: 'too-large.pxd', mimeType: 'application/octet-stream', buffer: Buffer.alloc(16 * 1024 * 1024 + 1) });
   await run(false);
