@@ -1,13 +1,11 @@
 import { gifRepeatsToTotalPlays } from './output-loop-count.mjs?rev=20261008-loop-count-1';
+import { MAX_PIXEL_IMAGE_EDGE, MAX_PIXEL_IMAGE_PIXELS } from '../pixel-scale.mjs';
 
 const MAX_FILES = 8;
 const MAX_FILE_BYTES = 64 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 128 * 1024 * 1024;
-const MAX_EDGE = 4096;
-const MAX_STILL_PIXELS = 8_000_000;
-const MAX_PREVIEW_ONLY_BYTES = 32 * 1024 * 1024;
-const MAX_PREVIEW_ONLY_PIXELS = 16_000_000;
-const MAX_JPEG_HEADER_BYTES = 1024 * 1024;
+const MAX_EDGE = MAX_PIXEL_IMAGE_EDGE;
+const MAX_STILL_PIXELS = MAX_PIXEL_IMAGE_PIXELS;
 const MAX_TIMELINE_PIXELS = 8_000_000;
 const MAX_FRAMES = 600;
 const MAX_AUDIO_SECONDS = 120;
@@ -91,9 +89,11 @@ function readU16LittleEndian(bytes, offset) { return bytes[offset] | (bytes[offs
 function assertImageHeaderBounds({ width, height, frames = 1, animated = false }) {
   const pixels = width * height;
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
-      || width > MAX_EDGE || height > MAX_EDGE || !Number.isSafeInteger(pixels)
-      || pixels > MAX_STILL_PIXELS || !Number.isSafeInteger(frames) || frames < 1 || frames > MAX_FRAMES) {
-    throw new RangeError('画像のヘッダー情報が上限を超えています。4096px以下・800万画素以下・600コマまでの素材を選んでください。');
+      || !Number.isSafeInteger(pixels) || !Number.isSafeInteger(frames) || frames < 1 || frames > MAX_FRAMES) {
+    throw new RangeError('画像のヘッダー情報が不正です。別の画像を選んでください。');
+  }
+  if (animated && (width > MAX_EDGE || height > MAX_EDGE || pixels > MAX_STILL_PIXELS)) {
+    throw new RangeError('アニメーションの1コマがドット絵カメラの上限を超えています。各辺4096px・1,677万画素以内にしてください。');
   }
   if (animated && pixels * frames > MAX_TIMELINE_PIXELS) throw new RangeError('アニメーションの展開サイズが上限を超えています。サイズを下げるかコマ数を減らしてください。');
 }
@@ -249,74 +249,37 @@ function jpegDimensions(bytes, { allowPreviewOnly = false } = {}) {
   throw new Error('JPEGのサイズを確認できません。元のファイルは変更していません。');
 }
 
-// Recognize only static PNG/JPEG files that exceed the editing pixel cap. This
-// path retains the original Blob and never creates a full-resolution RGBA copy.
-async function previewOnlyRasterInfo(file, { signal } = {}) {
-  if (!file || !['image/png', 'image/jpeg'].includes(file.type)) return null;
-  const signature = new Uint8Array(await file.slice(0, 24).arrayBuffer());
+async function decodeCanvasImage(blob, signal, {
+  sourceWidth = 0,
+  sourceHeight = 0,
+  createImageBitmapImpl = globalThis.createImageBitmap,
+  documentRef = globalThis.document
+} = {}) {
   checkAbort(signal);
-  const mime = imageType(signature);
-  if (!mime || mime !== file.type) return null;
-  let dimensions;
-  if (mime === 'image/png') {
-    if (signature.length < 24 || String.fromCharCode(...signature.subarray(12, 16)) !== 'IHDR') return null;
-    dimensions = { width: readU32(signature, 16), height: readU32(signature, 20) };
-  } else {
-    const header = new Uint8Array(await file.slice(0, Math.min(file.size, MAX_JPEG_HEADER_BYTES)).arrayBuffer());
+  if (typeof createImageBitmapImpl !== 'function') throw new Error('このブラウザーは静止画像の読み込みに対応していません。');
+  const sourceSize = sourceWidth > 0 && sourceHeight > 0 ? { width: sourceWidth, height: sourceHeight } : null;
+  const target = sourceSize ? boundedPreviewDimensions(sourceSize.width, sourceSize.height, { maxEdge: MAX_EDGE, maxPixels: MAX_STILL_PIXELS }) : null;
+  const needsResize = target && (target.width !== sourceSize.width || target.height !== sourceSize.height);
+  const bitmap = await createImageBitmapImpl(blob, needsResize ? {
+    resizeWidth: target.width, resizeHeight: target.height, resizeQuality: 'high'
+  } : undefined);
+  try {
     checkAbort(signal);
-    try { dimensions = jpegDimensions(header, { allowPreviewOnly: true }); } catch { return null; }
-  }
-  if (!dimensions) return null;
-  const { width, height } = dimensions;
-  const pixels = width * height;
-  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
-      || width > MAX_EDGE || height > MAX_EDGE || !Number.isSafeInteger(pixels)) {
-    throw new RangeError('プレビュー専用画像は各辺4096pxまでです。画像サイズを下げてください。');
-  }
-  if (pixels <= MAX_STILL_PIXELS) return null;
-  if (file.size > MAX_PREVIEW_ONLY_BYTES) throw new RangeError('編集上限を超える画像は圧縮ファイル32MiBまでプレビューできます。元ファイルは選択元に残っています。');
-  if (pixels > MAX_PREVIEW_ONLY_PIXELS) throw new RangeError('プレビュー専用画像は1,600万画素までです。サイズを下げてください。');
-  if (mime === 'image/png') {
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    checkAbort(signal);
-    let offset = 8; let sawHeader = false; let sawData = false; let sawEnd = false;
-    while (offset + 12 <= bytes.length) {
-      const length = readU32(bytes, offset);
-      if (length > bytes.length - offset - 12) throw new Error('PNGのチャンクが壊れています。元ファイルは変更していません。');
-      const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
-      if (type === 'IHDR') {
-        if (offset !== 8 || length !== 13) throw new Error('PNGの画像情報が壊れています。');
-        sawHeader = true;
-      }
-      if (type === 'IDAT') sawData = true;
-      if (type === 'acTL') throw new Error('アニメーションPNGはプレビュー専用経路に対応していません。8MP以下の素材を選んでください。');
-      if (type === 'IEND') { sawEnd = true; break; }
-      offset += length + 12;
-    }
-    if (!sawHeader || !sawData || !sawEnd) throw new Error('静止PNGの全体情報を確認できません。元ファイルは変更していません。');
-  }
-  return { file, mime, width, height, size: file.size };
-}
-
-function decodeCanvasImage(blob, signal, { createImageBitmapImpl = globalThis.createImageBitmap, documentRef = globalThis.document } = {}) {
-  checkAbort(signal);
-  if (typeof createImageBitmapImpl !== 'function') return Promise.reject(new Error('このブラウザーは静止画像の読み込みに対応していません。'));
-  return createImageBitmapImpl(blob).then((bitmap) => {
+    const { width, height } = bitmap;
+    if (!width || !height) throw new Error('画像のサイズを確認できませんでした。');
+    const bounded = boundedPreviewDimensions(width, height, { maxEdge: MAX_EDGE, maxPixels: MAX_STILL_PIXELS });
+    const canvas = documentRef.createElement('canvas'); canvas.width = bounded.width; canvas.height = bounded.height;
     try {
-      checkAbort(signal);
-      const { width, height } = bitmap;
-      if (!width || !height || width > MAX_EDGE || height > MAX_EDGE || width * height > MAX_STILL_PIXELS) throw new RangeError('画像が大きすぎます。4096px以下・800万画素以下の画像を選んでください。');
-      const canvas = documentRef.createElement('canvas'); canvas.width = width; canvas.height = height;
-      try {
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) throw new Error('画像を読み込めません。');
-        context.imageSmoothingEnabled = false;
-        context.drawImage(bitmap, 0, 0);
-        const pixels = context.getImageData(0, 0, width, height);
-        return { width, height, data: new Uint8Array(pixels.data), delayMs: 500 };
-      } finally { canvas.width = canvas.height = 1; }
-    } finally { bitmap.close?.(); }
-  });
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('画像を読み込めません。');
+      const resized = bounded.width !== width || bounded.height !== height;
+      context.imageSmoothingEnabled = resized;
+      if (resized) context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, bounded.width, bounded.height);
+      const pixels = context.getImageData(0, 0, bounded.width, bounded.height);
+      return { width: bounded.width, height: bounded.height, data: new Uint8Array(pixels.data), delayMs: 500 };
+    } finally { canvas.width = canvas.height = 1; }
+  } finally { bitmap.close?.(); }
 }
 
 function decoderType(type) { return type === 'image/apng' ? 'image/png' : type; }
@@ -396,10 +359,19 @@ export function fitOutputFrames(frames) {
 
 async function decodeImageFile(file, signal, dependencies) {
   if (file.size < 1 || file.size > MAX_FILE_BYTES) throw new RangeError('画像は1ファイル64MBまで読み込めます。');
+  const header = new Uint8Array(await file.slice(0, Math.min(file.size, 32)).arrayBuffer());
+  checkAbort(signal);
+  const type = imageType(header);
+  if (!type) {
+    try {
+      return { frames: [{ ...(await decodeCanvasImage(file, signal, dependencies)), name: file.name || '画像' }], totalPlays: 1 };
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new Error(`${file.name || '選択した画像'}をこのブラウザーで読み込めません。JPEG/PNGへ変換してからお試しください。`);
+    }
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
   checkAbort(signal);
-  const type = imageType(bytes);
-  if (!type) throw new Error(`${file.name || '選択したファイル'}はPNG/JPEG/GIF/WebP画像として確認できません。SVGとその他の形式は読み込めません。`);
   const headerInfo = type === 'image/png' ? pngAnimationInfo(bytes)
     : type === 'image/gif' ? gifAnimationInfo(bytes)
       : type === 'image/webp' ? webpAnimationInfo(bytes) : jpegDimensions(bytes);
@@ -407,7 +379,7 @@ async function decodeImageFile(file, signal, dependencies) {
     const result = await decodeAnimated(file, type, bytes, signal, dependencies, headerInfo);
     return { frames: result.frames.map((frame, index) => ({ ...frame, name: result.frames.length > 1 ? `${file.name || 'アニメーション'} · ${index + 1}` : (file.name || '画像') })), totalPlays: result.totalPlays };
   }
-  return { frames: [{ ...(await decodeCanvasImage(file, signal, dependencies)), name: file.name || '画像' }], totalPlays: 1 };
+  return { frames: [{ ...(await decodeCanvasImage(file, signal, { ...dependencies, sourceWidth: headerInfo.width, sourceHeight: headerInfo.height })), name: file.name || '画像' }], totalPlays: 1 };
 }
 
 function wavPreflight(bytes) {
@@ -586,23 +558,14 @@ export async function importOutputFiles(files, { signal, onProgress = () => {}, 
   if (selected.length > MAX_FILES) throw new RangeError('一度に8ファイルまで追加できます。');
   const bytes = selected.reduce((sum, file) => sum + (Number(file?.size) || 0), 0);
   if (bytes > MAX_TOTAL_BYTES) throw new RangeError('選んだファイルの合計が128MBを超えています。数を減らしてください。');
-  const previewOnlyCandidates = [];
-  for (const file of selected) {
-    const candidate = await previewOnlyRasterInfo(file, { signal });
-    if (candidate) previewOnlyCandidates.push(candidate);
-  }
-  if (previewOnlyCandidates.length) {
-    if (selected.length !== 1) throw new RangeError('8MPを超える画像は1ファイルずつプレビューできます。既存素材や複数選択には追加できません。');
-    return { frames: [], totalPlays: 1, audio: null, video: null, previewOnly: previewOnlyCandidates[0] };
-  }
-  const output = { frames: [], totalPlays: 1, audio: null, video: null };
+preview-flow  const output = { frames: [], totalPlays: 1, audio: null, video: null };
   let audioContext = null;
   try {
     for (let index = 0; index < selected.length; index += 1) {
       checkAbort(signal);
       const file = selected[index];
       const header = new Uint8Array(await file.slice(0, Math.min(file.size, 32)).arrayBuffer());
-      if (imageType(header)) {
+      if (imageType(header) || String(file.type || '').startsWith('image/')) {
         const decoded = await decodeImageFile(file, signal, {
           createImageBitmapImpl, ImageDecoderImpl, documentRef,
           onFrameProgress: (framesDone, framesTotal) => onProgress({ current: index + 1, total: selected.length, name: file.name || `ファイル${index + 1}`, frameProgress: framesDone / framesTotal, framesDone, framesTotal })
@@ -610,8 +573,8 @@ export async function importOutputFiles(files, { signal, onProgress = () => {}, 
         if (output.frames.length + decoded.frames.length > MAX_FRAMES) throw new RangeError('画像の合計は600コマまでです。');
         if (!output.frames.length && decoded.frames.length > 1) output.totalPlays = decoded.totalPlays;
         output.frames.push(...decoded.frames);
-      } else if (String(file.type || '').startsWith('image/') || /\.(?:svg|heic|heif|avif|bmp|tiff?|ico|jxl)$/i.test(file.name || '')) {
-        throw new Error(`${file.name || '選択したファイル'}は対応していない画像形式です。PNG・JPEG・GIF・APNG・WebPを選んでください。`);
+      } else if (/\.(?:svg|heic|heif|avif|bmp|tiff?|ico|jxl)$/i.test(file.name || '')) {
+        throw new Error(`${file.name || '選択したファイル'}は画像として判定できませんでした。このブラウザーが読み込める画像形式か確認してください。`);
       } else if (videoCandidate(file) && !String(file.type || '').startsWith('audio/')) {
         if (output.video) throw new Error('動画は1つずつ読み込んでください。');
         try { output.video = await decodeVideoFile(file, signal, { documentRef, URLImpl }); }
@@ -641,4 +604,4 @@ export async function importOutputFiles(files, { signal, onProgress = () => {}, 
   } finally { try { await audioContext?.close?.(); } catch { /* release decoded input context */ } }
 }
 
-export const OUTPUT_IMPORT_LIMITS = Object.freeze({ MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, MAX_EDGE, MAX_STILL_PIXELS, MAX_PREVIEW_ONLY_BYTES, MAX_PREVIEW_ONLY_PIXELS, MAX_JPEG_HEADER_BYTES, MAX_TIMELINE_PIXELS, MAX_FRAMES, MAX_AUDIO_SECONDS, MAX_AUDIO_DECODED_BYTES, MAX_UNKNOWN_AUDIO_BYTES, MAX_VIDEO_SECONDS, MAX_VIDEO_PIXELS });
+export const OUTPUT_IMPORT_LIMITS = Object.freeze({ MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES, MAX_EDGE, MAX_STILL_PIXELS, MAX_TIMELINE_PIXELS, MAX_FRAMES, MAX_AUDIO_SECONDS, MAX_AUDIO_DECODED_BYTES, MAX_UNKNOWN_AUDIO_BYTES, MAX_VIDEO_SECONDS, MAX_VIDEO_PIXELS });
