@@ -89,7 +89,7 @@ test('source HTML inventory has explicit loader decisions before route-scoped bu
   assert.deepEqual((await entries()).sort(), expected, 'new pages must opt into manual/result loading or explicit no-loader coverage');
   assert.equal(established.length, 55);
   assert.equal(categorized.length, 56);
-  assert.equal(expected.length, 55 + COMPATIBILITY_PAGES.length + EVENT_NO_AD_PAGES.length + REFERENCE_NO_AD_PAGES.length + ISOLATED_TEST_PAGES.length);
+  assert.equal(expected.length, 56 + COMPATIBILITY_PAGES.length + EVENT_NO_AD_PAGES.length + REFERENCE_NO_AD_PAGES.length + ISOLATED_TEST_PAGES.length);
   for (const path of SOURCE_AUTO_AD_PAGES) {
     const source = await html(path);
     assert.doesNotMatch(source, /adsbygoogle|adsense-auto|display-ads|data-display-ad/, `${path}: source has no manual provider or slot`);
