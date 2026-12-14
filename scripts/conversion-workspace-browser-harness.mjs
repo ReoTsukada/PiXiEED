@@ -199,8 +199,11 @@ if(server.listening){
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});
   await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
   if(await dialog.evaluate(e=>e.open)){await page.locator('[data-sc-settings-close]').click();await closed();}
-  await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
-  await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
+  await resizeViewport(1365,900);
+  assert.equal(await dialog.evaluate(e=>e.open),true,'desktop media workspace keeps the settings panel available');
+  assert.equal(await dialog.evaluate(e=>e.matches(':modal')),false,'desktop media settings remain in the inline side panel');
+  assert.equal(await dialog.isVisible(),true,'desktop settings panel is visible beside the preview');
+  await noOverflow('desktop inline settings');
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
