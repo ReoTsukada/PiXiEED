@@ -134,7 +134,7 @@ test('static high-resolution JPEG retains aspect ratio while it is resized for e
 
 test('animated PNG limits and compressed file size are checked before decoding', async () => {
   const deps = { createImageBitmapImpl: () => { throw new Error('decoder must not run'); } };
-  await assert.rejects(importOutputFiles([typedFile('motion.png', pngHeader(4096, 2048, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションPNG/);
+  await assert.rejects(importOutputFiles([typedFile('motion.png', pngHeader(4096, 2048, { animatedFrames: 2 }), 'image/png')], deps), /アニメーションの展開サイズ/);
   await assert.rejects(importOutputFiles([typedFile('too-wide.png', pngHeader(4097, 2048), 'image/png')], {
     ...deps, documentRef: canvasDocument(), createImageBitmapImpl: async (_blob, options) => ({ width: options.resizeWidth, height: options.resizeHeight, close() {} })
   }), /4096/);
