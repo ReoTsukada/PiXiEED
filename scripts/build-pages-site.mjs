@@ -328,6 +328,14 @@ export async function buildPagesSite({ root = sourceRoot, output, esbuildPath } 
         await writeFile(outputPath, normalizeFreshToolLinks(withToolOfferwallEntry.html.replace(/<head(?:\s[^>]*)?>/i, head => head + "<script type=module src='/js/site-access.mjs?rev=20261213-my-page-ux-3'></script><script>(() => {\n try{\n  const read=k=>JSON.parse(localStorage.getItem(k)||'null');\n  const session=read('PiXiEED:legacy-owner-session:v1')||read('sb-kyyiuakrqomzlikfaire-auth-token');\n  const id=session?.user_id||session?.user?.id;\n  if(!id)return;\n  const c=read('pixieed:pro:v1');\n  if(c?.id===id&&c.until>Date.now())document.documentElement.setAttribute('data-pixieed-pro','');\n  if(c?.id!==id||Date.now()-c.checked>900000||c.until&&c.until<=Date.now()){\n    import('/js/pixieed-pro.mjs?rev=20261213-my-page-ux-3').then(m=>m.proUntil()).catch(()=>{});\n  }\n }catch{}\n})();</script><style>html[data-pixieed-pro] :is(ins.adsbygoogle,.google-auto-placed,.adsbygoogle,.project-panel-ad,.project-gallery-ad,.draw-display-ad,.tool-top-display-ad,.output-side-ad,.ordinary-ad,.page-gutter-ad,[data-ad-slot],[data-ad-status],iframe[id^=\"google_ads_iframe\"],iframe[id^=\"aswift_\"]){display:none!important}</style>"), { onlyExplicit: !navigationSurface }));
       } else await copyFile(sourcePath, outputPath);
     }
+    const heicVendorDirectory = join(destination, 'js/vendor');
+    await mkdir(heicVendorDirectory, { recursive: true });
+    await copyFile(join(sourceRoot, 'node_modules/libheif-js/libheif-wasm/libheif-bundle.mjs'), join(heicVendorDirectory, 'libheif-wasm-bundle.mjs'));
+    const licenseDirectory = join(destination, 'licenses');
+    await mkdir(licenseDirectory, { recursive: true });
+    await copyFile(join(sourceRoot, 'node_modules/libheif-js/LICENSE'), join(licenseDirectory, 'libheif-js-LICENSE.txt'));
+    await writeFile(join(licenseDirectory, 'heic-decoder.md'),
+      '# HEIC/HEIF decoder\n\nPiXiEED uses libheif-js 1.23.7, including libheif and libde265, as a separately loaded browser library under LGPL-3.0. The decoder file can be replaced independently.\n\n- Package source: https://github.com/catdad-experiments/libheif-js/tree/v1.23.7\n- Upstream libheif: https://github.com/strukturag/libheif/tree/v1.23.7\n- LGPL-3.0: https://www.gnu.org/licenses/lgpl-3.0.txt\n');
     await writeFile(join(destination, '.nojekyll'), '');
     const finishSocialStartupDelivery = unique.includes('js/social/app.mjs')
       ? await prepareSocialStartupDelivery({ root: destination, files: unique, esbuildPath }) : null;
