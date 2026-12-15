@@ -10,14 +10,14 @@ import { pixelLineCells } from './pixel-input.mjs?rev=20261001-connected-editor-
 import { captureDrawSelection, projectDrawSelection } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
 import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-normal-release-2';
 import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261116-normal-release-2';
-import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=20261117-chat-connect-1';
+import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=20261215-agent-2';
 
 export const DRAW_AGENT_MAX_BATCH_OPERATIONS = 256;
 export const DRAW_AGENT_MAX_PLANNED_PIXELS = 8_000_000;
 
 const sameActive = (a, b) => a?.frameId === b?.frameId && a?.layerId === b?.layerId;
 const asCelBytes = document => Uint8Array.from(document.pixels, value => value + 1);
-const PLANNED_TYPES = new Set(['pixel.set', 'pixels.set', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
+const PLANNED_TYPES = new Set(['pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
   'palette.add', 'palette.replace', 'color.adjust', 'layer.select', 'layer.add', 'layer.rename', 'layer.visibility',
   'layer.opacity', 'layer.lock', 'layer.move', 'layer.remove', 'frame.select', 'frame.add', 'frame.duration',
   'frame.move', 'frame.remove', 'canvas.resize', 'canvas.scale']);
@@ -53,6 +53,7 @@ function estimateOperationWork(animation, raw) {
   const area = animation.width * animation.height;
   const type = raw?.type;
   if (type === 'pixels.set') return raw.pixels?.length ?? area;
+  if (type === 'raster.paint') return Array.isArray(raw.runs) ? raw.runs.reduce((sum, run) => sum + Math.max(0, (run?.x2 ?? 0) - (run?.x1 ?? 0) + 1), 0) : area;
   if (type === 'pixel.set') return 1;
   if (type === 'stroke') {
     const points = raw.points ?? [];
@@ -104,7 +105,7 @@ async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperat
   let next = animation, chosen = active, result = { type: operation.type, changed: false };
   const setCel = (frameId, layerId, doc) => { next = writeDocument(next, frameId, layerId, doc); };
 
-  if (['pixel.set', 'pixels.set', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform'].includes(operation.type)) {
+  if (['pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform'].includes(operation.type)) {
     assertWritable(animation, operation.layerId);
     const originalCel = celDocument(animation, operation.frameId, operation.layerId);
     const doc = { ...originalCel, palette: [...originalCel.palette], pixels: [...originalCel.pixels] };
@@ -112,6 +113,11 @@ async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperat
     if (operation.type === 'pixel.set' || operation.type === 'pixels.set') {
       const edits = operation.type === 'pixel.set' ? [{ x: operation.x, y: operation.y, colorIndex: operation.colorIndex }] : operation.pixels;
       for (const edit of edits) { const index = edit.y * doc.width + edit.x; const value = edit.colorIndex === null ? -1 : edit.colorIndex; if (doc.pixels[index] !== value) { doc.pixels[index] = value; changedCount++; } }
+    } else if (operation.type === 'raster.paint') {
+      for (const run of operation.runs) for (let x = run.x1; x <= run.x2; x++) {
+        const index = run.y * doc.width + x, value = run.colorIndex === null ? -1 : run.colorIndex;
+        if (doc.pixels[index] !== value) { doc.pixels[index] = value; changedCount++; }
+      }
     } else if (operation.type === 'stroke') {
       let previous = operation.points[0];
       for (const point of operation.points) {
