@@ -15,7 +15,7 @@ const box = obj({x:num(0,1027),y:num(0,1027),width:num(1,1028),height:num(1,1028
 const col = str(16);
 const variant = (kind:string, fields:Record<string,unknown>) => obj({kind:en(kind),...fields});
 const edit = {anyOf:[
-  variant('paint',{points:arr(xy,1,1024),color:col,size:num(1,16)}),
+  variant('paint',{color:col,size:num(1,16),points:arr(xy,1,1024)}),
   variant('shape',{shape:en('line','rect','ellipse'),from:xy,to:xy,filled:bool,color:col}),
   variant('polygon',{points:arr(xy,3,1024),color:col}),
   variant('curve',{points:arr(xy,4,4),color:col,size:num(1,16)}),
@@ -141,9 +141,140 @@ function actualCost(usage:any) {
   if(![input,output,cached,writes,long].every(n=>Number.isSafeInteger(n)&&n>=0)||cached+writes>input||long>writes) throw Error('usage');
   return Math.ceil((input-cached-writes)*100+cached*10+(writes-long)*125+long*250+output*500);
 }
-async function readProviderStream(response:Response,onProgress:()=>void) {
+// Decode only complete, schema-valid edits from the provider's tool arguments.
+// Grid rows can be published earlier when their position and palette are known.
+function validEditValue(schema:any,value:any):boolean {
+  if(schema.anyOf)return schema.anyOf.some((s:any)=>validEditValue(s,value));
+  if(schema.enum&&!schema.enum.includes(value))return false;
+  if(schema.type==='string')return typeof value==='string'&&value.length<=(schema.maxLength??Infinity);
+  if(schema.type==='boolean')return typeof value==='boolean';
+  if(schema.type==='integer'||schema.type==='number')return typeof value==='number'&&Number.isFinite(value)&&
+    (schema.type!=='integer'||Number.isInteger(value))&&value>=(schema.minimum??-Infinity)&&value<=(schema.maximum??Infinity);
+  if(schema.type==='array')return Array.isArray(value)&&value.length>=(schema.minItems??0)&&value.length<=(schema.maxItems??Infinity)&&
+    value.every((v:any)=>validEditValue(schema.items,v));
+  if(schema.type==='object')return value!==null&&typeof value==='object'&&!Array.isArray(value)&&
+    schema.required.every((k:string)=>Object.hasOwn(value,k)&&validEditValue(schema.properties[k],value[k]))&&
+    Object.keys(value).every(k=>Object.hasOwn(schema.properties,k));
+  return false;
+}
+export function createEditStreamDecoder(emit:(event:string,data:any)=>void) {
+  let raw='',pos=0,start=-1,depth=0,quoted=false,escaped=false,opened=false,ended=false,disabled=false,index=0;
+  let gridHeader:any=null,rowPos=-1,sentRows:string[]=[],pendingRows:string[]=[];
+  let paintHeader:any=null,pointPos=-1,sentPoints:any[]=[],pendingPoints:any[]=[];
+  const flushPoints=()=>{
+    if(!paintHeader||!pendingPoints.length)return;
+    const offset=sentPoints.length-pendingPoints.length;
+    const points=offset?[sentPoints[offset-1],...pendingPoints]:pendingPoints;
+    emit('edit_points',{index,offset,edit:{kind:'paint',color:paintHeader.color,size:paintHeader.size,points}});
+    pendingPoints=[];
+  };
+  const scanPoints=()=>{
+    if(start<0)return;
+    if(pointPos<0){
+      const fragment=raw.slice(start),match=/,\s*"points"\s*:\s*\[/.exec(fragment);
+      if(!match)return;
+      try{
+        const header=JSON.parse(fragment.slice(0,match.index)+'}');
+        if(header.kind!=='paint'||!validEditValue(edit,{...header,points:[{x:0,y:0}]}))return;
+        paintHeader=header;pointPos=start+match.index+match[0].length;
+      }catch{return;}
+    }
+    while(pointPos<raw.length&&sentPoints.length<1024){
+      while(pointPos<raw.length&&/[\s,]/.test(raw[pointPos]))pointPos++;
+      if(raw[pointPos]!=='{')return;
+      const end=raw.indexOf('}',pointPos);if(end<0)return;
+      let point;try{point=JSON.parse(raw.slice(pointPos,end+1));}catch{return;}
+      if(!validEditValue(xy,point))return;
+      sentPoints.push(point);pendingPoints.push(point);pointPos=end+1;
+      if(sentPoints.length===1||pendingPoints.length>=32)flushPoints();
+    }
+  };
+  const flushRows=()=>{
+    if(!gridHeader||!pendingRows.length)return;
+    const offset=sentRows.length-pendingRows.length;
+    emit('edit_rows',{index,offset,edit:{kind:'grid',at:{x:gridHeader.at.x,y:gridHeader.at.y+offset},colors:gridHeader.colors,rows:pendingRows}});
+    pendingRows=[];
+  };
+  const scanRows=()=>{
+    if(start<0)return;
+    if(rowPos<0){
+      const fragment=raw.slice(start);
+      const match=/,\s*"rows"\s*:\s*\[/.exec(fragment);
+      if(!match)return;
+      try {
+        const header=JSON.parse(fragment.slice(0,match.index)+'}');
+        if(header.kind!=='grid'||!validEditValue(edit,{...header,rows:['.']}))return;
+        gridHeader=header;rowPos=start+match.index+match[0].length;
+      }catch{return;}
+    }
+    while(rowPos<raw.length&&sentRows.length<128){
+      while(rowPos<raw.length&&/[\s,]/.test(raw[rowPos]))rowPos++;
+      if(raw[rowPos]!=='"')return;
+      let end=rowPos+1,escape=false;
+      for(;end<raw.length;end++){
+        if(escape){escape=false;continue;}
+        if(raw[end]==='\\'){escape=true;continue;}
+        if(raw[end]==='"')break;
+      }
+      if(end===raw.length)return;
+      let row;try{row=JSON.parse(raw.slice(rowPos,end+1));}catch{return;}
+      if(typeof row!=='string'||!row.length||row.length>128||sentRows.length&&row.length!==sentRows[0].length||
+        !validEditValue(edit,{...gridHeader,rows:[row]})||
+        !/^[0-9A-Za-z._]+$/.test(row)||[...row].some(c=>c!=='.'&&c!=='_'&&'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.indexOf(c)>=gridHeader.colors.length))return;
+      sentRows.push(row);pendingRows.push(row);rowPos=end+1;
+      if(sentRows.length===1||pendingRows.length>=4)flushRows();
+    }
+  };
+  return {
+    push(delta:string){
+      if(disabled||ended||typeof delta!=='string')return;
+      raw+=delta;if(raw.length>100000){disabled=true;return;}
+      if(!opened){
+        const prefix=/^\s*\{\s*"edits"\s*:\s*\[/.exec(raw);
+        if(!prefix){if(raw.length>80)disabled=true;return;}
+        opened=true;pos=prefix[0].length;
+      }
+      for(;pos<raw.length;pos++){
+        const c=raw[pos];
+        if(start<0){
+          if(/\s|,/.test(c))continue;
+          if(c===']'){ended=true;return;}
+          if(c!=='{'||index>=32){disabled=true;return;}
+          start=pos;depth=0;quoted=false;escaped=false;gridHeader=null;rowPos=-1;sentRows=[];pendingRows=[];
+          paintHeader=null;pointPos=-1;sentPoints=[];pendingPoints=[];
+        }
+        if(quoted){
+          if(escaped)escaped=false;
+          else if(c==='\\')escaped=true;
+          else if(c==='"')quoted=false;
+        }else if(c==='"')quoted=true;
+        else if(c==='{'||c==='[')depth++;
+        else if(c==='}'||c===']'){
+          depth--;
+          if(depth===0){
+            // Flush any remaining rows before marking this edit complete.
+            if(gridHeader)scanRows();
+            if(paintHeader)scanPoints();
+            let value;try{value=JSON.parse(raw.slice(start,pos+1));}catch{disabled=true;return;}
+            if(!validEditValue(edit,value)){disabled=true;return;}
+            if(gridHeader&&JSON.stringify(sentRows)!==JSON.stringify(value.rows)){disabled=true;return;}
+            if(paintHeader&&JSON.stringify(sentPoints)!==JSON.stringify(value.points)){disabled=true;return;}
+            flushRows();
+            flushPoints();
+            emit('edit',{index,edit:value,rowsStreamed:Boolean(gridHeader),pointsStreamed:Boolean(paintHeader)});
+            index++;start=-1;
+          }
+        }
+      }
+      if(start>=0&&delta.includes('"'))scanRows();
+      if(start>=0&&delta.includes('}'))scanPoints();
+    }
+  };
+}
+async function readProviderStream(response:Response,onProgress:()=>void,onEdit:(event:string,data:any)=>void=()=>{}) {
   const reader=response.body?.getReader();if(!reader)throw Error('stream');
-  const decoder=new TextDecoder();let buffer='',final:any=null,notified=false;
+  const decoder=new TextDecoder();let buffer='',final:any=null,notified=false,editItem='';
+  const edits=createEditStreamDecoder(onEdit);
   while(true){
     const {done,value}=await reader.read();
     buffer+=decoder.decode(value,{stream:!done});
@@ -156,6 +287,8 @@ async function readProviderStream(response:Response,onProgress:()=>void) {
       if(!line)continue;
       const raw=line.slice(5).trim();if(raw==='[DONE]')continue;
       const event=JSON.parse(raw);
+      if(event.type==='response.output_item.added'&&event.item?.type==='function_call'&&event.item.name==='apply_edits')editItem=event.item.id||'';
+      if(editItem&&event.type==='response.function_call_arguments.delta'&&event.item_id===editItem)edits.push(event.delta);
       if(!notified&&event.type==='response.function_call_arguments.delta'){notified=true;onProgress();}
       if(['response.completed','response.incomplete','response.failed'].includes(event.type))final=event.response;
     }
@@ -222,7 +355,7 @@ Deno.serve(async req => {
     reservation=await meter.json();
     if(!reservation.allowed)return reply(reservation.reason==='cooldown'?429:reservation.reason==='replay'?409:403,reservation);
     if(reservation.maxOutputTokens<2048&&effort!=='low')effort='low';
-    const generate=async(onProgress:()=>void)=>{
+    const generate=async(onProgress:()=>void,onEdit:(event:string,data:any)=>void)=>{
     const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:upstreamHeaders,signal:AbortSignal.timeout(70000),
       body:JSON.stringify({...base,store:false,reasoning:{effort},max_output_tokens:reservation.maxOutputTokens,
         parallel_tool_calls:false,tool_choice:'required',prompt_cache_key:'pixieedraw-agent-v1',stream:true})});
@@ -231,7 +364,7 @@ Deno.serve(async req => {
       await settle(response.status>=500?reservation.reserve:0,false);
       return reply(503,{reason:'upstream',upstreamStatus:response.status});
     }
-    const data=await readProviderStream(response,onProgress);
+    const data=await readProviderStream(response,onProgress,review?()=>{}:onEdit);
     const actual=actualCost(data.usage);
     await settle(actual,true);
     const remaining=reservation.tier==='unlimited'?null:Math.max(0,(reservation.remaining||0)+reservation.reserve-actual);
@@ -250,7 +383,7 @@ Deno.serve(async req => {
         const send=(event:string,data:object)=>{try{controller.enqueue(enc.encode('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n'));}catch{}};
         try {
           send('progress',{phase:'generating'});
-          const result=await generate(()=>send('progress',{phase:'tool'}));
+          const result=await generate(()=>send('progress',{phase:'tool'}),send);
           send('result',{status:result.status,body:await result.json()});
         } catch(e) {
           if(!settled)try{await settle(reservation.reserve,false);}catch{}

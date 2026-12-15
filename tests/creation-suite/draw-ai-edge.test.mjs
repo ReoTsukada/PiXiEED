@@ -19,6 +19,15 @@ globalThis.fetch=async(url,opt={})=>{
   if(url.includes('/settle_draw_ai_period_budget')){charges.push(JSON.parse(opt.body));return json(true);}
   if(url.endsWith('/responses')){
     generations++;const b=JSON.parse(opt.body);assert.equal(b.stream,true);assert.equal(b.parallel_tool_calls,false);assert.ok(b.max_output_tokens>0);
+    if(mode==='stream_edit'){
+      const args=JSON.stringify({edits:[{kind:'grid',at:{x:1,y:1},colors:['#ff0000'],rows:['00','00']}]});
+      const response={status:'completed',usage:{input_tokens:5000,output_tokens:100},
+        output:[{type:'function_call',name:'apply_edits',arguments:args}]};
+      const events=[{type:'response.output_item.added',item:{type:'function_call',id:'fc1',name:'apply_edits'}},
+        ...Array.from(args,delta=>({type:'response.function_call_arguments.delta',item_id:'fc1',delta})),
+        {type:'response.completed',response}];
+      return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'content-type':'text/event-stream'}});
+    }
     const response={status:mode==='complete'?'completed':'incomplete',usage:{input_tokens:5000,input_tokens_details:{cached_tokens:1000,cache_write_tokens:2000},output_tokens:100},
       output:[{type:'function_call',name:'finish',arguments:JSON.stringify({message:'完了',memory:{}})}]};
     const text='event: response.function_call_arguments.delta\ndata: '+JSON.stringify({type:'response.function_call_arguments.delta'})+'\n\n'+
@@ -29,6 +38,17 @@ globalThis.fetch=async(url,opt={})=>{
   throw Error('unexpected '+url);
 };
 const edge=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const events=[],decoder=edge.createEditStreamDecoder((event,data)=>events.push({event,data}));
+const grid={kind:'grid',at:{x:2,y:3},colors:['#ff0000'],rows:['00','00','00','00','00','00']};
+const point={kind:'paint',color:'#ff0000',size:1,points:Array.from({length:10},(_,x)=>({x,y:1}))};
+const encoded=JSON.stringify({edits:[grid,point]});
+for(const c of encoded)decoder.push(c);
+assert.deepEqual(events.filter(e=>e.event==='edit').map(e=>e.data.edit),[grid,point]);
+assert.deepEqual(events.filter(e=>e.event==='edit_rows').map(e=>[e.data.offset,e.data.edit.rows.length]),[[0,1],[1,4],[5,1]]);
+assert.deepEqual(events.filter(e=>e.event==='edit_points').map(e=>[e.data.offset,e.data.edit.points.length]),[[0,1],[1,10]]);
+const invalidEvents=[],bad=edge.createEditStreamDecoder((event,data)=>invalidEvents.push({event,data}));
+bad.push('{"edits":[{"kind":"clear","unexpected":true}]}');
+assert.equal(invalidEvents.length,0);
 assert.equal(edge.pixelSkillVersion,'1.0.0');
 assert.deepEqual(edge.selectPixelSkills('風景の背景を描いて').map(s=>s[0]),['foundation','landscape']);
 assert.ok(edge.selectPixelSkills('編集', {selection:{count:2}}).some(s=>s[0]==='editing'));
@@ -52,4 +72,12 @@ for(let step=0;step<16;step++){
   assert.equal(result.status,200);assert.equal(result.body.step,step);assert.ok(result.body.continuation);
   next=result.body.continuation;
 }
+mode='stream_edit';
+const streamResponse=await handler(new Request('https://edge.test',{method:'POST',headers:{authorization:'Bearer user'},
+  body:JSON.stringify({prompt:'点を描いて',editor:{width:16,height:16}})}));
+const streamed=[];
+const result=await readDrawAiResponse(streamResponse,()=>{},async(event,data)=>streamed.push({event,data}));
+assert.equal(result.body.tool,'apply_edits');
+assert.ok(streamed.some(e=>e.event==='edit_rows'));
+assert.ok(streamed.some(e=>e.event==='edit'));
 });

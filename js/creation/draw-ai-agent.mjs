@@ -5,6 +5,8 @@ const cleanMemory=value=>Object.fromEntries(memoryFields.map(k=>[k,typeof value?
 const waitForPaint=()=>new Promise(resolve=>setTimeout(resolve,0));
 const abortCheck=signal=>{if(signal?.aborted)throw new DOMException('Cancelled','AbortError');};
 const safeMessage=value=>typeof value==='string'?value.slice(0,1200):'';
+const canonical=value=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 // Only guard explicit editing requests. Questions and discussion can finish without edits.
 export function isDrawAiEditRequest(prompt,history=[]) {
   const text=String(prompt).trim();
@@ -16,7 +18,7 @@ export function isDrawAiEditRequest(prompt,history=[]) {
   return /(?:描いて|書いて|塗って|作って|制作して|生成して|変更して|修正して|直して|移動して|消して|消去して|削除して|追加して|反転して|回転して|色を変えて|青くして|赤くして|立体的にして|かわいくして|歩かせて|完成させて)|\b(?:draw|paint|create|generate|recolou?r|move|delete|erase|rotate|flip|make)\b/iu.test(text);
 }
 const cacheKey=(user,binding)=>'pixieed:draw-ai:v1:'+JSON.stringify([user,binding.projectId,binding.openEpoch]);
-export async function readDrawAiResponse(response,onStatus=()=>{}) {
+export async function readDrawAiResponse(response,onStatus=()=>{},onEdit=async()=>{}) {
   if(!response.headers.get('content-type')?.includes('text/event-stream'))return {status:response.status,body:await response.json().catch(()=>({}))};
   const reader=response.body?.getReader();if(!reader)throw new Error('AI応答を読み取れませんでした。');
   const decoder=new TextDecoder();let buffer='',result=null;
@@ -30,11 +32,12 @@ export async function readDrawAiResponse(response,onStatus=()=>{}) {
       const line=block.split('\n').find(l=>l.startsWith('data:'));if(!line)continue;
       const data=JSON.parse(line.slice(5));
       if(event==='progress')onStatus(data.phase==='tool'?'編集手順を受信しています…':'AIが制作方針を考えています…');
+      if(event==='edit'||event==='edit_rows'||event==='edit_points')await onEdit(event,data);
       if(event==='result')result=data;
     }
     if(done)break;
   }
-  if(!result||typeof result.status!=='number')throw new Error('AI応答が途中で終了しました。変更は適用していません。');
+  if(!result||typeof result.status!=='number')throw new Error('AI応答が途中で終了しました。');
   return result;
 }
 export function readDrawAiMemory(user,binding) {
@@ -61,11 +64,33 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
   const commit=()=>{check();return session.commit(true);};
   const reopen=()=>{session.close();session=draw.beginAiSession({isAuthorized});};
   const publishBatch=()=>{
-    const quality=inspectDrawAiQuality(initial,session.snapshot());
-    if(quality.comparable&&quality.outsideSelection>0)throw Error('選択範囲外の変更を拒否しました。');
+    if(initial.mask){
+      const quality=inspectDrawAiQuality(initial,session.snapshot());
+      if(quality.comparable&&quality.outsideSelection>0)throw Error('選択範囲外の変更を拒否しました。');
+    }
     const result=commit();
     staged=staged||result.changed;
     reopen();
+  };
+  const applyPublished=async edits=>{
+    if(rejectedSnapshot&&edits?.some(e=>['clear','resize'].includes(e.kind)||
+      ['layer','frame'].includes(e.kind)&&e.action!=='select'||
+      e.kind==='palette'&&e.action==='replace'||e.kind==='adjust'&&e.scope==='whole'))throw Error('品質修正では指摘された領域だけを編集してください。');
+    const before=session.snapshot();
+    try {
+      const results=await applyDrawAiEdits(session,edits,overall);
+      const after=session.snapshot(),difference=drawAiDifference(before,after);
+      if(after.animation!==before.animation||after.active.frameId!==before.active.frameId||after.active.layerId!==before.active.layerId){
+        const visibleChange=difference.activePixelDifference>0||hasNativeDrawChange(before,after);
+        publishBatch();visualEdit=visualEdit||visibleChange;inspected.clear();
+      }
+      return {results,difference};
+    }catch(error){
+      check();
+      // A stale session means the user changed the canvas while the AI ran.
+      // Never open a new session over that change.
+      session.snapshot();reopen();throw error;
+    }
   };
   let step=0;
   const inspected=new Set();
@@ -110,14 +135,45 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
           observations:rejectedSnapshot&&!reviewing?{...observations,reviewIssues:rejectedIssues}:observations,
           images:reviewing&&rejectedImage?[lastPreview.images[0],rejectedImage]:lastPreview.images,continuation,failures,review:reviewing}),
         signal:AbortSignal.any([overall,AbortSignal.timeout(105000)])});
-      const envelope=await readDrawAiResponse(res,onStatus),data=envelope.body||{};
+      const streamed=[];
+      let rows=null,points=null;
+      const envelope=await readDrawAiResponse(res,onStatus,async(event,part)=>{
+        onStatus('描画をリアルタイムで反映しています…');
+        if(reviewing||!Number.isInteger(part.index)||part.index!==streamed.length||part.index>=32)throw Error('編集ストリームの順序が不正です。');
+        if(event==='edit_rows'){
+          const e=part.edit;
+          if(e?.kind!=='grid'||!Array.isArray(e.rows)||!e.rows.length||!Number.isInteger(part.offset)||part.offset!==(rows?.rows.length??0))throw Error('グリッドの受信順序が不正です。');
+          if(!rows)rows={kind:'grid',at:{...e.at},colors:[...e.colors],rows:[]};
+          if(points||e.at.x!==rows.at.x||e.at.y!==rows.at.y+part.offset||canonical(e.colors)!==canonical(rows.colors)||part.offset+e.rows.length>128)throw Error('グリッドの位置が不正です。');
+          await applyPublished([e]);rows.rows.push(...e.rows);
+        }else if(event==='edit_points'){
+          const e=part.edit,offset=points?.points.length??0;
+          if(rows||e?.kind!=='paint'||!Array.isArray(e.points)||!e.points.length||part.offset!==offset||
+            offset&&canonical(e.points[0])!==canonical(points.points.at(-1)))throw Error('筆跡の受信順序が不正です。');
+          if(!points)points={kind:'paint',color:e.color,size:e.size,points:[]};
+          if(e.color!==points.color||e.size!==points.size||offset+e.points.length-(offset?1:0)>1024)throw Error('筆跡が不正です。');
+          await applyPublished([e]);points.points.push(...e.points.slice(offset?1:0));
+        }else{
+          if(part.pointsStreamed){
+            if(!points||rows||canonical(points)!==canonical(part.edit))throw Error('筆跡の内容が一致しません。');
+          }else if(part.rowsStreamed){
+            if(!rows||canonical(rows)!==canonical(part.edit))throw Error('グリッドの内容が一致しません。');
+          }else{
+            if(rows||points)throw Error('編集ストリームが一致しません。');
+            await applyPublished([part.edit]);
+          }
+          streamed.push(part.edit);rows=null;points=null;
+        }
+      }),data=envelope.body||{};
+      if(data.tool==='apply_edits'&&(!Array.isArray(data.args?.edits)||rows||points||
+        streamed.some((e,i)=>canonical(e)!==canonical(data.args.edits[i]))))throw Error('編集結果がストリームと一致しません。');
       // Session-only counters contain no prompt, image or account data.
       onMetrics({step,review:reviewing,skills:Array.isArray(data.skills)?data.skills:[],nanoUsd:Number.isSafeInteger(data.actual)?data.actual:null,effort:data.effort??null,reviewAccepted:data.tool==='review_result'?data.args?.accepted:null});
       step++;
       if(envelope.status<200||envelope.status>=300){
         if(data.reason==='limit')return await recover('AI利用枠を使い切りました。');
         const message=data.reason==='limit'?'AI利用枠を使い切りました。':data.reason==='cooldown'?'少し待ってから送信してください。':
-          envelope.status===401?'マイページでログインしてください。':data.reason==='continuation'?'AIの継続期限が切れました。':'AIに接続できませんでした。変更は適用していません。';
+          envelope.status===401?'マイページでログインしてください。':data.reason==='continuation'?'AIの継続期限が切れました。':'AIに接続できませんでした。';
         throw new Error(message);
       }
       continuation=data.continuation;
@@ -162,29 +218,24 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
         catch(e){failures++;observations={error:String(e.message).slice(0,300)};}
       }else if(data.tool==='apply_edits'){
         const signature=JSON.stringify(data.args);
+        const remainingEdits=data.args?.edits?.slice(streamed.length);
+        if(streamed.length){
+          lastSignature=signature;failures=0;observations={streamedEdits:streamed.length};
+        }
+        if(streamed.length&&!remainingEdits?.length){
+          // The stream already committed these edits.
+        }else
         if(signature===lastSignature){failures++;observations={error:'同じ編集の繰り返しを拒否しました。結果を確認してください。'};}
         else{
           lastSignature=signature;onStatus('編集を反映しています…');
-          let after=null,difference=null,results=null;
+          let result=null;
           try{
-            if(rejectedSnapshot&&data.args?.edits?.some(e=>['clear','resize'].includes(e.kind)||
-              ['layer','frame'].includes(e.kind)&&e.action!=='select'||
-              e.kind==='palette'&&e.action==='replace'||e.kind==='adjust'&&e.scope==='whole'))throw Error('品質修正では指摘された領域だけを編集してください。');
-            results=await applyDrawAiEdits(session,data.args?.edits,overall);
-            after=session.snapshot();difference=drawAiDifference(snap,after);
+            result=await applyPublished(remainingEdits);
           }catch(e){
-            check();reopen();
+            check();
             failures++;observations={error:String(e.message).slice(0,300),note:'失敗した編集は破棄しました。反映済みの部分は維持されています。'};
           }
-          if(after){
-            const changed=after.animation!==snap.animation||after.active.frameId!==snap.active.frameId||after.active.layerId!==snap.active.layerId;
-            if(changed){
-              const visibleChange=difference.activePixelDifference>0||hasNativeDrawChange(snap,after);
-              publishBatch();visualEdit=visualEdit||visibleChange;
-              inspected.clear();failures=0;
-            }else failures++;
-            observations={results,difference};
-          }
+          if(result){if(result.difference.structureChanged||result.difference.activePixelDifference>0)failures=0;else failures++;observations=result;}
         }
       }else if(data.tool==='editor_action'){
         if(!['undo','redo','save'].includes(data.args?.action))throw new Error('操作が不正です。');

@@ -13,7 +13,7 @@ const browser=await chromium.launch({headless:true,...(process.env.PIXIEED_CHROM
 try{
   for(const viewport of [{width:1280,height:720},{width:390,height:844}]){
     const context=await browser.newContext({viewport,serviceWorkers:'block'});
-    const page=await context.newPage();let calls=0,correction=null,visibleBeforeReview=false;
+    const page=await context.newPage();let calls=0,correction=null,visibleBeforeReview=false,streamScenario=0;
     await page.addInitScript(()=>localStorage.setItem('PiXiEED:legacy-owner-session:v1',JSON.stringify({
       access_token:'test',refresh_token:'test',user_id:'00000000-0000-4000-8000-000000000001'
     })));
@@ -31,7 +31,19 @@ try{
         calls++;
         const request=JSON.parse(route.request().postData()||'{}');
         let body;
-        if(correction){
+        if(streamScenario===1){
+          streamScenario=2;
+          const grid={kind:'grid',at:{x:5,y:5},colors:['#ff0000'],rows:['00','00']};
+          const event=(name,data)=>'event: '+name+'\ndata: '+JSON.stringify(data)+'\n\n';
+          const events=event('edit_rows',{index:0,offset:0,edit:{...grid,rows:['00']}})+
+            event('edit_rows',{index:0,offset:1,edit:{...grid,at:{x:5,y:6},rows:['00']}})+
+            event('edit',{index:0,edit:grid,rowsStreamed:true})+
+            event('result',{status:200,body:{tool:'apply_edits',args:{edits:[grid]},continuation:'mock'}});
+          return route.fulfill({contentType:'text/event-stream',headers,body:events});
+        }else if(streamScenario===2){
+          if(request.review){streamScenario=3;body={tool:'review_result',args:{accepted:true,issues:[]}};}
+          else body={tool:'finish',args:{message:'逐次描画完了'},continuation:'mock'};
+        }else if(correction){
           if(request.review)visibleBeforeReview=await page.evaluate(()=>window.testPixel()>=0);
           body=correction.shift();
         }else body=request.review?{tool:'review_result',args:{accepted:true,issues:[]}}:calls===1?{tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'mock'}:
@@ -101,6 +113,13 @@ try{
     await page.getByText('部分修正完了',{exact:false}).waitFor({timeout:20000});
     assert.equal(correction.length,0);assert.equal(visibleBeforeReview,true);
     assert.notEqual(await page.evaluate(()=>window.testPixelAt(2,3)),await page.evaluate(()=>window.testPixelAt(3,3)));
+    correction=null;streamScenario=1;
+    await page.locator('.px-assist-panel:visible textarea').fill('グリッドを描いて');
+    await page.locator('.px-assist-panel:visible .px-assist-send').click();
+    await page.getByText('逐次描画完了',{exact:false}).waitFor({timeout:20000});
+    assert.equal(streamScenario,3);
+    assert.equal(await page.evaluate(()=>window.testPixelAt(5,5)),await page.evaluate(()=>window.testPixelAt(5,6)));
+    assert.ok(await page.evaluate(()=>window.testPixelAt(5,5)>=0));
     console.log('Passed AI chat and undo',viewport);
     await context.close();
   }

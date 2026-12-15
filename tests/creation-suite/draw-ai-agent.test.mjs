@@ -179,3 +179,46 @@ test('review corrections update the published canvas locally',async()=>{
   assert.equal(doc.pixels[17],1);assert.equal(doc.pixels[18],2);
   assert.equal(commits,2);assert.match(result.message,/修正完了/);
 });
+test('streamed grid rows are visible before the final tool result and are not applied twice',async()=>{
+  const base=fixture();let commits=0,calls=0,visibleDuringStream=false;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){}})};
+  const grid={kind:'grid',at:{x:1,y:1},colors:['#ff0000'],rows:['00','00']};
+  const event=(name,data)=>'event: '+name+'\ndata: '+JSON.stringify(data)+'\n\n';
+  const fetcher=async()=>{
+    if(calls++===0){
+      const encoder=new TextEncoder();
+      return new Response(new ReadableStream({async start(controller){
+        const row={kind:'grid',at:{x:1,y:1},colors:['#ff0000'],rows:['00']};
+        controller.enqueue(encoder.encode(event('edit_rows',{index:0,offset:0,edit:row})));
+        await new Promise(resolve=>setTimeout(resolve,30));visibleDuringStream=commits===1;
+        controller.enqueue(encoder.encode(event('edit_rows',{index:0,offset:1,edit:{...row,at:{x:1,y:2}}})+
+          event('edit',{index:0,edit:grid,rowsStreamed:true})+
+          event('result',{status:200,body:{tool:'apply_edits',args:{edits:[grid]},continuation:'a'}})));
+        controller.close();
+      }}),{headers:{'content-type':'text/event-stream'}});
+    }
+    const body=calls===2?{tool:'finish',args:{message:'完成'},continuation:'b'}:{tool:'review_result',args:{accepted:true,issues:[]}};
+    return Response.json(body);
+  };
+  await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'赤い絵を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
+  assert.equal(visibleDuringStream,true);assert.equal(commits,2);
+});
+test('streamed stroke chunks preserve the connecting segment',async()=>{
+  const base=fixture();let commits=0,calls=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){}})};
+  const edit={kind:'paint',color:'#ff0000',size:1,points:[{x:1,y:1},{x:4,y:1}]};
+  const event=(name,data)=>'event: '+name+'\ndata: '+JSON.stringify(data)+'\n\n';
+  const fetcher=async()=>{
+    if(calls++===0)return new Response(
+      event('edit_points',{index:0,offset:0,edit:{...edit,points:[edit.points[0]]}})+
+      event('edit_points',{index:0,offset:1,edit})+
+      event('edit',{index:0,edit,pointsStreamed:true})+
+      event('result',{status:200,body:{tool:'apply_edits',args:{edits:[edit]},continuation:'a'}}),
+      {headers:{'content-type':'text/event-stream'}});
+    return Response.json(calls===2?{tool:'finish',args:{message:'完成'},continuation:'b'}:
+      {tool:'review_result',args:{accepted:true,issues:[]}});
+  };
+  await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'線を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
+  const snap=base.snapshot(),doc=getAnimationCelDocument(snap.animation,snap.active.frameId,snap.active.layerId);
+  assert.equal(commits,2);assert.deepEqual([...doc.pixels.slice(17,21)],[1,1,1,1]);
+});

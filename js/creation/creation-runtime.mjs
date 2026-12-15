@@ -101,7 +101,7 @@ export async function mountCreationRuntime({
   }
 
   try {
-    const { mountDrawLiveSessionPanel } = await import('./draw-live-session-panel.mjs?rev=20261215-incremental-1');
+    const { mountDrawLiveSessionPanel } = await import('./draw-live-session-panel.mjs?rev=20261215-stream-1');
     mountDrawLiveSessionPanel({ draw, scope, isActive: () => hostActive() && mountedModes.mode === 'draw' && !mountedModes.switching });
   } catch { /* The optional remote link must not stop local Draw. */ }
 

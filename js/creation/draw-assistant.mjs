@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {runDrawAiAgent,readDrawAiMemory,writeDrawAiMemory} from './draw-ai-agent.mjs?rev=20261215-incremental-1';
+import {runDrawAiAgent,readDrawAiMemory,writeDrawAiMemory} from './draw-ai-agent.mjs?rev=20261215-stream-1';
 
 export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette');
