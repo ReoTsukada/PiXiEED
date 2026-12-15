@@ -96,7 +96,7 @@ Deno.serve(async req=>{
   releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
-   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'medium'},max_output_tokens:2400,instructions:rules,
+   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},max_output_tokens:4000,instructions:rules,
     input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}],text:{format:{type:'json_schema',name:'proposal',strict:true,
     schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
   if(!response.ok){
