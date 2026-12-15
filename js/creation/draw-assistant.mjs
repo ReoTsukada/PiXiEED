@@ -78,7 +78,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const input=pane.querySelector('textarea'),log=pane.querySelector('[role="log"]'),status=pane.querySelector('[role="status"]');
  const send=pane.querySelector('[data-action="send"]');
  const controller=new AbortController(),conversation=[];
- let destroyed=false;
+ let destroyed=false,celSnapshotCache=null;
  function show(mode){const chat=mode==='ai';pane.hidden=!chat;document.body.classList.toggle('draw-ai-active',chat);if(chat)input.focus({preventScroll:true});}
  pane.querySelector('[data-action="close"]').onclick=()=>show('palette');
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
@@ -97,7 +97,10 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;if(timeline!==draw.getTimeline())throw Error();
-    const editor=describeEditor(s),cel=describeCel(draw,s);hasGrid=Boolean(cel?.grid);
+    const editor=describeEditor(s);
+    const cacheKey=[s.projectBinding?.projectId,s.projectBinding?.openEpoch,s.revision,s.active?.frameId,s.active?.layerId,s.width,s.height].join(':');
+    if(celSnapshotCache?.key!==cacheKey)celSnapshotCache={key:cacheKey,value:describeCel(draw,s)};
+    const cel=celSnapshotCache.value;hasGrid=Boolean(cel?.grid);
     say(prompt,'user');status.textContent='考えています…';
     const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
     const data=await res.json();
