@@ -1,5 +1,4 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {createGuestAuthAdapter} from '../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3';
 import {prepareDrawAgentPlan} from './draw-agent-plan.mjs?rev=20261117-chat-connect-1';
 
 function nearest(hex,palette){
@@ -100,6 +99,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
    const timeline=draw.getTimeline();let commands=local;
    if(!local){
     status.textContent='確認中…';
+    const {createGuestAuthAdapter}=await import('../social/guest-auth-adapter.mjs?rev=20261213-my-page-ux-3');
     const session=await createGuestAuthAdapter().getSession();
     if(!session||session.user.is_anonymous){status.textContent='マイページでログインしてください。';return;}
     if(!valid())return;if(timeline!==draw.getTimeline())throw Error();
