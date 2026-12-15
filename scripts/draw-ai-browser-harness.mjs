@@ -56,7 +56,13 @@ try{
     const original=await page.evaluate(()=>window.testPixel());
     await page.locator('.px-assist-panel:visible textarea').fill('赤い点を描いて');
     await page.locator('.px-assist-panel:visible .px-assist-send').click();
-    await page.getByText('赤い点を描きました。',{exact:false}).waitFor({timeout:20000});
+    try {
+      await page.getByText('赤い点を描きました。',{exact:false}).waitFor({timeout:20000});
+    } catch(error) {
+      console.error('AI browser diagnostics', {calls, panel:await page.locator('.px-assist-panel:visible').innerText(),
+        state:await page.evaluate(()=>({busy:window.testDraw.getAgentState({includePixels:false}).busy,shared:window.testDraw.isSharedCanvas()}))});
+      throw error;
+    }
     assert.equal(calls,2);
     assert.notEqual(await page.evaluate(()=>window.testPixel()),original);
     const after=await board.boundingBox();
