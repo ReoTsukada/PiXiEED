@@ -86,6 +86,7 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
   const type = raw.type;
   const fields = {
     'pixel.set': ['type', 'frameId', 'layerId', 'x', 'y', 'colorIndex'],
+    'raster.paint': ['type', 'frameId', 'layerId', 'runs'],
     'pixels.set': ['type', 'frameId', 'layerId', 'pixels'],
     stroke: ['type', 'frameId', 'layerId', 'points', 'colorIndex', 'brushSize'],
     spray: ['type', 'frameId', 'layerId', 'x', 'y', 'colorIndex', 'radius', 'passes', 'seed'],
@@ -133,6 +134,21 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     return { x: value.x, y: value.y };
   };
   switch (type) {
+    case 'raster.paint': {
+      if (!Array.isArray(raw.runs) || raw.runs.length < 1 || raw.runs.length > 65536) throw new RangeError('Invalid raster runs');
+      let work = 0;
+      const runs = raw.runs.map(run => {
+        ownKeysOnly(run, new Set(['y', 'x1', 'x2', 'colorIndex']), 'run');
+        const y = requireInt(run.y, 'y', 0, height - 1);
+        const x1 = requireInt(run.x1, 'x1', 0, width - 1);
+        const x2 = requireInt(run.x2, 'x2', x1, width - 1);
+        work += x2 - x1 + 1;
+        if (work > width * height * 4) throw new RangeError('Raster work exceeds canvas limit');
+        return { y, x1, x2, colorIndex: colorIndex(run.colorIndex) };
+      });
+      const targetLayerId = layerId(); assertWritableLayer(targetLayerId);
+      return { type, frameId: frameId(), layerId: targetLayerId, runs };
+    }
     case 'pixel.set': {
       const cell = normalizePixelChange({ x: raw.x, y: raw.y, colorIndex: raw.colorIndex }, context);
       const targetLayerId = layerId(); assertWritableLayer(targetLayerId);
