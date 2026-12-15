@@ -3427,7 +3427,7 @@ function beginDrawAiSession({ isAuthorized } = {}) {
   const fresh = () => {
     if (closed) throw new Error('AIセッションは終了しました。');
     drawAgentEnsureAuthorized(isAuthorized, initial.projectBinding);
-    assertDrawAgentPrecondition(initial, getDrawAgentState({ includePixels: false }));
+    assertDrawAgentPrecondition({ expectedRevision: initial.revision, projectBinding: initial.projectBinding }, getDrawAgentState({ includePixels: false }));
     if (drawAgentIsBusy() || projectSharing?.connected() || proTarget || animationSession.animation !== original) throw new Error('作品の状態が変わりました。');
     const currentMask = selectionMask();
     if (Boolean(mask) !== Boolean(currentMask) || mask && (mask.length !== currentMask.length || mask.some((v,i) => v !== currentMask[i]))) throw new Error('選択範囲が変わりました。');
