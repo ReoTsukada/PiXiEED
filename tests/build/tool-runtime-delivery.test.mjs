@@ -109,8 +109,10 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.internalizedUrls.includes(cameraSettings));
   assert(plan.physicalFiles.has('js/creation/camera-canvas-settings.mjs'));
   const socialModules = [...plan.runtimeGraph.modules.keys()].filter(url => url.includes('/social/'));
-  assert.deepEqual(socialModules, ['/js/social/tool-return.mjs?rev=20261021-jigsaw-public-1'],
-    'Only the shared, versioned navigation helper belongs in the editor runtime; social UI/auth modules stay excluded.');
+  assert.deepEqual(socialModules, [
+    '/js/social/tool-return.mjs?rev=20261021-jigsaw-public-1',
+    '/js/social/guest-auth-adapter.mjs',
+  ], 'Only shared navigation and session helpers belong in the editor runtime; social account UI stays excluded.');
   assert(plan.physicalFiles.has('js/pixel-lens/app.mjs'));
   for (const optional of ['draw-text-panel.mjs', 'draw-color-adjustment-panel.mjs', 'draw-text-rasterizer.mjs', 'draw-color-adjustment.mjs', 'draw-normal-map-panel.mjs', 'draw-normal-map.mjs']) {
     assert(![...plan.physicalFiles].some(file => file.endsWith('/' + optional)));
