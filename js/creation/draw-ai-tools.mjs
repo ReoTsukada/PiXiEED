@@ -1,3 +1,4 @@
+import {stampRuns} from './draw-ai-stamp.mjs?rev=20261215-stamp-1';
 import { gridRuns, mirroredRuns, outlineRuns, perceptualRamp, measurePixelQuality, cubicPoints, sparkRuns } from './draw-ai-pixel-methods.mjs?rev=20261215-pixel-methods-1';
 import { getAnimationCelDocument, composeAnimationFrameRgba } from './animation-core.mjs?rev=20261116-normal-release-2';
 
@@ -159,6 +160,12 @@ export async function applyDrawAiEdits(session,edits,signal) {
       const points=sparkRuns(point(e.at,w,h),e.radius,e.count,e.seed,w,h,mask);
       const ci=await ensureColor(session,e.color,signal);
       const runs=points.map(p=>({y:p.y,x1:p.x,x2:p.x,colorIndex:ci}));
+      if(runs.length)await stageRuns(session,runs,signal);
+      results.push({kind:e.kind,runs:runs.length});continue;
+    }else if(e.kind==='stamp'){
+      const raw=stampRuns(e.rows,e.colors,e.placements,w,h,mask),indices=[];
+      for(const c of e.colors)indices.push(await ensureColor(session,c,signal));
+      const runs=raw.map(r=>({...r,colorIndex:r.colorIndex===null?null:indices[r.colorIndex]}));
       if(runs.length)await stageRuns(session,runs,signal);
       results.push({kind:e.kind,runs:runs.length});continue;
     }else if(e.kind==='grid'){

@@ -1,4 +1,4 @@
-import { mountDrawMode } from './draw-page.mjs?rev=20261215-agent-2';
+import { mountDrawMode } from './draw-page.mjs?rev=20261215-progress-1';
 
 if (new URLSearchParams(location.search).get('gameEditor') === 'spot') {
   document.documentElement.dataset.gameDrawRuntime = 'true';

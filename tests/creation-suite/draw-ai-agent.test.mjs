@@ -128,3 +128,35 @@ test('streamed progress and final result survive split network chunks',async()=>
   assert.equal(events.length,1);
   await assert.rejects(readDrawAiResponse(new Response('event: progress\ndata: {}\n\n',{headers:{'content-type':'text/event-stream'}})));
 });
+test('a productive session can continue beyond twelve steps',async()=>{
+  const base=fixture();let calls=0,commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
+  const fetcher=async()=>{
+    const i=calls++;
+    if(i<15)return Response.json({tool:'inspect_region',args:{x:i,y:0,width:1,height:1,frame:-1,layer:-1},continuation:'next'});
+    if(i===15)return Response.json({tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'next'});
+    if(i===16)return Response.json({tool:'finish',args:{message:'完成'},continuation:'review'});
+    return Response.json({tool:'review_result',args:{accepted:true,issues:[]}});
+  };
+  await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
+  assert.equal(calls,18);assert.equal(commits,1);
+});
+test('budget exhaustion previews partial work and commits only on acceptance',async()=>{
+  for(const accept of [true,false]){
+    const base=fixture();let calls=0,commits=0,asked=0;
+    const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
+    const fetcher=async()=>calls++===0
+      ?Response.json({tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'next'})
+      :Response.json({reason:'limit'},{status:403});
+    const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=> 'image',fetcher,
+      confirmPartial:async({image})=>{asked++;assert.equal(image,'image');return accept;}});
+    assert.equal(asked,1);assert.equal(commits,Number(accept));assert.match(result.message,accept?/適用/:/破棄/);
+  }
+});
+test('repeated inspection stops without committing',async()=>{
+  const base=fixture();let calls=0,commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;},close(){},requiresConfirmation:false})};
+  await assert.rejects(runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'調べて',isAuthorized:()=>true,preview:()=>'',
+    fetcher:async()=>{calls++;return Response.json({tool:'inspect_quality',args:{},continuation:'next'});}}),/繰り返/);
+  assert.equal(calls,4);assert.equal(commits,0);
+});

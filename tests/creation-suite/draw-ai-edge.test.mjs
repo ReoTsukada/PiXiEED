@@ -45,4 +45,11 @@ let replay=await request(a.body.continuation);assert.equal(replay.status,409);as
 let invalid=await request(a.body.continuation+'x');assert.equal(invalid.status,409);
 let mismatch=await request(b.body.continuation,'別の依頼');assert.equal(mismatch.status,409);
 mode='incomplete';let partial=await request(b.body.continuation);assert.equal(partial.body.retry,true);assert.equal(charges.length,3);
+mode='complete';
+let next=null;
+for(let step=0;step<16;step++){
+  const result=await request(next);
+  assert.equal(result.status,200);assert.equal(result.body.step,step);assert.ok(result.body.continuation);
+  next=result.body.continuation;
+}
 });

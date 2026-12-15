@@ -4,6 +4,7 @@ import {createAnimation,getAnimationCelDocument} from '../../js/creation/animati
 import {prepareDrawAgentPlan} from '../../js/creation/draw-agent-plan.mjs';
 import {applyDrawAiEdits,inspectDrawAiQuality} from '../../js/creation/draw-ai-tools.mjs';
 import {gridRuns,mirroredRuns,outlineRuns,perceptualRamp,colorDistance,cubicPoints,sparkRuns} from '../../js/creation/draw-ai-pixel-methods.mjs';
+import {stampRuns} from '../../js/creation/draw-ai-stamp.mjs';
 
 function fixture(mask=null){
   let animation=createAnimation({width:8,height:8,palette:['#000000','#ff0000','#ffffff']});
@@ -14,6 +15,20 @@ function fixture(mask=null){
   }};
 }
 const doc=s=>{const {animation:a,active}=s.snapshot();return getAnimationCelDocument(a,active.frameId,active.layerId);};
+test('stamps rotate, mirror, scale and preserve selection',async()=>{
+  const placement={at:{x:1,y:1},scale:2,turns:1,flipX:false};
+  const s=fixture();
+  await applyDrawAiEdits(s,[{kind:'stamp',colors:['#ff0000','#ffffff'],rows:['01','0.'],placements:[placement]}]);
+  assert.equal(doc(s).pixels[1*8+1],1);
+  assert.equal(doc(s).pixels[1*8+3],1);
+  assert.equal(doc(s).pixels[3*8+1],-1);
+  assert.equal(doc(s).pixels[3*8+3],2);
+  const mask=new Uint8Array(64);mask[9]=1;
+  assert.deepEqual(stampRuns(['0'],['#ff0000'],[{at:{x:1,y:1},scale:2,turns:0,flipX:true}],8,8,mask),
+    [{y:1,x1:1,x2:1,colorIndex:0}]);
+  assert.throws(()=>stampRuns(['0'],['#ff0000'],[{...placement,at:{x:8,y:8}}],8,8));
+  assert.throws(()=>stampRuns(['0'],['#ff0000'],Array(33).fill(placement),8,8));
+});
 test('grid supports skips, erasure, bounds and selection',async()=>{
   const mask=new Uint8Array(64);mask[9]=1;mask[10]=1;
   const s=fixture(mask),before=s.snapshot();

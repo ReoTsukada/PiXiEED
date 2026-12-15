@@ -3420,7 +3420,7 @@ function beginDrawAiSession({ isAuthorized } = {}) {
   if (drawAgentIsBusy() || projectSharing?.connected() || proTarget) throw new Error('編集中の作品ではAIを開始できません。');
   const original = animationSession.animation;
   const mask = selectionMask()?.slice() || null;
-  let draft = original, active = { ...initial.active }, stages = 0, work = 0, closed = false, confirmation = false;
+  let draft = original, active = { ...initial.active }, closed = false, confirmation = false;
   const allowed = new Set(['pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','palette.add','palette.replace',
     'color.adjust','layer.select','layer.add','layer.rename','layer.visibility','layer.opacity','layer.move',
     'frame.select','frame.add','frame.duration','frame.move','selection.transform','canvas.resize','canvas.scale']);
@@ -3437,7 +3437,8 @@ function beginDrawAiSession({ isAuthorized } = {}) {
     async stage(operations, signal) {
       fresh();
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-      if (!Array.isArray(operations) || !operations.length || operations.length > 256 || ++stages > 128) throw new Error('編集量が上限を超えました。');
+      if (!Array.isArray(operations) || !operations.length || operations.length > 256) throw new Error('編集量が上限を超えました。');
+      let work = 0;
       for (const op of operations) {
         if (!allowed.has(op?.type)) throw new Error('許可されていないAI操作です。');
         if (mask && !['pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','color.adjust','selection.transform','palette.add'].includes(op.type)) throw new Error('選択中は範囲内の描画だけ変更できます。');
