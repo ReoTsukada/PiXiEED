@@ -257,7 +257,7 @@
   "css/conversion-source-preview.css": "20261110-output-layout-7",
   "js/creation/draw-input-settings.mjs": "20261213-brush-shape-1",
   "css/profile-workspace.css": "20261212-my-layout-1",
-  "js/creation/draw-assistant.mjs": "20261215-fullscreen-ai-chat-1",
+  "js/creation/draw-assistant.mjs": "20261215-ai-clear-command-1",
   "js/creation/shared-project-cards.mjs": "20261212-grid-1",
   "js/creation/shared-preview-worker.mjs": "20261212-grid-1"
 }
