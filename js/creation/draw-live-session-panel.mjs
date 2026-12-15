@@ -266,7 +266,7 @@ export function mountDrawLiveSessionPanel({ draw, scope, isActive }) {
   async function showAssistant(mode){
     if(assistant?.open){assistant.show(mode);return;}
     if(!assistantMountPending)assistantMountPending=(async()=>{
-      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261215-ai-unlimited-1');
+      const {openAssistant}=await import('./draw-assistant.mjs?rev=20261215-ai-period-budget-1');
       if(!scope.disposed)assistant=openAssistant(draw,scope,isActive,external,mode);
     })();
     await assistantMountPending;
