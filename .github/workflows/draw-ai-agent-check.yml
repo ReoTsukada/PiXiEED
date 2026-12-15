@@ -26,6 +26,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test agent and existing Draw operations
         run: node --test tests/creation-suite/draw-ai-*.test.mjs tests/creation-suite/draw-agent-*.test.mjs
+      - name: Test complete site
+        run: npm test
       - name: Build site
         run: npm run build -- --output "$RUNNER_TEMP/pixieed-ai-site"
       - name: Install browser
