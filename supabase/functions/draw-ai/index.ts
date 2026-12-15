@@ -56,7 +56,7 @@ Return a JSON object with a useful design explanation and a commands array. Each
 "frame-select zeroBasedIndex"
 "layer-add name"
 "layer-select zeroBasedIndex"
-Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Resize/scale must be the only command in a response because pixel coordinates depend on canvas dimensions. Prefer compact commands. Use only as many as needed. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
+Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Resize/scale must be the only command in a response because pixel coordinates depend on canvas dimensions. Prefer compact commands. Use at most 256 edit commands per batch and use shapes or palette operations where possible. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
@@ -108,7 +108,7 @@ Deno.serve(async req=>{
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),
    body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},...(reservation.tier==='unlimited'?{}:{max_output_tokens:reservation.maxOutputTokens}),instructions:rules,
     input,text:{format:{type:'json_schema',name:'proposal',strict:true,
-    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string',minLength:1,maxLength:160}}}}}}})});
+    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',maxItems:256,items:{type:'string',minLength:1,maxLength:160}}}}}}})});
   if(!response.ok){
    const providerError=await response.json().catch(()=>null);
    const details=providerError?.error;
