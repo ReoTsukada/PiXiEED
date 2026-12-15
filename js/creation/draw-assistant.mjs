@@ -56,12 +56,8 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  pane.innerHTML='<style>'+
  '.px-assist-panel{box-sizing:border-box;position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
- 'body.draw-ai-active .site-header,body.draw-ai-active .app-tabs{display:none!important}'+
  'body.draw-ai-active #main{inset:0!important;padding:0!important}'+
- 'body.draw-ai-active .draw-page{display:grid!important;grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important}'+
- 'body.draw-ai-active .draw-board{grid-area:stage;min-width:0;min-height:0;border:0!important;border-radius:0!important;background:transparent!important}'+
  'body.draw-ai-active #draw-canvas{width:min(96vw,96dvh)!important;max-height:100%!important}'+
- 'body.draw-ai-active .draw-controls,body.draw-ai-active .draw-control-dock,body.draw-ai-active .draw-meta{display:none!important}'+
  '.px-assist-head{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;gap:8px;min-height:34px;pointer-events:none}'+
  '.px-assist-head strong{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 8px #000}'+
  '.px-assist-head button,.px-assist-send{pointer-events:auto;border:1px solid #ffffff38;border-radius:999px;background:#15222cbb;color:#fff;font:inherit;cursor:pointer;backdrop-filter:blur(12px)}'+
