@@ -13,6 +13,7 @@ function command(line,s){
  const [kind,...args]=line.trim().split(/\s+/);
  const frameAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const frame=s.frames[Number(index)];if(!frame)throw Error();return frame.id;};
  const layerAt=index=>{if(!/^\d{1,2}$/.test(index))throw Error();const layer=s.layers[Number(index)];if(!layer||['music','normal'].includes(layer.role)||layer.locked||!layer.visible)throw Error();return layer.id;};
+ if(kind==='clear'&&args.length===0)return {type:'cel.clear',...s.active};
  if(kind==='fill'&&args.length===3){const [x,y]=args.slice(0,2).map(v=>/^\d{1,4}(px)?$/.test(v)?parseInt(v,10):NaN);if(![x,y].every(Number.isInteger)||x>=s.width||y>=s.height)throw Error();return {type:'fill',...s.active,x,y,colorIndex:nearest(args[2],s.palette)};}
  if(kind==='palette-set'&&args.length===2&&/^\d{1,3}$/.test(args[0])){const index=Number(args[0]);if(index>=s.palette.length)throw Error();return {type:'palette.replace',index,color:args[1]};}
  if(kind==='resize'&&args.length===2){const [width,height]=args.map(Number);if(!args.every(v=>/^\d{1,4}$/.test(v))||width<1||height<1||width>1028||height>1028)throw Error();return {type:'canvas.resize',width,height,anchor:'center'};}
