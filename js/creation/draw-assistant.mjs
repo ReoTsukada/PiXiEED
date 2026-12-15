@@ -56,8 +56,6 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  pane.innerHTML='<style>'+
  '.px-assist-panel{box-sizing:border-box;position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
- 'body.draw-ai-active #main{inset:0!important;padding:0!important}'+
- 'body.draw-ai-active #draw-canvas{width:min(96vw,96dvh)!important;max-height:100%!important}'+
  '.px-assist-head{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;gap:8px;min-height:34px;pointer-events:none}'+
  '.px-assist-head strong{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 8px #000}'+
  '.px-assist-head button,.px-assist-send{pointer-events:auto;border:1px solid #ffffff38;border-radius:999px;background:#15222cbb;color:#fff;font:inherit;cursor:pointer;backdrop-filter:blur(12px)}'+
