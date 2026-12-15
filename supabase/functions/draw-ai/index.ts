@@ -120,7 +120,7 @@ Deno.serve(async req=>{
   const cached=usage.input_tokens_details?.cached_tokens||0;
   const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
 
-  const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+(reservation.reserve||2500000)-actual);
+  const remainingNanoUsd=reservation.tier==='unlimited'?null:Math.max(0,(reservation.remaining||0)+(reservation.reserve||2500000)-actual);
   if(data.status!=='completed'){
    console.error('draw-ai response incomplete',JSON.stringify({status:data.status,
     reason:typeof data.incomplete_details?.reason==='string'?data.incomplete_details.reason:undefined,
