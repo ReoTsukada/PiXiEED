@@ -96,21 +96,36 @@ Deno.serve(async req=>{
   releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
-   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'high'},max_output_tokens:2400,instructions:rules,
+   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'medium'},max_output_tokens:2400,instructions:rules,
     input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}],text:{format:{type:'json_schema',name:'proposal',strict:true,
     schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
-  if(!response.ok){await settle(0,false);return reply(502);}
+  if(!response.ok){
+   const providerError=await response.json().catch(()=>null);
+   const details=providerError?.error;
+   console.error('draw-ai upstream error',JSON.stringify({status:response.status,
+    type:typeof details?.type==='string'?details.type.slice(0,64):undefined,
+    code:typeof details?.code==='string'?details.code.slice(0,80):undefined,
+    requestId:response.headers.get('x-request-id')}));
+   await settle(0,false);
+   return reply(response.status===429?503:502,{reason:'upstream',upstreamStatus:response.status});
+  }
   const data=await response.json();
   const usage=data.usage||{};
   const cached=usage.input_tokens_details?.cached_tokens||0;
   const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
 
   const remainingNanoUsd=Math.max(0,(reservation.remaining||0)+(reservation.reserve||2500000)-actual);
-  if(data.status!=='completed')throw Error();
+  if(data.status!=='completed'){
+   console.error('draw-ai response incomplete',JSON.stringify({status:data.status,
+    reason:typeof data.incomplete_details?.reason==='string'?data.incomplete_details.reason:undefined,
+    requestId:typeof data.id==='string'?data.id:undefined}));
+   await settle(0,false);
+   return reply(503,{reason:'incomplete'});
+  }
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
   if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
   if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase|fill)\s/.test(command.trim())))throw Error();
   await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
- }catch{try{await releaseReservation?.();}catch{}return reply(502);}
+ }catch(error){console.error('draw-ai request failed',error instanceof Error?error.name:'unknown');try{await releaseReservation?.();}catch{}return reply(502);}
 });
