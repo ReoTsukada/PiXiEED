@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {prepareDrawAgentPlan} from './draw-agent-plan.mjs?rev=20261117-chat-connect-1';
+import {prepareDrawAgentPlan} from './draw-agent-plan.mjs?rev=20261215-ai-period-budget-1';
 
 function nearest(hex,palette){
  if(!/^#[0-9a-f]{6}$/i.test(hex))throw Error();
@@ -83,6 +83,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  let destroyed=false,celSnapshotCache=null;
  function show(mode){const chat=mode==='ai';pane.hidden=!chat;document.body.classList.toggle('draw-ai-active',chat);if(chat)input.focus({preventScroll:true});}
  pane.querySelector('[data-action="close"]').onclick=()=>show('palette');
+ const formatReset=value=>{const d=new Date(value);return value&&Number.isFinite(d.getTime())?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(d)+'に回復':'次の期間に回復';};
  const say=(text,kind='assistant')=>{log.querySelector('.px-assist-welcome')?.remove();const p=document.createElement('div');p.className='px-assist-message '+kind;p.textContent=text;log.append(p);log.scrollTop=log.scrollHeight;};
  const valid=()=>!destroyed&&isActive()&&!draw.isSharedCanvas()&&!draw.proTargetStatus()&&!controller.signal.aborted;
  const lock=value=>{send.disabled=value;};
@@ -104,17 +105,17 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
     if(celSnapshotCache?.key!==cacheKey)celSnapshotCache={key:cacheKey,value:describeCel(draw,s)};
     const cel=celSnapshotCache.value;hasGrid=Boolean(cel?.grid);
     say(prompt,'user');status.textContent='考えています…';
-    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(43000)])});
+    const res=await fetch(config.url+'/functions/v1/draw-ai',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prompt,editor,cel,history:conversation.slice(-6)}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(105000)])});
     const data=await res.json();
-    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'今日のAI利用枠を使い切りました。日本時間0時に回復します。':res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===413?'送信データが大きすぎます。作品のサイズを小さくして再送信してください。':res.status===503?'AIに接続できません。時間をおいて再送信してください。':'AIの返答を取得できませんでした。';return;}
-    const budget=Number(data.budgetNanoUsd)||(data.tier==='pro'?25000000:5000000),remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
-    left=data.tier==='unlimited'?'AI利用枠 無制限':'今日のAI枠 残り約'+remaining+'% · 日本時間0時に回復';say(data.message);
+    if(!res.ok){status.textContent=res.status===401?'無料AIを使うには、マイページでログインしてください。':res.status===403&&data.reason==='limit'?'AI利用枠を使い切りました。'+formatReset(data.resetAt):res.status===429&&data.reason==='cooldown'?'続けて送信するには4秒ほどお待ちください。':res.status===413?'送信データが大きすぎます。作品のサイズを小さくして再送信してください。':res.status===503?'AIに接続できません。時間をおいて再送信してください。':'AIの返答を取得できませんでした。';return;}
+    const budget=Number(data.budgetNanoUsd)||1,remaining=Math.max(0,Math.min(100,Math.round((data.remainingNanoUsd||0)/budget*100)));
+    left=data.tier==='unlimited'?'AI利用枠 無制限':(data.tier==='pro'?'月間':'週間')+'AI枠 残り約'+remaining+'% · '+formatReset(data.resetAt);say(data.message);
     conversation.push({role:'user',content:prompt},{role:'assistant',content:String(data.message).slice(0,400)});
     if(conversation.length>6)conversation.splice(0,conversation.length-6);if(input.value.trim()===prompt)input.value='';
     commands=Array.isArray(data.commands)?data.commands:[];
    }
    if(!commands.length){status.textContent=(left?left+' · ':'')+'今回はキャンバスの変更はありません。';return;}
-   if(commands.length>32||!valid()||timeline!==draw.getTimeline())throw Error();
+   if(commands.length>256||!valid()||timeline!==draw.getTimeline())throw Error();
    if(!hasGrid&&commands.some(c=>/^fill\s/.test(c.trim())))throw Error();
    const commandState={...s,palette:[...s.palette]};const parsed=commands.map(c=>{const op=command(c,commandState);if(op.type==='palette.replace')commandState.palette[op.index]=op.color;return op;});
    if(parsed.some(op=>op.type==='canvas.resize'||op.type==='canvas.scale')&&parsed.length>1)throw Error();

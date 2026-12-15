@@ -12,7 +12,7 @@ import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-norm
 import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261116-normal-release-2';
 import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=20261117-chat-connect-1';
 
-export const DRAW_AGENT_MAX_BATCH_OPERATIONS = 32;
+export const DRAW_AGENT_MAX_BATCH_OPERATIONS = 256;
 export const DRAW_AGENT_MAX_PLANNED_PIXELS = 8_000_000;
 
 const sameActive = (a, b) => a?.frameId === b?.frameId && a?.layerId === b?.layerId;
