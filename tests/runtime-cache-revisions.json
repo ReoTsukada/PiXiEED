@@ -233,7 +233,7 @@
   "js/creation/text-tools.mjs": "20261117-normal-apply-1",
   "js/creation/draw-agent-operations.mjs": "20261117-chat-connect-1",
   "js/creation/draw-live-session.mjs": "20261213-resume-1",
-  "js/creation/draw-live-session-panel.mjs": "20261214-mobile-ai-toggle-2",
+  "js/creation/draw-live-session-panel.mjs": "20261215-ai-clear-command-2",
   "css/draw-live-session.css": "20261213-unified-1",
   "css/ai-connect.css": "20261117-chat-connect-1",
   "js/creation/draw-agent-plan.mjs": "20261117-chat-connect-1",
