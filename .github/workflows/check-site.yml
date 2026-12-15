@@ -88,17 +88,6 @@ jobs:
           PIXIEED_SNS_SKIP_BENCH: '1'
           PIXIEED_SNS_REPORT: /tmp/pixieed-social-browser
         run: node scripts/social-loading-browser-harness.mjs
-      - name: Verify AI chat on desktop and mobile
-        env:
-          PIXIEED_PLAYWRIGHT_MODULE: /tmp/pixieed-browser/node_modules/playwright/index.mjs
-          PIXIEED_CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-          PIXIEED_BROWSER_BASE_URL: http://127.0.0.1:4189
-        run: |
-          python3 -m http.server 4189 --bind 127.0.0.1 --directory /tmp/pixieed-site-check > /tmp/pixieed-ai-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          node --input-type=module -e "for (let i = 0; i < 30; i++) { try { if ((await fetch('http://127.0.0.1:4189/draw/editor.html')).ok) process.exit(0); } catch {} await new Promise(r => setTimeout(r, 200)); } process.exit(1);"
-          node scripts/draw-ai-browser-harness.mjs
       - name: Retain browser verification evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -111,4 +100,3 @@ jobs:
             /tmp/pixieed-creation-browser/**/*.json
           if-no-files-found: ignore
           retention-days: 7
-

@@ -1,0 +1,44 @@
+name: Draw AI agent checks
+on:
+  pull_request:
+    paths:
+      - 'js/creation/draw-ai-*.mjs'
+      - 'js/creation/draw-agent-*.mjs'
+      - 'js/creation/draw-assistant.mjs'
+      - 'js/creation/draw-page.mjs'
+      - 'supabase/functions/draw-ai-agent/**'
+      - 'supabase/migrations/*draw_ai_agent*'
+      - 'tests/creation-suite/draw-ai-*.test.mjs'
+      - 'scripts/draw-ai-browser-harness.mjs'
+      - '.github/workflows/draw-ai-agent-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test agent and existing Draw operations
+        run: node --test tests/creation-suite/draw-ai-*.test.mjs tests/creation-suite/draw-agent-*.test.mjs
+      - name: Build site
+        run: npm run build -- --output "$RUNNER_TEMP/pixieed-ai-site"
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pixieed-browser" --no-save --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/pixieed-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify desktop and mobile AI chat
+        env:
+          PIXIEED_PLAYWRIGHT_MODULE: ${{ runner.temp }}/pixieed-browser/node_modules/playwright/index.mjs
+          PIXIEED_BROWSER_BASE_URL: http://127.0.0.1:4189
+        run: |
+          python3 -m http.server 4189 --bind 127.0.0.1 --directory "$RUNNER_TEMP/pixieed-ai-site" > "$RUNNER_TEMP/pixieed-ai-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node --input-type=module -e "for (let i = 0; i < 30; i++) { try { if ((await fetch('http://127.0.0.1:4189/draw/editor.html')).ok) process.exit(0); } catch {} await new Promise(r => setTimeout(r, 200)); } process.exit(1);"
+          node scripts/draw-ai-browser-harness.mjs
