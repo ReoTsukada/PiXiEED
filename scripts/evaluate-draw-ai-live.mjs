@@ -22,7 +22,7 @@ globalThis.fetch=async(url,options={})=>{
       const body=JSON.parse(options.body),context=JSON.parse(body.input.at(-1).content[0].text);
       const edit=context.prompt.includes('白い点')?{kind:'paint',points:[{x:1,y:1}],color:'#ffffff',size:1}:
         {kind:'palette',action:'replace',index:1,color:'#0000ff'};
-      const tool=context.step===0?{name:'apply_edits',arguments:JSON.stringify({edits:[edit]})}:
+      const tool=body.tools[0]?.name==='review_result'?{name:'review_result',arguments:JSON.stringify({accepted:true,issues:[]})}:context.step===0?{name:'apply_edits',arguments:JSON.stringify({edits:[edit]})}:
         {name:'finish',arguments:JSON.stringify({message:'完了',memory:{}})};
       const response={status:'completed',usage:{input_tokens:2000,output_tokens:100},output:[{type:'function_call',...tool}]};
       return new Response('data: '+JSON.stringify({type:'response.completed',response})+'\n\n',{headers:{'content-type':'text/event-stream'}});

@@ -28,7 +28,11 @@ globalThis.fetch=async(url,opt={})=>{
   }
   throw Error('unexpected '+url);
 };
-await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const edge=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+assert.equal(edge.pixelSkillVersion,'1.0.0');
+assert.deepEqual(edge.selectPixelSkills('風景の背景を描いて').map(s=>s[0]),['foundation','landscape']);
+assert.ok(edge.selectPixelSkills('編集', {selection:{count:2}}).some(s=>s[0]==='editing'));
+assert.ok(edge.selectPixelSkills('キャラクター 人体 顔 配色 陰影 アニメ').length<=4);
 const {readDrawAiResponse}=await import('../../js/creation/draw-ai-agent.mjs');
 const request=async(continuation=null,prompt='赤い部分を青くして')=>{
   const r=await handler(new Request('https://edge.test',{method:'POST',headers:{authorization:'Bearer user'},body:JSON.stringify({prompt,editor:{width:16,height:16},continuation})}));

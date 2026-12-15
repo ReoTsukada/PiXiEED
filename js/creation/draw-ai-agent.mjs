@@ -1,4 +1,4 @@
-import { describeDrawAi, inspectDrawAi, inspectDrawAiObjects, drawAiPreview, drawAiDifference, applyDrawAiEdits, isPlainRedRoseRequest, drawRedRose } from './draw-ai-tools.mjs?rev=20261215-agent-2';
+import { describeDrawAi, inspectDrawAi, inspectDrawAiObjects, drawAiPreview, drawAiDifference, applyDrawAiEdits, inspectDrawAiQuality, hasNativeDrawChange, isPlainRedRoseRequest, drawRedRose } from './draw-ai-tools.mjs?rev=20261215-pixel-skills-1';
 
 const memoryFields=['goal','style','palette','character','preferences','plan'];
 const cleanMemory=value=>Object.fromEntries(memoryFields.map(k=>[k,typeof value?.[k]==='string'?value[k].slice(0,500):'']));
@@ -46,9 +46,10 @@ export function readDrawAiMemory(user,binding) {
 export function writeDrawAiMemory(user,binding,history,memory) {
   try {sessionStorage.setItem(cacheKey(user,binding),JSON.stringify({history:history.slice(-24).map(m=>({role:m.role,content:safeMessage(m.content)})),memory:cleanMemory(memory)}));}catch{}
 }
-export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},confirmAction=message=>window.confirm(message),fetcher=fetch,preview=drawAiPreview}) {
+export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},confirmAction=message=>window.confirm(message),fetcher=fetch,preview=drawAiPreview,onMetrics=()=>{}}) {
   const session=draw.beginAiSession({isAuthorized});
   let continuation=null,observations=null,failures=0,staged=false,visualEdit=false,lastSignature='',lastPreview=null,quota=null;
+  let reviewing=false,reviews=0,pendingMessage='',pendingMemory=null,rejectedSnapshot=null,rejectedImage=null,rejectedIssues=[];
   const needsEdit=isDrawAiEditRequest(prompt,history);
   const previousUser=[...history].reverse().find(m=>m.role==='user')?.content||'';
   const drawingRequest=/(?:描いて|書いて|塗って|draw\b|paint\b)/iu.test(
@@ -93,9 +94,11 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       check();onStatus(staged?'編集結果を検証しています…':'AIが制作方針を考えています…');
       const res=await fetcher(config.url+'/functions/v1/draw-ai-agent',{method:'POST',
         headers:{apikey:config.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({prompt,history:history.slice(-24),memory:cleanMemory(memory),editor,observations,images:lastPreview.images,continuation,failures}),
+        body:JSON.stringify({prompt,history:history.slice(-24),memory:cleanMemory(memory),editor,observations,images:reviewing&&rejectedImage?[lastPreview.images[0],rejectedImage]:lastPreview.images,continuation,failures,review:reviewing}),
         signal:AbortSignal.any([overall,AbortSignal.timeout(105000)])});
       const envelope=await readDrawAiResponse(res,onStatus),data=envelope.body||{};
+      // Session-only counters contain no prompt, image or account data.
+      onMetrics({step,review:reviewing,skills:Array.isArray(data.skills)?data.skills:[],nanoUsd:Number.isSafeInteger(data.actual)?data.actual:null,effort:data.effort??null,reviewAccepted:data.tool==='review_result'?data.args?.accepted:null});
       if(envelope.status<200||envelope.status>=300){
         const message=data.reason==='limit'?'AI利用枠を使い切りました。':data.reason==='cooldown'?'少し待ってから送信してください。':
           envelope.status===401?'マイページでログインしてください。':data.reason==='continuation'?'AIの継続期限が切れました。':'AIに接続できませんでした。変更は適用していません。';
@@ -103,10 +106,28 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       }
       continuation=data.continuation;
       quota={tier:data.tier,remaining:data.remaining,budget:data.budget,resetAt:data.resetAt};
+      if(reviewing&&data.tool==='review_result'){
+        reviewing=false;
+        if(data.args?.accepted===true){
+          const quality=inspectDrawAiQuality(initial,session.snapshot());
+          if(quality.comparable&&quality.outsideSelection>0)throw new Error('選択範囲外の変更を拒否しました。');
+          const applied=commit();
+          return {message:applied?(applied.changed?pendingMessage+' Undoで戻せます。':'描画内容に変更はありませんでした。'):'変更を適用しませんでした。',memory:pendingMemory||memory,quota};
+        }
+        if(reviews>=2||!continuation)throw new Error('品質確認で改善を確認できなかったため、変更は適用していません。');
+        rejectedSnapshot=session.snapshot();rejectedImage=lastPreview.images[0];
+        rejectedIssues=Array.isArray(data.args?.issues)?data.args.issues.slice(0,4).map(s=>safeMessage(s).slice(0,300)):[];
+        observations={reviewIssues:Array.isArray(data.args?.issues)?data.args.issues.slice(0,4).map(s=>safeMessage(s).slice(0,300)):[],quality:inspectDrawAiQuality(initial,session.snapshot())};
+        failures++;continue;
+      }
+      if(reviewing&&data.retry){failures++;if(!continuation||failures>2)throw new Error('品質確認を完了できませんでした。');continue;}
+      if(reviewing)throw new Error('品質確認の応答が不正です。');
       if(data.retry){failures++;observations={error:'前回の出力が未完了でした。短いツール呼び出しに分割してください。'};if(!continuation||failures>2)break;continue;}
       if(data.tool==='inspect_region'){
         try{observations={inspection:inspectDrawAi(snap,data.args)};failures=0;}
         catch(e){failures++;observations={error:String(e.message).slice(0,300)};}
+      }else if(data.tool==='inspect_quality'){
+        observations={quality:inspectDrawAiQuality(initial,snap)};failures=0;
       }else if(data.tool==='inspect_objects'){
         try{observations={objects:inspectDrawAiObjects(snap,data.args)};failures=0;}
         catch(e){failures++;observations={error:String(e.message).slice(0,300)};}
@@ -119,7 +140,7 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
             const results=await applyDrawAiEdits(session,data.args?.edits,overall);
             const after=session.snapshot();staged=staged||after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
             const difference=drawAiDifference(snap,after);
-            visualEdit=visualEdit||difference.activePixelDifference>0;
+            visualEdit=visualEdit||difference.activePixelDifference>0||hasNativeDrawChange(snap,after);
             observations={results,difference};failures=0;
           }catch(e){
             check();const after=session.snapshot();staged=after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
@@ -142,6 +163,15 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
           if(!continuation||failures>2)throw new Error('描画を実行できませんでした。変更は適用していません。');
           observations={error:'The user requested an actual edit but no change was staged. Call apply_edits with valid operations, or explain the specific reason no change is needed.'};
           continue;
+        }
+        if(staged&&visualEdit){
+          if(!continuation||reviews>=2)throw new Error('品質確認の回数上限に達しました。変更は適用していません。');
+          const quality=inspectDrawAiQuality(initial,session.snapshot());
+          if(quality.comparable&&quality.outsideSelection>0)throw new Error('選択範囲外の変更を拒否しました。');
+          const comparison=rejectedSnapshot?inspectDrawAiQuality(rejectedSnapshot,session.snapshot()):null;
+          if(comparison?.comparable&&comparison.changed===0)throw new Error('修正による描画の変化がありません。変更は適用していません。');
+          pendingMessage=message;pendingMemory=cleanMemory(data.args?.memory);reviewing=true;reviews++;
+          observations={quality,reviewComparison:comparison?{...comparison,issues:rejectedIssues}:null};failures=0;continue;
         }
         const applied=staged?commit():null;
         return {message:staged?(applied?(applied.changed?message+' Undoで戻せます。':'描画内容に変更はありませんでした。'):'変更は適用しませんでした。'):message,memory:cleanMemory(data.args?.memory),quota};

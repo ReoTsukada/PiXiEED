@@ -260,6 +260,7 @@
   "js/creation/draw-assistant.mjs": "20261215-agent-2",
   "js/creation/shared-project-cards.mjs": "20261212-grid-1",
   "js/creation/shared-preview-worker.mjs": "20261212-grid-1",
-  "js/creation/draw-ai-agent.mjs": "20261215-agent-2",
-  "js/creation/draw-ai-tools.mjs": "20261215-agent-2"
+  "js/creation/draw-ai-agent.mjs": "20261215-pixel-skills-1",
+  "js/creation/draw-ai-tools.mjs": "20261215-pixel-skills-1",
+  "js/creation/draw-ai-pixel-methods.mjs": "20261215-pixel-methods-1"
 }

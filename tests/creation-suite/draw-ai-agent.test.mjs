@@ -97,11 +97,12 @@ test('agent reviews staged changes before one commit and discards on failure',as
   const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){closed=true;},requiresConfirmation:false})};
   const responses=[
     {tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'next'},
-    {tool:'finish',args:{message:'赤い点を追加しました。',memory:{goal:'点を描く'}}}
+    {tool:'finish',args:{message:'赤い点を追加しました。',memory:{goal:'点を描く'}},continuation:'review'},
+    {tool:'review_result',args:{accepted:true,issues:[]},continuation:'next'}
   ];
   const fetcher=async(_url,options)=>{calls.push(JSON.parse(options.body));return Response.json(responses.shift());};
   const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},token:'test',prompt:'点を描いて',isAuthorized:()=>true,fetcher,preview:()=> 'preview'});
-  assert.equal(commits,1);assert.equal(closed,true);assert.equal(calls.length,2);
+  assert.equal(commits,1);assert.equal(closed,true);assert.equal(calls.length,3);assert.equal(calls[2].review,true);
   assert.equal(calls[1].continuation,'next');assert.equal(calls[1].observations.difference.activePixelDifference,1);
   assert.match(result.message,/Undo/);
   const bad=async()=>Response.json({reason:'upstream'},{status:503});
@@ -114,7 +115,7 @@ test('agent cancellation and unconfirmed destructive changes never commit',async
   const draw={beginAiSession:()=>({...base,commit(){commits++;},close(){},requiresConfirmation:true})};
   const signal=AbortSignal.abort();
   await assert.rejects(runDrawAiAgent({draw,config:{},prompt:'編集',signal,isAuthorized:()=>true,preview:()=>''}),{name:'AbortError'});
-  const responses=[{tool:'apply_edits',args:{edits:[{kind:'clear'}]},continuation:'next'},{tool:'finish',args:{message:'消去しました'}}];
+  const responses=[{tool:'apply_edits',args:{edits:[{kind:'clear'}]},continuation:'next'},{tool:'finish',args:{message:'消去しました'},continuation:'review'},{tool:'review_result',args:{accepted:true,issues:[]}}];
   const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'絵を消して',isAuthorized:()=>true,
     preview:()=>'',confirmAction:()=>false,fetcher:async()=>Response.json(responses.shift())});
   assert.equal(commits,0);assert.match(result.message,/適用しません/);

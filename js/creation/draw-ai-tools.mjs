@@ -1,3 +1,4 @@
+import { gridRuns, mirroredRuns, outlineRuns, perceptualRamp, measurePixelQuality, cubicPoints, sparkRuns } from './draw-ai-pixel-methods.mjs?rev=20261215-pixel-methods-1';
 import { getAnimationCelDocument, composeAnimationFrameRgba } from './animation-core.mjs?rev=20261116-normal-release-2';
 
 const hex = /^#[0-9a-f]{6}$/i;
@@ -150,6 +151,31 @@ export async function applyDrawAiEdits(session,edits,signal) {
     }else if(e.kind==='shape'){
       if(!['line','rect','ellipse'].includes(e.shape)||typeof e.filled!=='boolean')throw new Error('図形が不正です。');
       op={type:'shape',...target,shape:e.shape,from:point(e.from,w,h),to:point(e.to,w,h),filled:e.filled,colorIndex:await ensureColor(session,e.color,signal)};
+    }else if(e.kind==='curve'){
+      if(!Array.isArray(e.points)||e.points.length!==4)throw Error('曲線には4点が必要です。');
+      op={type:'stroke',...target,points:cubicPoints(e.points.map(p=>point(p,w,h))),
+        colorIndex:await ensureColor(session,e.color,signal),brushSize:integer(e.size,1,16,'size')};
+    }else if(e.kind==='sparks'){
+      const points=sparkRuns(point(e.at,w,h),e.radius,e.count,e.seed,w,h,mask);
+      const ci=await ensureColor(session,e.color,signal);
+      const runs=points.map(p=>({y:p.y,x1:p.x,x2:p.x,colorIndex:ci}));
+      if(runs.length)await stageRuns(session,runs,signal);
+      results.push({kind:e.kind,runs:runs.length});continue;
+    }else if(e.kind==='grid'){
+      // Validate the entire grid before adding palette entries.
+      const raw=gridRuns(e.rows,e.colors,e.at,w,h,mask);
+      const indices=[];
+      for(const c of e.colors)indices.push(await ensureColor(session,c,signal));
+      const runs=raw.map(r=>({...r,colorIndex:r.colorIndex===null?null:indices[r.colorIndex]}));
+      if(runs.length)await stageRuns(session,runs,signal);
+      results.push({kind:e.kind,runs:runs.length});continue;
+    }else if(e.kind==='mirror'||e.kind==='outline'){
+      const b=bounds(e.bounds,w,h);
+      const doc=getAnimationCelDocument(a,active.frameId,active.layerId);
+      const runs=e.kind==='mirror'?mirroredRuns(doc,b,e.axis,mask):
+        outlineRuns(doc,b,await ensureColor(session,e.color,signal),Boolean(e.diagonal),mask);
+      if(runs.length)await stageRuns(session,runs,signal);
+      results.push({kind:e.kind,runs:runs.length});continue;
     }else if(e.kind==='polygon'){
       const ci=await ensureColor(session,e.color,signal),runs=polygonRuns(e.points,w,h,ci,mask);
       if(runs.length)await stageRuns(session,runs,signal);
@@ -157,11 +183,8 @@ export async function applyDrawAiEdits(session,edits,signal) {
     }else if(e.kind==='gradient'){
       const b=bounds(e.bounds,w,h),steps=integer(e.steps,2,16,'steps'),from=color(e.from),to=color(e.to);
       if(!from||!to||!['horizontal','vertical'].includes(e.direction)||typeof e.dither!=='boolean')throw new Error('グラデーションが不正です。');
-      const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),f=rgb(from),t=rgb(to),indices=[];
-      for(let n=0;n<steps;n++){
-        const c='#'+f.map((v,k)=>Math.round(v+(t[k]-v)*n/(steps-1)).toString(16).padStart(2,'0')).join('');
-        indices.push(await ensureColor(session,c,signal));
-      }
+      const indices=[];
+      for(const c of perceptualRamp(from,to,steps))indices.push(await ensureColor(session,c,signal));
       const runs=[];
       for(let y=b.y;y<b.y+b.height;y++){
         let last=-2,start=b.x;
@@ -300,4 +323,34 @@ export async function drawRedRose(session,signal) {
   if(!runs.length)return false;
   await stageRuns(session,runs,signal);
   return true;
+}
+
+// Only compare the same native layer and frame. Structure changes are reported separately.
+export function inspectDrawAiQuality(before,after) {
+  const a=before.animation,b=after.animation;
+  if(a.width!==b.width||a.height!==b.height||before.active.frameId!==after.active.frameId||before.active.layerId!==after.active.layerId)
+    return {comparable:false,reason:'active target changed'};
+  const quality=measurePixelQuality({doc:getAnimationCelDocument(a,before.active.frameId,before.active.layerId),mask:before.mask},
+    {doc:getAnimationCelDocument(b,after.active.frameId,after.active.layerId)});
+  // Report native-grid frame differences as evidence for a reviewer.
+  const frames=b.frames;
+  if(frames.length>1&&frames.length<=32&&b.width*b.height*frames.length<=2_000_000){
+    const docs=frames.map(f=>getAnimationCelDocument(b,f.id,after.active.layerId));
+    const delta=(x,y)=>{let n=0;for(let i=0;i<x.pixels.length;i++){
+      const c=d=>d.pixels[i]<0?null:d.palette[d.pixels[i]]?.toLowerCase();
+      if(c(x)!==c(y))n++;
+    }return n;};
+    quality.animation={adjacent:docs.slice(1).map((d,i)=>delta(docs[i],d)),seam:delta(docs.at(-1),docs[0])};
+  }
+  return quality;
+}
+export function hasNativeDrawChange(before,after) {
+  const b=after.animation;
+  if(before.animation.width!==b.width||before.animation.height!==b.height)return false;
+  const target=after.active;
+  const exists=before.animation.frames.some(f=>f.id===target.frameId)&&before.animation.layers.some(l=>l.id===target.layerId);
+  const next=getAnimationCelDocument(b,target.frameId,target.layerId);
+  if(!exists)return next.pixels.some(p=>p>=0);
+  const old=getAnimationCelDocument(before.animation,target.frameId,target.layerId);
+  return measurePixelQuality({doc:old},{doc:next}).changed>0;
 }

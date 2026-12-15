@@ -26,8 +26,8 @@ try{
         const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'};
         if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
         calls++;
-        const body=calls===1?{tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'mock'}:
-          {tool:'finish',args:{message:'赤い点を描きました。',memory:{}}};
+        const body=JSON.parse(route.request().postData()||'{}').review?{tool:'review_result',args:{accepted:true,issues:[]}}:calls===1?{tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'mock'}:
+          {tool:'finish',args:{message:'赤い点を描きました。',memory:{}},continuation:'mock'};
         return route.fulfill({contentType:'text/event-stream',headers,body:'event: result\ndata: '+JSON.stringify({status:200,body})+'\n\n'});
       }
       if(url.origin!==new URL(base).origin)return route.abort();
@@ -63,7 +63,7 @@ try{
         state:await page.evaluate(()=>({busy:window.testDraw.getAgentState({includePixels:false}).busy,shared:window.testDraw.isSharedCanvas()}))});
       throw error;
     }
-    assert.equal(calls,2);
+    assert.equal(calls,3);
     assert.notEqual(await page.evaluate(()=>window.testPixel()),original);
     const after=await board.boundingBox();
     assert.deepEqual(after,before,'AI chat must retain the canvas position');
@@ -72,7 +72,7 @@ try{
     await page.locator('.px-assist-panel:visible textarea').fill('では、赤い薔薇を書いてください');
     await page.locator('.px-assist-panel:visible .px-assist-send').click();
     await page.getByText('赤い薔薇を描画しました。',{exact:false}).waitFor({timeout:20000});
-    assert.equal(calls,2,'The local rose renderer must not call the API');
+    assert.equal(calls,3,'The local rose renderer must not call the API');
     await page.evaluate(()=>window.testDraw.undo());
     assert.equal(await page.evaluate(()=>window.testPixel()),original);
     console.log('Passed AI chat and undo',viewport);
