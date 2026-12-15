@@ -56,7 +56,7 @@ Return a JSON object with a useful design explanation and a commands array. Each
 "frame-select zeroBasedIndex"
 "layer-add name"
 "layer-select zeroBasedIndex"
-Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Resize/scale must be the only command in a response because pixel coordinates depend on canvas dimensions. Use no more than 32 commands. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
+Coordinates use integer values 0..1000 relative to canvas, or integer px coordinates when suffixed with px. Shape bounds are inclusive. Color adjustment affects the current cel only. Resize/scale must be the only command in a response because pixel coordinates depend on canvas dimensions. Prefer compact commands. Use only as many as needed. Adjust takes three integers within -100..100, -100..100, 0..200 (neutral 0 0 100). Shape colors snap to available colors. For critique or questions provide concrete advice without commands. Group essential clarifications only if necessary.`;
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST')return reply(405);
@@ -93,18 +93,22 @@ Deno.serve(async req=>{
   }
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>600)return reply(400);
   const requestId=crypto.randomUUID();
-  const meter=await fetch(url+'/rest/v1/rpc/reserve_draw_ai_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId})});
+  const input=[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}];
+  // UTF-8 bytes plus framing headroom conservatively bound text input tokens.
+  const inputBound=new TextEncoder().encode(rules+JSON.stringify(input)).byteLength+4096;
+  if(inputBound>100000)return reply(413);
+  const meter=await fetch(url+'/rest/v1/rpc/reserve_draw_ai_period_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId,input_bound:inputBound})});
   if(!meter.ok)return reply(503);
   const reservation=await meter.json();
-  if(!reservation.allowed)return reply(reservation.reason==='cooldown'?429:403,{reason:reservation.reason,tier:reservation.tier,remainingNanoUsd:reservation.remaining});
+  if(!reservation.allowed)return reply(reservation.reason==='cooldown'?429:403,{reason:reservation.reason,tier:reservation.tier,remainingNanoUsd:reservation.remaining,resetAt:reservation.resetAt});
   let settled=false;
-  const settle=async(actual:number,success:boolean)=>{if(settled)return;const result=await fetch(url+'/rest/v1/rpc/settle_draw_ai_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId,actual,succeeded:success})});if(!result.ok)throw Error('meter');settled=true;};
+  const settle=async(actual:number,success:boolean)=>{if(settled)return;const result=await fetch(url+'/rest/v1/rpc/settle_draw_ai_period_budget',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({member:u.id,rid:requestId,actual,succeeded:success})});if(!result.ok)throw Error('meter');settled=true;};
   releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
-   headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
-   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},max_output_tokens:1800,instructions:rules,
-    input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}],text:{format:{type:'json_schema',name:'proposal',strict:true,
-    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string',maxLength:600},commands:{type:'array',maxItems:32,items:{type:'string',minLength:1,maxLength:160}}}}}}})});
+   headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),
+   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},...(reservation.tier==='unlimited'?{}:{max_output_tokens:reservation.maxOutputTokens}),instructions:rules,
+    input,text:{format:{type:'json_schema',name:'proposal',strict:true,
+    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string',minLength:1,maxLength:160}}}}}}})});
   if(!response.ok){
    const providerError=await response.json().catch(()=>null);
    const details=providerError?.error;
@@ -118,20 +122,22 @@ Deno.serve(async req=>{
   const data=await response.json();
   const usage=data.usage||{};
   const cached=usage.input_tokens_details?.cached_tokens||0;
-  const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached)*100+cached*10+(usage.output_tokens||0)*500));
+  const writes=usage.input_tokens_details?.cache_write_tokens||0;
+  const longWrites=usage.input_tokens_details?.cache_write_tokens_details?.ttl_12h_tokens||0;
+  const actual=Math.ceil(Math.max(0,((usage.input_tokens||0)-cached-writes)*100+cached*10+(writes-longWrites)*125+longWrites*250+(usage.output_tokens||0)*500));
+  await settle(actual,true);
+  releaseReservation=null;
 
-  const remainingNanoUsd=reservation.tier==='unlimited'?null:Math.max(0,(reservation.remaining||0)+(reservation.reserve||2500000)-actual);
+  const remainingNanoUsd=reservation.tier==='unlimited'?null:Math.max(0,(reservation.remaining||0)+(reservation.reserve||0)-actual);
   if(data.status!=='completed'){
    console.error('draw-ai response incomplete',JSON.stringify({status:data.status,
     reason:typeof data.incomplete_details?.reason==='string'?data.incomplete_details.reason:undefined,
     requestId:typeof data.id==='string'?data.id:undefined}));
-   await settle(0,false);
    return reply(503,{reason:'incomplete'});
   }
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
-  if(!actual||typeof plan.message!=='string'||!plan.message.trim()||plan.message.length>600||!Array.isArray(plan.commands)||plan.commands.length>32||!plan.commands.every((command:any)=>typeof command==='string'&&command.trim().length>0&&command.length<=160))throw Error();
+  if(!actual||typeof plan.message!=='string'||!plan.message.trim()||!Array.isArray(plan.commands)||plan.commands.length>256||!plan.commands.every((command:any)=>typeof command==='string'&&command.trim().length>0&&command.length<=160))throw Error();
   if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase|fill)\s/.test(command.trim())))throw Error();
-  await settle(actual,true);
-  return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
+  return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget,resetAt:reservation.resetAt});
  }catch(error){console.error('draw-ai request failed',error instanceof Error?error.name:'unknown');try{await releaseReservation?.();}catch{}return reply(502);}
 });
