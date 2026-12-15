@@ -34,8 +34,8 @@ try{
       if(url.pathname==='/draw/editor.html'){
         const response=await route.fetch();
         const html=(await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>',`<script type="module">
-          import {mountCreationRuntime} from '/js/creation/creation-runtime.mjs?rev=20261215-agent-1';
-          import {openAssistant} from '/js/creation/draw-assistant.mjs?rev=20261215-agent-1';
+          import {mountCreationRuntime} from '/js/creation/creation-runtime.mjs?rev=20261215-agent-2';
+          import {openAssistant} from '/js/creation/draw-assistant.mjs?rev=20261215-agent-2';
           import {getAnimationCelDocument} from '/js/creation/animation-core.mjs?rev=20261116-normal-release-2';
           try{
             const rt=await mountCreationRuntime({requestedMode:'draw',restoreLast:false});
@@ -67,6 +67,12 @@ try{
     assert.notEqual(await page.evaluate(()=>window.testPixel()),original);
     const after=await board.boundingBox();
     assert.deepEqual(after,before,'AI chat must retain the canvas position');
+    await page.evaluate(()=>window.testDraw.undo());
+    assert.equal(await page.evaluate(()=>window.testPixel()),original);
+    await page.locator('.px-assist-panel:visible textarea').fill('では、赤い薔薇を書いてください');
+    await page.locator('.px-assist-panel:visible .px-assist-send').click();
+    await page.getByText('赤い薔薇を描画しました。',{exact:false}).waitFor({timeout:20000});
+    assert.equal(calls,2,'The local rose renderer must not call the API');
     await page.evaluate(()=>window.testDraw.undo());
     assert.equal(await page.evaluate(()=>window.testPixel()),original);
     console.log('Passed AI chat and undo',viewport);

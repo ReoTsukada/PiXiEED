@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { createAnimation, getAnimationCelDocument, writeAnimationCel } from '../../js/creation/animation-core.mjs';
 import { prepareDrawAgentPlan } from '../../js/creation/draw-agent-plan.mjs';
-import { applyDrawAiEdits, describeDrawAi, inspectDrawAi, inspectDrawAiObjects, polygonRuns, drawAiDifference } from '../../js/creation/draw-ai-tools.mjs';
-import { runDrawAiAgent, readDrawAiResponse } from '../../js/creation/draw-ai-agent.mjs';
+import { applyDrawAiEdits, describeDrawAi, inspectDrawAi, inspectDrawAiObjects, polygonRuns, drawAiDifference, drawRedRose, isPlainRedRoseRequest } from '../../js/creation/draw-ai-tools.mjs';
+import { runDrawAiAgent, readDrawAiResponse, isDrawAiEditRequest } from '../../js/creation/draw-ai-agent.mjs';
 
 function fixture(width=16,height=16,mask=null) {
   let animation=createAnimation({width,height,palette:['#000000','#ff0000','#ffffff']});
@@ -19,6 +19,29 @@ function fixture(width=16,height=16,mask=null) {
     original
   };
 }
+test('plain rose requests produce editable red artwork without a model request',async()=>{
+  assert.equal(isPlainRedRoseRequest('では、赤い薔薇を書いてください'),true);
+  assert.equal(isPlainRedRoseRequest('赤い薔薇を右下に描いて'),false);
+  const base=fixture(32,32),initial=base.snapshot();let commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
+  const result=await runDrawAiAgent({draw,prompt:'では、赤い薔薇を書いてください',isAuthorized:()=>true,
+    fetcher:()=>{throw Error('unexpected API');}});
+  assert.equal(commits,1);assert.match(result.message,/描画/);
+  const snap=base.snapshot(),doc=getAnimationCelDocument(snap.animation,snap.active.frameId,snap.active.layerId);
+  assert.ok(doc.pixels.filter(p=>p>=0).length>200);
+  assert.ok(doc.palette.includes('#f14b59'));assert.ok(doc.palette.includes('#337454'));
+  assert.equal(await drawRedRose(base),false);
+  assert.equal(getAnimationCelDocument(initial.animation,initial.active.frameId,initial.active.layerId).pixels.every(p=>p<0),true);
+});
+test('edit requests cannot finish with a promise and no edits',async()=>{
+  assert.equal(isDrawAiEditRequest('お願いします',[{role:'user',content:'赤い薔薇を描いてください'}]),true);
+  assert.equal(isDrawAiEditRequest('どう描いていますか？'),false);
+  const base=fixture();let calls=0,commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
+  await assert.rejects(runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'猫を描いてください',isAuthorized:()=>true,
+    preview:()=>'',fetcher:async()=>{calls++;return Response.json({tool:'finish',args:{message:'描きます'},continuation:'next'});}}),/描画を実行できません/);
+  assert.equal(commits,0);assert.equal(calls,3);
+});
 test('exact new colors, polygon, inspect and pixel differences',async()=>{
   const s=fixture(),before=s.snapshot();
   await applyDrawAiEdits(s,[{kind:'polygon',points:[{x:2,y:2},{x:12,y:2},{x:7,y:12}],color:'#12abef'}]);

@@ -38,8 +38,8 @@ import { prepareCameraTarget } from './draw-camera-core.mjs?rev=20261116-normal-
 import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261210-draw-responsive-workspace-1';
 import { createSiteRewardDrawPolicy, getDrawBonusColorKeys, preservesDrawBonusColorPixels } from './site-reward-draw-policy.mjs?rev=20261016-color-capability-1';
 import { REWARD_LIMITS } from '../ads/site-reward-config.mjs?rev=20261016-color-capability-1';
-import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=20261215-agent-1';
-import { prepareDrawAgentPlan } from './draw-agent-plan.mjs?rev=20261215-agent-1';
+import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=20261215-agent-2';
+import { prepareDrawAgentPlan } from './draw-agent-plan.mjs?rev=20261215-agent-2';
 import { normalizeDrawAgentPreferences } from './draw-agent-preferences.mjs?rev=20261117-chat-connect-1';
 
 import { symmetryTransforms, symmetryPoint, symmetryPoints } from './drawing-symmetry.mjs?rev=20261116-normal-release-2';

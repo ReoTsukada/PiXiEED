@@ -217,3 +217,87 @@ export async function applyDrawAiEdits(session,edits,signal) {
   }
   return results;
 }
+
+// A deterministic, editable red rose for a plain request on an empty cel.
+// All coordinates below are design coordinates on a 32 × 32 grid.
+export function isPlainRedRoseRequest(prompt) {
+  return /^(?:では[、,\s]*)?(?:赤い|赤色の)(?:薔薇|バラ|ばら|ローズ)(?:の(?:ドット絵|絵))?を(?:描いて|書いて)(?:ください|下さい)?[。！!\s]*$/u.test(String(prompt).trim())
+    || /^(?:please\s+)?(?:draw|paint)\s+(?:a\s+)?red\s+rose[.!\s]*$/iu.test(String(prompt).trim());
+}
+export async function drawRedRose(session,signal) {
+  const snap=session.snapshot(),{animation:a,active,mask}=snap;
+  if(mask||a.width<16||a.height<16)return false;
+  const doc=getAnimationCelDocument(a,active.frameId,active.layerId);
+  if(doc.pixels.some(p=>p>=0))return false;
+  const colors=['#351b35','#70223e','#a52b49','#d73750','#f14b59','#ff7880','#ffaba1','#234b40','#337454','#56a56a','#93ca79'];
+  const pixels=new Uint8Array(a.width*a.height);
+  const scale=Math.min(a.width,a.height)/32,ox=(a.width-32*scale)/2,oy=(a.height-32*scale)/2;
+  function poly(c,points) {
+    const p=points.map(([x,y])=>[ox+x*scale,oy+y*scale]);
+    const top=Math.max(0,Math.floor(Math.min(...p.map(v=>v[1]))));
+    const bottom=Math.min(a.height-1,Math.ceil(Math.max(...p.map(v=>v[1]))));
+    for(let y=top;y<=bottom;y++){
+      const intersections=[];
+      for(let i=0,j=p.length-1;i<p.length;j=i++){
+        const [x1,y1]=p[j],[x2,y2]=p[i],v=y+0.5;
+        if((y1>v)!==(y2>v))intersections.push(x1+(v-y1)*(x2-x1)/(y2-y1));
+      }
+      intersections.sort((a,b)=>a-b);
+      for(let i=0;i+1<intersections.length;i+=2){
+        const l=Math.max(0,Math.ceil(intersections[i]-0.5)),r=Math.min(a.width-1,Math.floor(intersections[i+1]-0.5));
+        if(l<=r)pixels.fill(c+1,y*a.width+l,y*a.width+r+1);
+      }
+    }
+  }
+  // Stem and serrated leaves behind the flower.
+  poly(7,[[15,14],[18,14],[17,21],[17,26],[19,31],[16,31],[14,25],[14,20]]);
+  poly(8,[[16,16],[17,16],[16,23],[17,28],[18,30],[16,28],[15,23]]);
+  poly(7,[[16,24],[12,25],[8,24],[5,21],[3,18],[8,18],[12,19],[15,21]]);
+  poly(8,[[14,23],[10,23],[7,21],[5,19],[9,19],[13,21]]);
+  poly(9,[[6,19],[10,20],[14,22],[11,21],[8,21]]);
+  poly(7,[[16,26],[19,21],[23,19],[29,19],[27,22],[24,25],[20,26]]);
+  poly(8,[[18,24],[21,21],[25,20],[28,20],[25,23],[21,25]]);
+  poly(9,[[19,24],[23,22],[27,20],[24,23],[21,24]]);
+  // Sepals and the dark outer silhouette.
+  poly(7,[[9,14],[13,15],[16,18],[20,15],[24,14],[21,18],[17,20],[13,19]]);
+  poly(0,[[5,10],[6,7],[9,4],[12,3],[15,4],[18,2],[22,3],[24,5],[27,6],[28,10],[27,13],[24,16],[20,18],[14,19],[10,17],[7,15]]);
+  poly(1,[[6,10],[8,7],[11,5],[14,5],[17,4],[20,3],[23,5],[25,7],[27,8],[27,12],[24,15],[20,17],[15,18],[11,16],[8,14]]);
+  poly(3,[[7,9],[9,6],[12,4],[15,5],[16,7],[13,10],[10,13],[8,12]]);
+  poly(4,[[8,8],[11,5],[13,5],[15,6],[12,7],[10,10],[8,11]]);
+  poly(5,[[9,7],[12,5],[14,5],[12,6],[10,8]]);
+  poly(2,[[17,5],[20,3],[23,5],[25,7],[25,10],[22,12],[19,10]]);
+  poly(4,[[17,5],[20,4],[23,5],[25,7],[23,8],[21,6]]);
+  poly(5,[[19,4],[21,4],[23,6],[21,5]]);
+  poly(2,[[24,8],[27,8],[27,11],[25,14],[22,16],[18,17],[16,15],[20,13]]);
+  poly(3,[[25,9],[27,9],[26,12],[23,14],[20,15],[19,14],[23,12]]);
+  poly(4,[[26,9],[26,11],[24,13],[22,14],[23,12]]);
+  poly(3,[[7,11],[10,12],[13,13],[17,14],[21,14],[23,13],[22,16],[18,18],[14,17],[10,16],[8,14]]);
+  poly(4,[[8,12],[12,14],[16,15],[20,15],[22,14],[20,16],[16,16],[12,15],[10,14]]);
+  poly(5,[[9,12],[12,13],[15,14],[18,14],[16,15],[12,14]]);
+  // Overlapping rolled petals, each lit on its upper-left edge.
+  poly(1,[[10,10],[12,7],[15,6],[19,6],[22,8],[23,11],[21,13],[17,14],[13,13],[11,12]]);
+  poly(3,[[11,10],[13,8],[16,7],[19,7],[21,8],[20,10],[16,10],[14,12],[12,12]]);
+  poly(5,[[12,9],[14,7],[17,7],[15,8],[13,10]]);
+  poly(2,[[14,11],[16,9],[19,8],[21,9],[21,11],[19,12],[16,13],[14,12]]);
+  poly(4,[[15,10],[17,9],[19,9],[20,10],[18,10],[16,12]]);
+  poly(6,[[15,10],[17,9],[18,9],[16,10]]);
+  poly(1,[[17,11],[19,10],[20,10],[19,12],[17,12],[16,12]]);
+  poly(4,[[17,11],[19,10],[18,12],[17,12]]);
+  poly(10,[[7,19],[9,19],[11,20],[9,20]]);
+  const indices=[];
+  for(const c of colors)indices.push(await ensureColor(session,c,signal));
+  const runs=[];
+  for(let y=0;y<a.height;y++){
+    let start=0,last=0;
+    for(let x=0;x<=a.width;x++){
+      const value=x<a.width?pixels[y*a.width+x]:0;
+      if(value!==last){
+        if(last)runs.push({y,x1:start,x2:x-1,colorIndex:indices[last-1]});
+        start=x;last=value;
+      }
+    }
+  }
+  if(!runs.length)return false;
+  await stageRuns(session,runs,signal);
+  return true;
+}

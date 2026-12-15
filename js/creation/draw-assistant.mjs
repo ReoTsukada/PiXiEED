@@ -1,5 +1,5 @@
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-import {runDrawAiAgent,readDrawAiMemory,writeDrawAiMemory} from './draw-ai-agent.mjs?rev=20261215-agent-1';
+import {runDrawAiAgent,readDrawAiMemory,writeDrawAiMemory} from './draw-ai-agent.mjs?rev=20261215-agent-2';
 
 export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const palette=document.querySelector('#draw-palette');
@@ -53,6 +53,8 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
    if(!valid()||requestController.signal.aborted)return;
    const saved=readDrawAiMemory(auth.user.id,state.projectBinding);
    say(prompt,'user');if(input.value.trim()===prompt)input.value='';
+   // Retain the request even if a transient failure interrupts the edit.
+   writeDrawAiMemory(auth.user.id,state.projectBinding,[...saved.history,{role:'user',content:prompt}],saved.memory);
    const result=await runDrawAiAgent({draw,config,token:auth.access_token,prompt,...saved,
      signal:AbortSignal.any([controller.signal,requestController.signal]),isAuthorized:valid,onStatus:text=>{status.textContent=text;}});
    if(!valid())return;

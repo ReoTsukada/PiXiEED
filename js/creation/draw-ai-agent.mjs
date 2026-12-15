@@ -1,10 +1,20 @@
-import { describeDrawAi, inspectDrawAi, inspectDrawAiObjects, drawAiPreview, drawAiDifference, applyDrawAiEdits } from './draw-ai-tools.mjs?rev=20261215-agent-1';
+import { describeDrawAi, inspectDrawAi, inspectDrawAiObjects, drawAiPreview, drawAiDifference, applyDrawAiEdits, isPlainRedRoseRequest, drawRedRose } from './draw-ai-tools.mjs?rev=20261215-agent-2';
 
 const memoryFields=['goal','style','palette','character','preferences','plan'];
 const cleanMemory=value=>Object.fromEntries(memoryFields.map(k=>[k,typeof value?.[k]==='string'?value[k].slice(0,500):'']));
 const waitForPaint=()=>new Promise(resolve=>setTimeout(resolve,0));
 const abortCheck=signal=>{if(signal?.aborted)throw new DOMException('Cancelled','AbortError');};
 const safeMessage=value=>typeof value==='string'?value.slice(0,1200):'';
+// Only guard explicit editing requests. Questions and discussion can finish without edits.
+export function isDrawAiEditRequest(prompt,history=[]) {
+  const text=String(prompt).trim();
+  if(/^(?:お願いします|お願い|やって(?:ください)?|はい|please|go ahead)[。！!\s]*$/iu.test(text)){
+    const previous=[...history].reverse().find(m=>m.role==='user');
+    return previous?isDrawAiEditRequest(previous.content,[]):false;
+  }
+  if(/[?？]$|(?:ですか|ますか|でしょうか)[。！!\s]*$/u.test(text))return false;
+  return /(?:描いて|書いて|塗って|作って|制作して|生成して|変更して|修正して|直して|移動して|消して|消去して|削除して|追加して|反転して|回転して|色を変えて|青くして|赤くして|立体的にして|かわいくして|歩かせて|完成させて)|\b(?:draw|paint|create|generate|recolou?r|move|delete|erase|rotate|flip|make)\b/iu.test(text);
+}
 const cacheKey=(user,binding)=>'pixieed:draw-ai:v1:'+JSON.stringify([user,binding.projectId,binding.openEpoch]);
 export async function readDrawAiResponse(response,onStatus=()=>{}) {
   if(!response.headers.get('content-type')?.includes('text/event-stream'))return {status:response.status,body:await response.json().catch(()=>({}))};
@@ -38,7 +48,11 @@ export function writeDrawAiMemory(user,binding,history,memory) {
 }
 export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},confirmAction=message=>window.confirm(message),fetcher=fetch,preview=drawAiPreview}) {
   const session=draw.beginAiSession({isAuthorized});
-  let continuation=null,observations=null,failures=0,staged=false,lastSignature='',lastPreview=null,quota=null;
+  let continuation=null,observations=null,failures=0,staged=false,visualEdit=false,lastSignature='',lastPreview=null,quota=null;
+  const needsEdit=isDrawAiEditRequest(prompt,history);
+  const previousUser=[...history].reverse().find(m=>m.role==='user')?.content||'';
+  const drawingRequest=/(?:描いて|書いて|塗って|draw\b|paint\b)/iu.test(
+    /^(?:お願いします|お願い|はい)[。！!\s]*$/u.test(prompt.trim())?previousUser:prompt);
   const overall=AbortSignal.any([signal,AbortSignal.timeout(360000)].filter(Boolean));
   const check=()=>{abortCheck(overall);if(!isAuthorized())throw new Error('作品の状態が変わりました。');};
   const commit=()=>{
@@ -50,6 +64,13 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
   try {
     check();
     const initial=session.snapshot();
+    const previous=[...history].reverse().find(m=>m.role==='user')?.content;
+    const roseRequest=isPlainRedRoseRequest(prompt)?prompt:
+      /^(?:お願いします|お願い|はい)[。！!\s]*$/u.test(prompt.trim())?previous:null;
+    if(roseRequest&&isPlainRedRoseRequest(roseRequest)&&await drawRedRose(session,overall)){
+      const result=commit();
+      return {message:result?.changed?'赤い薔薇を描画しました。Undoで戻せます。':'変更を適用しませんでした。',memory,quota:null};
+    }
     // Only unambiguous, explicit commands bypass a paid model request.
     const clear=/^(?:現在の|選択中の)?(?:描画)?レイヤー(?:を|の描画を)(?:すべて|全部)?(?:クリア|消去|削除)(?:して|してください)?[。！!]?$/u.test(prompt.trim());
     if(clear&&!initial.mask) {
@@ -97,9 +118,12 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
           try{
             const results=await applyDrawAiEdits(session,data.args?.edits,overall);
             const after=session.snapshot();staged=staged||after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
-            observations={results,difference:drawAiDifference(snap,after)};failures=0;
+            const difference=drawAiDifference(snap,after);
+            visualEdit=visualEdit||difference.activePixelDifference>0;
+            observations={results,difference};failures=0;
           }catch(e){
-            check();staged=true;failures++;observations={error:String(e.message).slice(0,300),difference:drawAiDifference(snap,session.snapshot()),note:'一部が一時状態に反映されている可能性があります。'};
+            check();const after=session.snapshot();staged=after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
+            failures++;observations={error:String(e.message).slice(0,300),difference:drawAiDifference(snap,after),note:'一部が一時状態に反映されている可能性があります。'};
           }
         }
       }else if(data.tool==='editor_action'){
@@ -113,6 +137,12 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       }else if(data.tool==='finish'){
         const message=safeMessage(data.args?.message);
         if(!message)throw new Error('AIの応答が不正です。');
+        if(needsEdit&&(!staged||drawingRequest&&!visualEdit)){
+          failures++;
+          if(!continuation||failures>2)throw new Error('描画を実行できませんでした。変更は適用していません。');
+          observations={error:'The user requested an actual edit but no change was staged. Call apply_edits with valid operations, or explain the specific reason no change is needed.'};
+          continue;
+        }
         const applied=staged?commit():null;
         return {message:staged?(applied?(applied.changed?message+' Undoで戻せます。':'描画内容に変更はありませんでした。'):'変更は適用しませんでした。'):message,memory:cleanMemory(data.args?.memory),quota};
       }else throw new Error('不明なAI操作です。');
