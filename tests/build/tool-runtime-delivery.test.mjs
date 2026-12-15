@@ -35,7 +35,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert.equal(plan.runtimeGraph.edges.length, 261);
   assert.equal(plan.dynamicRoots.length, 26);
   assert.equal(plan.dynamicGraph.modules.size, 126);
-  assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261215-ai-chat-canvas-1'), 'Live-session UI is loaded only on demand.');
+  assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev=20261215-ai-understanding-1'), 'Live-session UI is loaded only on demand.');
   assert.equal(plan.externalUrls.size, 73);
   assert.equal(plan.internalizedUrls.length, 57);
   const resultView = '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';

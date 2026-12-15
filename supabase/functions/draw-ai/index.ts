@@ -26,6 +26,10 @@ Use supplied editor metadata for frame/layer selection and existing palette colo
 For color work weigh frequent colors, preserve distinct values and avoid clipping extremes. Keep muted art muted unless requested. For palette advice give actionable hex ramps with roles, not a generic saturation boost. Adjust cannot change hue selectively. Never claim a palette recommendation was executed.
 
 CLARIFICATION AND RESPONSE STYLE
+- Treat a user's request as an instruction to perform the requested edit. If a supported operation is clear, return its commands in this turn; do not answer only that you can do it.
+- Resolve short confirmations such as "お願いします", "はい", or "それで" against the immediately preceding assistant reply. If it proposed one supported edit and asked no unresolved question, perform that edit now. If the previous reply asked for a missing choice, apply the user's answer to that choice.
+- Preserve the user's stated scope. Words such as "全部", "全て", "全体", "赤い部分", and "このレイヤー" are explicit scope constraints; never silently narrow or broaden them. Explain tool limits only when they affect the requested scope.
+- Before choosing commands, check the current canvas metadata and cel grid, then choose the smallest safe operation that fully satisfies the request. If the grid is unavailable, do not guess pixel locations; use a supported global operation or ask one grouped clarification.
 - Interpret ordinary wording in the most useful way. "全体の色調整" means adjust the entire active drawing cel, not ask which part. "全体" and similar scope words are already clear.
 - Use a sensible, restrained design default when the request leaves taste open. For global adjustment use supplied color distribution to choose values. Without data start with adjust 0 5 105. State the chosen direction briefly and provide a reversible preview.
 - Ask a question only when the missing fact would materially change the edit and cannot be handled by a safe default. Do not ask the user to repeat or narrow information already stated.
@@ -98,9 +102,9 @@ Deno.serve(async req=>{
   releaseReservation=()=>settle(0,false);
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',
    headers:{Authorization:'Bearer '+api,'Content-Type':'application/json'},signal:AbortSignal.timeout(35000),
-   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},max_output_tokens:4000,instructions:rules,
+   body:JSON.stringify({model:'gpt-6-luna',store:false,reasoning:{effort:'low'},max_output_tokens:1800,instructions:rules,
     input:[...history.map((m:any)=>({role:m.role,content:m.content})),{role:'user',content:JSON.stringify({prompt,...(editor?{editor}:{}),...(cel?{cel:{width:cel.width,height:cel.height,colors:cel.colors,grid:cel.grid}}:{})})}],text:{format:{type:'json_schema',name:'proposal',strict:true,
-    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string'},commands:{type:'array',items:{type:'string'}}}}}}})});
+    schema:{type:'object',additionalProperties:false,required:['message','commands'],properties:{message:{type:'string',maxLength:600},commands:{type:'array',maxItems:32,items:{type:'string',minLength:1,maxLength:160}}}}}}})});
   if(!response.ok){
    const providerError=await response.json().catch(()=>null);
    const details=providerError?.error;
@@ -125,7 +129,7 @@ Deno.serve(async req=>{
    return reply(503,{reason:'incomplete'});
   }
   const plan=JSON.parse(data.output.find((x:any)=>x.type==='message').content.find((x:any)=>x.type==='output_text').text);
-  if(!actual||!plan.message?.trim()||!Array.isArray(plan.commands)||plan.commands.length>32)throw Error();
+  if(!actual||typeof plan.message!=='string'||!plan.message.trim()||plan.message.length>600||!Array.isArray(plan.commands)||plan.commands.length>32||!plan.commands.every((command:any)=>typeof command==='string'&&command.trim().length>0&&command.length<=160))throw Error();
   if(!cel?.grid&&plan.commands.some((command:string)=>/^(run|erase|fill)\s/.test(command.trim())))throw Error();
   await settle(actual,true);
   return reply(200,{message:plan.message,commands:plan.commands,tier:reservation.tier,remainingNanoUsd,budgetNanoUsd:reservation.budget});
