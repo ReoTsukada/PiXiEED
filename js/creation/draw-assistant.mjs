@@ -56,26 +56,20 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  pane.innerHTML='<style>'+
  '.px-assist-panel{box-sizing:border-box;position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;background:transparent;color:#eef5f2;font:14px/1.45 system-ui,-apple-system,sans-serif;pointer-events:none;color-scheme:dark}'+
  '.px-assist-panel[hidden]{display:none!important}'+
- 'body.draw-ai-active .site-header,body.draw-ai-active .app-tabs{display:none!important}'+
- 'body.draw-ai-active #main{inset:0!important;padding:0!important}'+
- 'body.draw-ai-active .draw-page{display:grid!important;grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important}'+
- 'body.draw-ai-active .draw-board{grid-area:stage;min-width:0;min-height:0;border:0!important;border-radius:0!important;background:transparent!important}'+
- 'body.draw-ai-active #draw-canvas{width:min(96vw,96dvh)!important;max-height:100%!important}'+
- 'body.draw-ai-active .draw-controls,body.draw-ai-active .draw-control-dock,body.draw-ai-active .draw-meta{display:none!important}'+
  '.px-assist-head{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;gap:8px;min-height:34px;pointer-events:none}'+
  '.px-assist-head strong{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 8px #000}'+
  '.px-assist-head button,.px-assist-send{pointer-events:auto;border:1px solid #ffffff38;border-radius:999px;background:#15222cbb;color:#fff;font:inherit;cursor:pointer;backdrop-filter:blur(12px)}'+
  '.px-assist-head button{margin-left:auto;width:36px;height:36px;font-size:20px}'+
- '.px-assist-thread{position:absolute;left:0;right:0;top:54px;bottom:88px;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 18px;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto;scrollbar-width:thin}'+
+ '.px-assist-thread{box-sizing:border-box;position:absolute;left:50%;right:auto;top:auto;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 24px));height:min(24dvh,190px);overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto;scrollbar-width:thin}'+
  '.px-assist-welcome{max-width:min(680px,92vw);margin:8px auto;color:#fff;text-align:center;text-shadow:0 1px 8px #000}.px-assist-welcome p{margin:.4em 0;color:#e5ecec;font-size:12px}'+
- '.px-assist-message{box-sizing:border-box;width:fit-content;max-width:min(680px,92vw);padding:9px 12px;border-radius:16px;margin:8px auto;backdrop-filter:blur(12px);box-shadow:0 2px 16px #0002}.px-assist-message.user{margin-right:max(0px,calc((100vw - 680px)/2));background:#244a46df;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-left:max(0px,calc((100vw - 680px)/2));background:#18252bd9;border:1px solid #ffffff20}'+
- '.px-assist-composer-wrap{position:absolute;left:0;right:0;bottom:8px;padding:0 12px;pointer-events:none}'+
+ '.px-assist-message{box-sizing:border-box;width:fit-content;max-width:min(680px,92vw);padding:7px 10px;border-radius:14px;margin:5px 0;backdrop-filter:blur(10px);box-shadow:0 2px 12px #0002;font-size:13px}.px-assist-message.user{margin-left:auto;background:#244a46dc;border:1px solid #80c3ac36}.px-assist-message.assistant{margin-right:auto;background:#18252bd4;border:1px solid #ffffff20}'+
+ '.px-assist-composer-wrap{position:absolute;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));padding:0 12px;pointer-events:none}'+
  '.px-assist-composer{box-sizing:border-box;display:flex;align-items:end;gap:7px;width:min(760px,100%);margin:0 auto;padding:7px;background:#17232bdd;border:1px solid #ffffff35;border-radius:22px;box-shadow:0 4px 24px #0003;backdrop-filter:blur(14px);pointer-events:auto}'+
  '.px-assist-panel textarea{box-sizing:border-box;flex:1;min-width:0;min-height:38px;max-height:120px;resize:none;border:0;outline:0;background:transparent;color:#fff;padding:9px 10px;font:inherit;font-size:14px;line-height:1.4}'+
  '.px-assist-send{flex:none;width:38px;height:38px;background:#f5d15e;color:#19262d;border-color:transparent;font-size:20px;font-weight:800}'+
  '.px-assist-meta{width:min(760px,100%);min-height:18px;margin:3px auto 0;padding:0 10px;color:#edf1ef;font-size:10px;text-align:center;text-shadow:0 1px 8px #000;pointer-events:none}'+
  '.px-assist-panel button:disabled{opacity:.48;cursor:wait}'+
- '@media(max-width:520px){.px-assist-thread{top:48px;bottom:84px;padding-inline:9px}.px-assist-head{top:7px;left:9px;right:9px}.px-assist-composer-wrap{bottom:6px;padding-inline:8px}}'+
+ '@media(max-width:520px){.px-assist-thread{bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100% - 18px);height:min(22dvh,160px);padding-inline:8px}.px-assist-head{top:7px;left:9px;right:9px}.px-assist-composer-wrap{bottom:calc(6px + env(safe-area-inset-bottom));padding-inline:8px}}'+
  '</style>'+
  '<div class="px-assist-head"><strong>PiXiEED AI</strong><button type="button" data-action="close" aria-label="チャットを閉じる">×</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><p>キャンバスを見ながら、変更したい内容を入力してください。</p></div></section>'+
