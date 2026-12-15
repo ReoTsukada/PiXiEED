@@ -61,7 +61,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.externalUrls.has(drawColorAdjustmentsUrl), 'Color adjustment remains one canonical external module shared with its lazy panel.');
   assert(plan.internalizedUrls.includes('/js/creation/draw-agent-operations.mjs?rev=20261117-chat-connect-1'), 'Only the small allowlisted adapter is bundled into startup.');
   assert(!files.some(file => /js\/mcp\/(?:pixel-art-(?:guide|cases|case-index|techniques|settings|expression|review)|guide-page|examples-page|settings-page)\.mjs$/.test(file)), 'Optional guide, case, and settings modules stay outside Draw startup.');
-  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261206-chooser-empty-ad-1'));
+  assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261213-my-page-ux-3'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:creation-runtime|draw-page|creation-modes|draw-music)\.mjs$/.test(module.file)), 'Choosing a work must not import editor or mode runtimes');
   assert(plan.physicalFiles.has('js/creation/project-start-picker.mjs'));
   assert([...plan.pickerGraph.modules.values()].some(module => /project-manager-ad\.mjs$/.test(module.file)), 'The chooser supplies its guarded placement for populated or empty project lists.');
@@ -109,8 +109,10 @@ test('delivery plan preserves runtime identities and bounds minification to star
   assert(plan.internalizedUrls.includes(cameraSettings));
   assert(plan.physicalFiles.has('js/creation/camera-canvas-settings.mjs'));
   const socialModules = [...plan.runtimeGraph.modules.keys()].filter(url => url.includes('/social/'));
-  assert.deepEqual(socialModules, ['/js/social/tool-return.mjs?rev=20261021-jigsaw-public-1'],
-    'Only the shared, versioned navigation helper belongs in the editor runtime; social UI/auth modules stay excluded.');
+  assert.deepEqual(socialModules, [
+    '/js/social/tool-return.mjs?rev=20261021-jigsaw-public-1',
+    '/js/social/guest-auth-adapter.mjs',
+  ], 'Only shared navigation and session helpers belong in the editor runtime; social account UI stays excluded.');
   assert(plan.physicalFiles.has('js/pixel-lens/app.mjs'));
   for (const optional of ['draw-text-panel.mjs', 'draw-color-adjustment-panel.mjs', 'draw-text-rasterizer.mjs', 'draw-color-adjustment.mjs', 'draw-normal-map-panel.mjs', 'draw-normal-map.mjs']) {
     assert(![...plan.physicalFiles].some(file => file.endsWith('/' + optional)));
