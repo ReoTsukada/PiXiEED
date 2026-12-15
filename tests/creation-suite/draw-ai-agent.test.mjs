@@ -92,7 +92,7 @@ test('connected components report native bounds for the requested color',async()
   assert.equal(result.total,2);
   assert.deepEqual(result.objects[0],{pixels:1,bounds:{x:1,y:1,width:1,height:1}});
 });
-test('agent reviews staged changes before one commit and discards on failure',async()=>{
+test('agent publishes edits before independent review',async()=>{
   const base=fixture(),calls=[];let commits=0,closed=false;
   const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){closed=true;},requiresConfirmation:false})};
   const responses=[
@@ -100,7 +100,7 @@ test('agent reviews staged changes before one commit and discards on failure',as
     {tool:'finish',args:{message:'赤い点を追加しました。',memory:{goal:'点を描く'}},continuation:'review'},
     {tool:'review_result',args:{accepted:true,issues:[]},continuation:'next'}
   ];
-  const fetcher=async(_url,options)=>{calls.push(JSON.parse(options.body));return Response.json(responses.shift());};
+  const fetcher=async(_url,options)=>{calls.push(JSON.parse(options.body));if(calls.at(-1).review)assert.equal(commits,1);return Response.json(responses.shift());};
   const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},token:'test',prompt:'点を描いて',isAuthorized:()=>true,fetcher,preview:()=> 'preview'});
   assert.equal(commits,1);assert.equal(closed,true);assert.equal(calls.length,3);assert.equal(calls[2].review,true);
   assert.equal(calls[1].continuation,'next');assert.equal(calls[1].observations.difference.activePixelDifference,1);
@@ -109,16 +109,16 @@ test('agent reviews staged changes before one commit and discards on failure',as
   await assert.rejects(runDrawAiAgent({draw,config:{url:'https://example.test'},token:'test',prompt:'編集',isAuthorized:()=>true,fetcher:bad,preview:()=> 'preview'}));
   assert.equal(commits,1);
 });
-test('agent cancellation and unconfirmed destructive changes never commit',async()=>{
+test('cancellation prevents edits and requested changes apply without confirmation',async()=>{
   const base=fixture();let commits=0;
   await applyDrawAiEdits(base,[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]);
-  const draw={beginAiSession:()=>({...base,commit(){commits++;},close(){},requiresConfirmation:true})};
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:true})};
   const signal=AbortSignal.abort();
   await assert.rejects(runDrawAiAgent({draw,config:{},prompt:'編集',signal,isAuthorized:()=>true,preview:()=>''}),{name:'AbortError'});
   const responses=[{tool:'apply_edits',args:{edits:[{kind:'clear'}]},continuation:'next'},{tool:'finish',args:{message:'消去しました'},continuation:'review'},{tool:'review_result',args:{accepted:true,issues:[]}}];
   const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'絵を消して',isAuthorized:()=>true,
-    preview:()=>'',confirmAction:()=>false,fetcher:async()=>Response.json(responses.shift())});
-  assert.equal(commits,0);assert.match(result.message,/適用しません/);
+    preview:()=>'',fetcher:async()=>Response.json(responses.shift())});
+  assert.equal(commits,1);assert.match(result.message,/Undo/);
 });
 test('streamed progress and final result survive split network chunks',async()=>{
   const text='event: progress\ndata: {"phase":"tool"}\n\nevent: result\ndata: {"status":200,"body":{"tool":"finish"}}\n\n';
@@ -141,17 +141,14 @@ test('a productive session can continue beyond twelve steps',async()=>{
   await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
   assert.equal(calls,18);assert.equal(commits,1);
 });
-test('budget exhaustion previews partial work and commits only on acceptance',async()=>{
-  for(const accept of [true,false]){
-    const base=fixture();let calls=0,commits=0,asked=0;
+test('budget exhaustion leaves published work in place without a dialog',async()=>{
+    const base=fixture();let calls=0,commits=0;
     const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
     const fetcher=async()=>calls++===0
       ?Response.json({tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'next'})
       :Response.json({reason:'limit'},{status:403});
-    const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=> 'image',fetcher,
-      confirmPartial:async({image})=>{asked++;assert.equal(image,'image');return accept;}});
-    assert.equal(asked,1);assert.equal(commits,Number(accept));assert.match(result.message,accept?/適用/:/破棄/);
-  }
+    const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=> 'image',fetcher});
+    assert.equal(commits,1);assert.match(result.message,/反映済み/);
 });
 test('repeated inspection stops without committing',async()=>{
   const base=fixture();let calls=0,commits=0;
@@ -159,4 +156,26 @@ test('repeated inspection stops without committing',async()=>{
   await assert.rejects(runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'調べて',isAuthorized:()=>true,preview:()=>'',
     fetcher:async()=>{calls++;return Response.json({tool:'inspect_quality',args:{},continuation:'next'});}}),/繰り返/);
   assert.equal(calls,4);assert.equal(commits,0);
+});
+test('review corrections update the published canvas locally',async()=>{
+  const base=fixture();let commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){}})};
+  const responses=[
+    {tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:1,y:1},{x:2,y:1}],color:'#ff0000',size:1}]},continuation:'a'},
+    {tool:'finish',args:{message:'描画'},continuation:'b'},
+    {tool:'review_result',args:{accepted:false,issues:['右側を白く']},continuation:'c'},
+    {tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:1}],color:'#ffffff',size:1}]},continuation:'d'},
+    {tool:'finish',args:{message:'修正完了'},continuation:'e'},
+    {tool:'review_result',args:{accepted:true,issues:[]}}
+  ];
+  const fetcher=async(_url,options)=>{
+    const body=JSON.parse(options.body);
+    if(body.review)assert.equal(commits,responses.length===4?1:2);
+    if(responses.length===3||responses.length===2)assert.deepEqual(body.observations.reviewIssues,['右側を白く']);
+    return Response.json(responses.shift());
+  };
+  const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'赤い点を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
+  const snap=base.snapshot(),doc=getAnimationCelDocument(snap.animation,snap.active.frameId,snap.active.layerId);
+  assert.equal(doc.pixels[17],1);assert.equal(doc.pixels[18],2);
+  assert.equal(commits,2);assert.match(result.message,/修正完了/);
 });

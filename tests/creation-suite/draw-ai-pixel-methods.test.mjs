@@ -62,7 +62,7 @@ test('perceptual ramps, curves and seeded effects are deterministic',async()=>{
   const s=fixture();await applyDrawAiEdits(s,[{kind:'curve',points,color:'#ff0000',size:1}]);
   assert.ok(doc(s).pixels.some(p=>p>=0));
 });
-test('rejected review discards unchanged correction and never commits',async()=>{
+test('rejected review keeps the published canvas when no correction is made',async()=>{
   const {runDrawAiAgent}=await import('../../js/creation/draw-ai-agent.mjs');
   const s=fixture();let commits=0;
   const responses=[
@@ -71,8 +71,8 @@ test('rejected review discards unchanged correction and never commits',async()=>
     {tool:'review_result',args:{accepted:false,issues:['輪郭を修正']},continuation:'c'},
     {tool:'finish',args:{message:'完了'},continuation:'d'}
   ];
-  const draw={beginAiSession:()=>({...s,commit(){commits++;},close(){}})};
-  await assert.rejects(runDrawAiAgent({draw,config:{url:'https://test.invalid'},prompt:'点を描いて',
-    isAuthorized:()=>true,preview:()=> 'image',fetcher:async()=>Response.json(responses.shift())}),/変化がありません/);
-  assert.equal(commits,0);
+  const draw={beginAiSession:()=>({...s,commit(){commits++;return {changed:true};},close(){}})};
+  const result=await runDrawAiAgent({draw,config:{url:'https://test.invalid'},prompt:'点を描いて',
+    isAuthorized:()=>true,preview:()=> 'image',fetcher:async()=>Response.json(responses.shift())});
+  assert.match(result.message,/反映済み/);assert.equal(commits,1);
 });

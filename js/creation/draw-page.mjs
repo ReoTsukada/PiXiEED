@@ -3402,14 +3402,18 @@ function drawAgentEnsureAuthorized(isAuthorized, expectedBinding, { allowProject
     const error = new Error('The open Draw project changed'); error.code = 'DRAW_AGENT_STALE_PROJECT'; throw error;
   }
 }
-function drawAgentCommitAnimation(next, selection = null, target = {}) {
+function drawAgentCommitAnimation(next, chosenSelection = null, target = {}) {
   const lease = drawRewardPolicy.capture('draw');
   if (!guardDrawTransition(next, { lease, target: drawRewardTarget(next, target.frameId || animationSession.frameId,
     target.layerId || animationSession.layerId, target.colorIndex ?? selectedColor), mutation: 'edit' })) {
     const error = new Error('Draw rejected this change under its current editing limits'); error.code = 'DRAW_AGENT_CHANGE_REJECTED'; throw error;
   }
-  const chosen = selection || { frameId: animationSession.frameId, layerId: animationSession.layerId };
+  const chosen = chosenSelection || { frameId: animationSession.frameId, layerId: animationSession.layerId };
+  // Preserve the user's selection across incremental AI commits.
+  const currentSelection = selection ? { ...selection } : null;
+  if (currentSelection) selectionViewStates.set(animationSession.animation, currentSelection);
   const doc = animationSession.apply(next, chosen);
+  if (currentSelection) selectionViewStates.set(animationSession.animation, { ...currentSelection });
   pxdBridge?.markDirty();
   installAnimationDocument(doc);
   return true;

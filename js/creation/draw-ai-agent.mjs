@@ -46,58 +46,32 @@ export function readDrawAiMemory(user,binding) {
 export function writeDrawAiMemory(user,binding,history,memory) {
   try {sessionStorage.setItem(cacheKey(user,binding),JSON.stringify({history:history.slice(-24).map(m=>({role:m.role,content:safeMessage(m.content)})),memory:cleanMemory(memory)}));}catch{}
 }
-// Partial drafts remain detached until the user has seen and accepted the preview.
-export function confirmDrawAiPartial({image,reason,signal}) {
-  if(typeof document==='undefined'||typeof HTMLDialogElement==='undefined')return Promise.resolve(false);
-  return new Promise(resolve=>{
-    const dialog=document.createElement('dialog'),title=document.createElement('h2'),text=document.createElement('p');
-    title.textContent='途中の描画を確認';text.textContent=reason+' 品質確認が完了していない途中結果です。適用する場合だけ「適用」を選んでください。';
-    const img=document.createElement('img');img.src=image;img.alt='途中の描画';
-    img.style.cssText='display:block;max-width:min(75vw,360px);max-height:45vh;image-rendering:pixelated;margin:12px auto';
-    dialog.style.cssText='max-width:90vw;border:1px solid #888;border-radius:12px;padding:18px';
-    const accept=document.createElement('button'),cancel=document.createElement('button');
-    accept.textContent='適用';cancel.textContent='破棄';accept.type=cancel.type='button';
-    let done=false;
-    const finish=value=>{if(done)return;done=true;signal?.removeEventListener('abort',abort);dialog.remove();resolve(value);};
-    const abort=()=>finish(false);
-    accept.addEventListener('click',()=>finish(true));cancel.addEventListener('click',abort);
-    dialog.addEventListener('cancel',e=>{e.preventDefault();abort();});
-    signal?.addEventListener('abort',abort,{once:true});
-    dialog.append(title,text,img,cancel,accept);document.body.append(dialog);
-    if(signal?.aborted){abort();return;}
-    try{dialog.showModal();}catch{abort();}
-  });
-}
-export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},confirmAction=message=>window.confirm(message),fetcher=fetch,preview=drawAiPreview,onMetrics=()=>{},confirmPartial=confirmDrawAiPartial}) {
-  const session=draw.beginAiSession({isAuthorized});
+export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},fetcher=fetch,preview=drawAiPreview,onMetrics=()=>{}}) {
+  let session=draw.beginAiSession({isAuthorized});
   let continuation=null,observations=null,failures=0,staged=false,visualEdit=false,lastSignature='',lastPreview=null,quota=null;
-  let reviewing=false,initial,pendingMessage='',pendingMemory=null,rejectedSnapshot=null,rejectedImage=null,rejectedIssues=[];
+  let reviewing=false,initial,pendingMessage='',pendingMemory=null,rejectedSnapshot=null,rejectedImage=null,rejectedIssues=[],lastReviewIssues='',repeatedReview=0;
   const needsEdit=isDrawAiEditRequest(prompt,history);
   const previousUser=[...history].reverse().find(m=>m.role==='user')?.content||'';
   const drawingRequest=/(?:描いて|書いて|塗って|draw\b|paint\b)/iu.test(
     /^(?:お願いします|お願い|はい)[。！!\s]*$/u.test(prompt.trim())?previousUser:prompt);
   const overall=signal||new AbortController().signal;
   const check=()=>{abortCheck(overall);if(!isAuthorized())throw new Error('作品の状態が変わりました。');};
-  const commit=()=>{
-    check();
-    const confirmed=!session.requiresConfirmation||confirmAction('この変更は作品全体や描画内容に影響します。適用しますか？');
-    if(!confirmed)return null;
-    return session.commit(confirmed);
+  // Publish each successful batch to the editor. Subsequent edits start from
+  // the committed canvas, so review corrections preserve the rest of the work.
+  const commit=()=>{check();return session.commit(true);};
+  const reopen=()=>{session.close();session=draw.beginAiSession({isAuthorized});};
+  const publishBatch=()=>{
+    const quality=inspectDrawAiQuality(initial,session.snapshot());
+    if(quality.comparable&&quality.outsideSelection>0)throw Error('選択範囲外の変更を拒否しました。');
+    const result=commit();
+    staged=staged||result.changed;
+    reopen();
   };
   let step=0;
   const inspected=new Set();
   const recover=async reason=>{
     check();
-    if(staged&&visualEdit){
-      const snap=session.snapshot(),quality=inspectDrawAiQuality(initial,snap);
-      if(quality.comparable&&quality.outsideSelection>0)throw Error('選択範囲外の変更を拒否しました。');
-      const image=preview(snap,false,512);
-      if(await confirmPartial({image,reason,signal:overall})){
-        const result=commit();
-        return {message:result?.changed?'途中の描画を適用しました。Undoで戻せます。':'変更を適用しませんでした。',memory,quota};
-      }
-      return {message:'途中の描画を破棄しました。',memory,quota};
-    }
+    if(staged)return {message:reason+' 反映済みの描画は残しています。Undoで戻せます。',memory,quota};
     throw Error(reason+' 変更は適用していません。');
   };
   try {
@@ -132,7 +106,9 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       check();onStatus(staged?'編集結果を検証しています…':'AIが制作方針を考えています…');
       const res=await fetcher(config.url+'/functions/v1/draw-ai-agent',{method:'POST',
         headers:{apikey:config.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({prompt,history:history.slice(-24),memory:cleanMemory(memory),editor,observations,images:reviewing&&rejectedImage?[lastPreview.images[0],rejectedImage]:lastPreview.images,continuation,failures,review:reviewing}),
+        body:JSON.stringify({prompt,history:history.slice(-24),memory:cleanMemory(memory),editor,
+          observations:rejectedSnapshot&&!reviewing?{...observations,reviewIssues:rejectedIssues}:observations,
+          images:reviewing&&rejectedImage?[lastPreview.images[0],rejectedImage]:lastPreview.images,continuation,failures,review:reviewing}),
         signal:AbortSignal.any([overall,AbortSignal.timeout(105000)])});
       const envelope=await readDrawAiResponse(res,onStatus),data=envelope.body||{};
       // Session-only counters contain no prompt, image or account data.
@@ -151,12 +127,14 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
         if(data.args?.accepted===true){
           const quality=inspectDrawAiQuality(initial,session.snapshot());
           if(quality.comparable&&quality.outsideSelection>0)throw new Error('選択範囲外の変更を拒否しました。');
-          const applied=commit();
-          return {message:applied?(applied.changed?pendingMessage+' Undoで戻せます。':'描画内容に変更はありませんでした。'):'変更を適用しませんでした。',memory:pendingMemory||memory,quota};
+          return {message:pendingMessage+(staged?' Undoで戻せます。':''),memory:pendingMemory||memory,quota};
         }
         if(!continuation)return await recover('品質確認を継続できませんでした。');
         rejectedSnapshot=session.snapshot();rejectedImage=lastPreview.images[0];
         rejectedIssues=Array.isArray(data.args?.issues)?data.args.issues.slice(0,4).map(s=>safeMessage(s).slice(0,300)):[];
+        const issueKey=JSON.stringify([...rejectedIssues].sort());
+        repeatedReview=issueKey===lastReviewIssues?repeatedReview+1:1;lastReviewIssues=issueKey;
+        if(repeatedReview>1)return await recover('同じ指摘が続いたため修正を停止しました。');
         observations={reviewIssues:Array.isArray(data.args?.issues)?data.args.issues.slice(0,4).map(s=>safeMessage(s).slice(0,300)):[],quality:inspectDrawAiQuality(initial,session.snapshot())};
         failures++;continue;
       }
@@ -186,26 +164,33 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
         const signature=JSON.stringify(data.args);
         if(signature===lastSignature){failures++;observations={error:'同じ編集の繰り返しを拒否しました。結果を確認してください。'};}
         else{
-          lastSignature=signature;onStatus('編集を一時状態に適用しています…');
+          lastSignature=signature;onStatus('編集を反映しています…');
+          let after=null,difference=null,results=null;
           try{
-            const results=await applyDrawAiEdits(session,data.args?.edits,overall);
-            const after=session.snapshot();staged=staged||after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
-            const difference=drawAiDifference(snap,after);
-            visualEdit=visualEdit||difference.activePixelDifference>0||hasNativeDrawChange(snap,after);
-            if(after.animation!==snap.animation||after.active.frameId!==snap.active.frameId||after.active.layerId!==snap.active.layerId){
+            if(rejectedSnapshot&&data.args?.edits?.some(e=>['clear','resize'].includes(e.kind)||
+              ['layer','frame'].includes(e.kind)&&e.action!=='select'||
+              e.kind==='palette'&&e.action==='replace'||e.kind==='adjust'&&e.scope==='whole'))throw Error('品質修正では指摘された領域だけを編集してください。');
+            results=await applyDrawAiEdits(session,data.args?.edits,overall);
+            after=session.snapshot();difference=drawAiDifference(snap,after);
+          }catch(e){
+            check();reopen();
+            failures++;observations={error:String(e.message).slice(0,300),note:'失敗した編集は破棄しました。反映済みの部分は維持されています。'};
+          }
+          if(after){
+            const changed=after.animation!==snap.animation||after.active.frameId!==snap.active.frameId||after.active.layerId!==snap.active.layerId;
+            if(changed){
+              const visibleChange=difference.activePixelDifference>0||hasNativeDrawChange(snap,after);
+              publishBatch();visualEdit=visualEdit||visibleChange;
               inspected.clear();failures=0;
             }else failures++;
             observations={results,difference};
-          }catch(e){
-            check();const after=session.snapshot();staged=after.animation!==initial.animation||after.active.frameId!==initial.active.frameId||after.active.layerId!==initial.active.layerId;
-            visualEdit=visualEdit||hasNativeDrawChange(snap,after);
-            failures++;observations={error:String(e.message).slice(0,300),difference:drawAiDifference(snap,after),note:'一部が一時状態に反映されている可能性があります。'};
           }
         }
       }else if(data.tool==='editor_action'){
-        if(staged||!['undo','redo','save'].includes(data.args?.action))throw new Error('編集中の操作は先に確定してください。');
+        if(!['undo','redo','save'].includes(data.args?.action))throw new Error('操作が不正です。');
         const action=data.args.action,labels={undo:'元に戻す',redo:'やり直す',save:'このブラウザーに保存する'};
-        if(!confirmAction(labels[action]+'操作を実行しますか？'))return {message:'操作を取り消しました。',memory,quota};
+        const explicit={undo:/元に戻|取り消|undo/i,redo:/やり直|redo/i,save:/保存|save/i};
+        if(!explicit[action].test(prompt))throw Error('明示された操作のみ実行できます。');
         check();session.close();
         const current=draw.getAgentState({includePixels:false});
         await draw.executeAgentOperation({expectedRevision:current.revision,projectBinding:current.projectBinding,operation:{type:action},responseMode:'summary'},{isAuthorized});
@@ -224,15 +209,17 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
           const quality=inspectDrawAiQuality(initial,session.snapshot());
           if(quality.comparable&&quality.outsideSelection>0)throw new Error('選択範囲外の変更を拒否しました。');
           const comparison=rejectedSnapshot?inspectDrawAiQuality(rejectedSnapshot,session.snapshot()):null;
-          if(comparison?.comparable&&comparison.changed===0)throw new Error('修正による描画の変化がありません。変更は適用していません。');
+          if(comparison?.comparable&&comparison.changed===0)return await recover('修正による描画の変化がありませんでした。');
           pendingMessage=message;pendingMemory=cleanMemory(data.args?.memory);reviewing=true;
           observations={quality,reviewComparison:comparison?{...comparison,issues:rejectedIssues}:null};failures=0;continue;
         }
-        const applied=staged?commit():null;
-        return {message:staged?(applied?(applied.changed?message+' Undoで戻せます。':'描画内容に変更はありませんでした。'):'変更は適用しませんでした。'):message,memory:cleanMemory(data.args?.memory),quota};
+        return {message:staged?message+' Undoで戻せます。':message,memory:cleanMemory(data.args?.memory),quota};
       }else throw new Error('不明なAI操作です。');
       if(!continuation)return await recover('AIの継続情報がありません。');
       if(failures>2)return await recover('編集が進まないため処理を停止しました。');
     }
+  } catch(error) {
+    if(staged)return {message:(error?.name==='AbortError'?'処理を中断しました。':'処理を終了しました。 '+String(error?.message||'').slice(0,200))+' 反映済みの描画は残しています。Undoで戻せます。',memory,quota};
+    throw error;
   } finally {session.close();}
 }
