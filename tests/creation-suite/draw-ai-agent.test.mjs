@@ -150,6 +150,15 @@ test('budget exhaustion leaves published work in place without a dialog',async()
     const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=> 'image',fetcher});
     assert.equal(commits,1);assert.match(result.message,/反映済み/);
 });
+test('inspection limit preserves edits already published',async()=>{
+  const base=fixture();let calls=0,commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
+  const fetcher=async()=>calls++===0
+    ?Response.json({tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'next'})
+    :Response.json({reason:'inspection_limit'},{status:409});
+  const result=await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'点を描いて',isAuthorized:()=>true,preview:()=> 'image',fetcher});
+  assert.equal(commits,1);assert.match(result.message,/確認だけが続いたため停止/);assert.match(result.message,/Undoで戻せます/);
+});
 test('repeated inspection stops without committing',async()=>{
   const base=fixture();let calls=0,commits=0;
   const draw={beginAiSession:()=>({...base,commit(){commits++;},close(){},requiresConfirmation:false})};
