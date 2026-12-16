@@ -19,6 +19,14 @@ globalThis.fetch=async(url,opt={})=>{
   if(url.includes('/settle_draw_ai_period_budget')){charges.push(JSON.parse(opt.body));return json(true);}
   if(url.endsWith('/responses')){
     generations++;const b=JSON.parse(opt.body);assert.equal(b.stream,true);assert.equal(b.parallel_tool_calls,false);assert.ok(b.max_output_tokens>0);
+    if(mode==='inspection'){
+      const args=JSON.stringify({x:0,y:0,width:1,height:1,frame:-1,layer:-1});
+      const response={status:'completed',usage:{input_tokens:5000,output_tokens:50},output:[{type:'function_call',name:'inspect_region',arguments:args}]};
+      const events=[{type:'response.output_item.added',item:{type:'function_call',id:'fi1',name:'inspect_region'}},
+        ...Array.from(args,delta=>({type:'response.function_call_arguments.delta',item_id:'fi1',delta})),
+        {type:'response.completed',response}];
+      return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'content-type':'text/event-stream'}});
+    }
     if(mode==='stream_edit'){
       const args=JSON.stringify({edits:[{kind:'grid',at:{x:1,y:1},colors:['#ff0000'],rows:['00','00']}]});
       const response={status:'completed',usage:{input_tokens:5000,output_tokens:100},
@@ -72,6 +80,19 @@ for(let step=0;step<16;step++){
   assert.equal(result.status,200);assert.equal(result.body.step,step);assert.ok(result.body.continuation);
   next=result.body.continuation;
 }
+mode='inspection';
+const beforeInspection=generations,reservedBeforeInspection=requests.size;
+let inspectionContinuation=null;
+for(let i=0;i<8;i++){
+  const inspected=await request(inspectionContinuation);
+  assert.equal(inspected.status,200);assert.equal(inspected.body.tool,'inspect_region');
+  inspectionContinuation=inspected.body.continuation;
+}
+const completedInspections=generations;
+assert.equal(completedInspections,beforeInspection+8);
+const deniedInspection=await request(inspectionContinuation);
+assert.equal(deniedInspection.status,409);assert.equal(deniedInspection.body.reason,'inspection_limit');
+assert.equal(generations,completedInspections);assert.equal(requests.size,reservedBeforeInspection+8);
 mode='stream_edit';
 const streamResponse=await handler(new Request('https://edge.test',{method:'POST',headers:{authorization:'Bearer user'},
   body:JSON.stringify({prompt:'点を描いて',editor:{width:16,height:16}})}));
@@ -80,4 +101,7 @@ const result=await readDrawAiResponse(streamResponse,()=>{},async(event,data)=>s
 assert.equal(result.body.tool,'apply_edits');
 assert.ok(streamed.some(e=>e.event==='edit_rows'));
 assert.ok(streamed.some(e=>e.event==='edit'));
+mode='complete';
+const afterEdit=await request(result.body.continuation,'点を描いて');
+assert.equal(afterEdit.status,200);assert.equal(afterEdit.body.tool,'finish');
 });

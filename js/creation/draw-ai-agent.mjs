@@ -172,6 +172,7 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       step++;
       if(envelope.status<200||envelope.status>=300){
         if(data.reason==='limit')return await recover('AI利用枠を使い切りました。');
+        if(data.reason==='inspection_limit')return await recover('確認だけが続いたため停止しました。');
         const message=data.reason==='limit'?'AI利用枠を使い切りました。':data.reason==='cooldown'?'少し待ってから送信してください。':
           envelope.status===401?'マイページでログインしてください。':data.reason==='continuation'?'AIの継続期限が切れました。':'AIに接続できませんでした。';
         throw new Error(message);
