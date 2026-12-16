@@ -25,7 +25,7 @@ globalThis.fetch=async(url,opt={})=>{
       const events=[{type:'response.output_item.added',item:{type:'function_call',id:'fi1',name:'inspect_region'}},
         ...Array.from(args,delta=>({type:'response.function_call_arguments.delta',item_id:'fi1',delta})),
         {type:'response.completed',response}];
-      return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\\n\\n').join(''),{headers:{'content-type':'text/event-stream'}});
+      return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'content-type':'text/event-stream'}});
     }
     if(mode==='stream_edit'){
       const args=JSON.stringify({edits:[{kind:'grid',at:{x:1,y:1},colors:['#ff0000'],rows:['00','00']}]});
