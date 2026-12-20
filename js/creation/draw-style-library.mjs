@@ -1,3 +1,16 @@
+import {supabaseConfig as drawStyleConfig} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
+// Local namespace only. Server authorization still checks the session.
+export function drawStyleOwner(){
+  try{
+    const project=new URL(drawStyleConfig.url).hostname.split('.')[0];
+    for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+project+'-auth-token']){
+      const session=JSON.parse(localStorage.getItem(key)||'null');
+      const id=session?.user_id||session?.user?.id;
+      if(typeof id==='string'&&id)return id;
+    }
+  }catch{}
+  return null;
+}
 import {referenceShape} from './draw-resolution.mjs?rev=phase11-1';
 import {analyzeRegions} from './draw-native-design.mjs?rev=phase11-1';
 import {inspectAlpha} from './draw-pixel-audit.mjs?rev=phase11-1';

@@ -33,20 +33,7 @@ import { wheelZoomFactor } from './viewport-wheel.mjs';
 import { applyDrawingToolIcons, createDrawingToolIcon } from './drawing-tool-icons.mjs?rev=20261004-canvas-settings-1';
 import { drawShapePixels, sprayPixels, selectionBounds, moveSelectionPixels } from './draw-tool-operations.mjs?rev=20261116-normal-release-2';
 import { createToolStartTracker } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';
-import {supabaseConfig as drawStyleConfig} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
-// Local namespace only. Server authorization still checks the session.
-function drawStyleOwner(){
-  try{
-    const project=new URL(drawStyleConfig.url).hostname.split('.')[0];
-    for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+project+'-auth-token']){
-      const session=JSON.parse(localStorage.getItem(key)||'null');
-      const id=session?.user_id||session?.user?.id;
-      if(typeof id==='string'&&id)return id;
-    }
-  }catch{}
-  return null;
-}
-import {auditAssets,styleLibrary,profileSummary,captureProfile} from './draw-style-library.mjs?rev=phase11-1';
+import {drawStyleOwner,auditAssets,styleLibrary,profileSummary,captureProfile} from './draw-style-library.mjs?rev=phase11-1';
 import {validProfileCommand} from './draw-style-contract.mjs?rev=phase11-1';
 import {validSheet} from './draw-motion-contract.mjs?rev=20261216-phase5-1';
 import { sendToolOutputAfterSaving } from './output-handoff.mjs?rev=20261111-output-offerwall-1';

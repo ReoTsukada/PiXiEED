@@ -156,7 +156,7 @@ export function designScene(scene,w,h,{mask,locked=[],signal,maxColors=48,target
   if(!runs.length)throw Error('範囲内に描けるパーツがありません。');
   const histogram={};
   for(const v of role)if(v)histogram[roles[v-1]]=(histogram[roles[v-1]]||0)+1;
-  const landmarks=parts.flatMap((p,j)=>p.rank>=4?[{name:p.name,index:j+1,rank:p.rank}]:[]);
+  const landmarks=parts.flatMap((p,j)=>p.rank>=4?[{name:p.name,index:j+1,rank:p.rank,remappedColor:!!ramps[j+1]&&colors[ramps[j+1].base]!==p.color.toLowerCase()}]:[]);
   if(mask)for(let i=0;i<owner.length;i++)if(!mask[i])owner[i]=0;
   return {runs,colors,owner,role,pixels,summary:{...(adaptive?{tier:strategy.tier,landmarks,omitted:resolved.omitted,merged:resolved.merged}:{}),parts:counts,light,roles:histogram,hidden:counts.filter(c=>!c.area).map(c=>c.name),usedColors:new Set(runs.map(r=>r.colorIndex)).size}};
 }

@@ -54,3 +54,25 @@ test('sprite motion keeps bilateral landmarks and a shield on multiple poses',()
    assert.equal(r.owner[y*8+2],2);assert.equal(r.owner[y*8+5],3);assert.equal(r.owner[62],4);
  }
 });
+
+test('preserve focal color under pressure and keep repeated motifs together',()=>{
+ const marks=['#343657','#543f8a','#bb4918','#ee4433','#4395df'].map((color,i)=>({...accent,color,name:'mark'+i,points:[{x:i,y:2}]}));
+ const a=designScene({...scene,parts:[base,...marks]},8,8);
+ assert.ok(a.colors.includes(base.color));
+ const result=verifyLandmarks({owner:a.owner,landmarks:a.summary.landmarks},{width:8,pixels:a.pixels,palette:a.colors});
+ assert.ok(result.remapped.length>0);
+ assert.ok(!result.remapped.includes(base.name));
+ const pair=marks.slice(0,2).map(p=>({...p,feature:'detail',color:'#3b4758'}));
+ const r=resolveParts([base,...pair],12,12,resolutionStrategy(12,12));
+ assert.equal(r.parts.length,3);
+});
+
+test('symbolic marks retain a gap without moving the two identity anchors',()=>{
+ const eye=x=>({...accent,points:[{x,y:4}]});
+ const lower={...accent,color:'#a12e69',points:points([3,4],[4,4],[4,6],[3,6])};
+ const parts=[base,eye(2),eye(5),lower];
+ const out=designScene({...scene,parts},8,8);
+ assert.equal(out.owner[34],2);assert.equal(out.owner[37],3);
+ assert.equal(out.owner[35],1);assert.equal(out.owner[43],4);
+ assert.equal(lower.points[0].y,4);
+});
