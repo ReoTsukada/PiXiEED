@@ -1,4 +1,5 @@
 // Paid live evaluation. Run explicitly with DRAW_OPENAI_API_KEY set in the server environment.
+import {subjects,sizes,study} from './draw-art-studies.mjs';
 import { readFile,writeFile,mkdir } from 'node:fs/promises';
 import {join} from 'node:path';
 import {inspectDrawAiQuality} from '../js/creation/draw-ai-tools.mjs';
@@ -9,6 +10,7 @@ import { createAnimation, getAnimationCelDocument, writeAnimationCel, composeAni
 import { prepareDrawAgentPlan } from '../js/creation/draw-agent-plan.mjs';
 import { runDrawAiAgent } from '../js/creation/draw-ai-agent.mjs';
 
+const matrix=process.argv.includes('--matrix');
 const selfTest=process.argv.includes('--self-test');
 const key=selfTest?'local-test':process.env.DRAW_OPENAI_API_KEY;
 if(!selfTest&&(!process.argv.includes('--live')||!key))throw new Error('Requires --live and DRAW_OPENAI_API_KEY. This incurs API charges.');
@@ -42,7 +44,7 @@ globalThis.fetch=async(url,options={})=>{
     if(selfTest){
       if(String(url).endsWith('/input_tokens'))return json({input_tokens:2000});
       const body=JSON.parse(options.body),context=JSON.parse(body.input.at(-1).content[0].text);
-      const edit=!context.prompt.includes('赤い四角')?{kind:'paint',points:[{x:1,y:1}],color:'#ffffff',size:1}:
+      const edit=matrix?{kind:'scene',light:'nw',key:'#fff1b8',ambient:'#24163f',parts:study(experiment.subject,experiment.size)}:!context.prompt.includes('赤い四角')?{kind:'paint',points:[{x:1,y:1}],color:'#ffffff',size:1}:
         {kind:'palette',action:'replace',index:1,color:'#0000ff'};
       const tool=body.tools[0]?.name==='review_result'?{name:'review_result',arguments:JSON.stringify({accepted:true,issues:[]})}:context.step===0?{name:'apply_edits',arguments:JSON.stringify({edits:[edit]})}:
         {name:'finish',arguments:JSON.stringify({message:'完了',memory:{}})};
@@ -84,11 +86,11 @@ function png(snapshot,layerOnly){
   for(let y=0;y<a.height;y++)Buffer.from(rgba.buffer,rgba.byteOffset+y*a.width*4,a.width*4).copy(rows,y*(a.width*4+1)+1);
   return 'data:image/png;base64,'+Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(rows)),chunk('IEND',Buffer.alloc(0))]).toString('base64');
 }
-function fixture(withSquare=false){
-  let animation=createAnimation({width:16,height:16,palette:['#000000','#ff0000','#0000ff','#ffffff']});
-  let active={frameId:animation.frames[0].id,layerId:animation.layers[0].id},pixels=new Uint8Array(256);
-  if(withSquare)for(let y=4;y<12;y++)for(let x=4;x<12;x++)pixels[y*16+x]=1;
-  animation=writeAnimationCel(animation,active.frameId,active.layerId,{width:16,height:16,pixels});
+function fixture(withSquare=false,size=16){
+  let animation=createAnimation({width:size,height:size,palette:['#000000','#ff0000','#0000ff','#ffffff']});
+  let active={frameId:animation.frames[0].id,layerId:animation.layers[0].id},pixels=new Uint8Array(size*size);
+  if(withSquare)for(let y=4;y<12;y++)for(let x=4;x<12;x++)pixels[y*16+x]=2; // Stored 0 is transparent; palette index 1 is red.
+  animation=writeAnimationCel(animation,active.frameId,active.layerId,{width:size,height:size,pixels});
   const initial=animation;
   const session={snapshot:()=>({animation,active,mask:null}),requiresConfirmation:false,
     async stage(operations){const r=await prepareDrawAgentPlan(animation,active,{type:'batch',operations});animation=r.animation;active=r.active;return r.result;},
@@ -96,7 +98,9 @@ function fixture(withSquare=false){
   return {draw:{beginAiSession:()=>session},snapshot:()=>session.snapshot(),pixels:()=>{const d=getAnimationCelDocument(animation,active.frameId,active.layerId);return Array.from(d.pixels,p=>p<0?null:d.palette[p].toLowerCase());}};
 }
 
-const cases=[
+const cases=matrix?subjects.flatMap((subject,i)=>sizes.map(size=>({
+  name:'study-'+i+'-'+size,subject,size,prompt:size+'×'+size+'で'+subject+'を描いてください。原寸の輪郭、重なり、主光源を確認してください。'
+}))):[
   {name:'character',prompt:'16×16の勇者を全身で描いてください。'},
   {name:'landscape',prompt:'16×16で夕焼けの山と湖を描いてください。'},
   {name:'item',prompt:'16×16の青い宝石のアイコンを描いてください。'},
@@ -106,7 +110,7 @@ const cases=[
   {name:'effects',prompt:'16×16で中心から広がる火花のエフェクトを描いてください。'},
   {name:'partial-edit',prompt:'赤い四角だけ青くしてください。透明部分は維持してください。',square:true}
 ];
-const variants=[
+const variants=matrix?[{name:'native',skills:true,geometry:true,review:true}]:[
   {name:'baseline',skills:false,geometry:false,review:false,effort:'medium'},
   {name:'skills',skills:true,geometry:false,review:false,effort:'medium'},
   {name:'geometry',skills:true,geometry:true,review:false,effort:'medium'},
@@ -116,18 +120,28 @@ const variants=[
 ];
 // --self-test validates the harness only. --live makes paid requests.
 experimentLoop: for(const variant of variants)for(const item of cases){
-  experiment={...variant};charges=[];calls=0;tokens={input:0,output:0};
-  const f=fixture(Boolean(item.square)),initial=f.snapshot(),start=performance.now();let error=null,metrics=[];
+  experiment={...variant,subject:item.subject,size:item.size};charges=[];calls=0;tokens={input:0,output:0};
+  const f=fixture(Boolean(item.square),item.size),initial=f.snapshot(),start=performance.now();let error=null,metrics=[];
   try{
-    await runDrawAiAgent({draw:f.draw,config:{url:'https://eval.invalid'},token:'test',prompt:item.prompt,isAuthorized:()=>true,preview:png,
+    const result=await runDrawAiAgent({draw:f.draw,config:{url:'https://eval.invalid'},token:'test',prompt:item.prompt,isAuthorized:()=>true,preview:png,
       onMetrics:m=>metrics.push(m),
       fetcher:async(_url,options)=>{
         const body=JSON.parse(options.body);
         if(body.review&&!variant.review)return Response.json({tool:'review_result',args:{accepted:true,issues:[]}});
         return handler(new Request('https://eval.invalid',{...options,headers:{authorization:'Bearer test'}}));
       }});
+    if(matrix&&result.resumable)error='Incomplete production';
   }catch(e){error=String(e.message).slice(0,200);}
   const quality=inspectDrawAiQuality(initial,f.snapshot());
+  if(matrix&&!error&&!quality.opaque)error='Empty canvas';
+  if(item.square&&!error){
+    const matches=f.pixels().every((color,i)=>{
+      const x=i%16,y=Math.floor(i/16);
+      return color===(x>=4&&x<12&&y>=4&&y<12?'#0000ff':null);
+    });
+    if(!matches||quality.changed!==64||quality.transparentAdded||quality.transparentRemoved)
+      error='Expected exactly 64 red-to-blue edits and unchanged transparency';
+  }
   if(process.env.PIXIEED_EVAL_OUTPUT){
     await mkdir(process.env.PIXIEED_EVAL_OUTPUT,{recursive:true});
     await writeFile(join(process.env.PIXIEED_EVAL_OUTPUT,variant.name+'-'+item.name+'.png'),Buffer.from(png(f.snapshot(),false).split(',')[1],'base64'));

@@ -1,3 +1,7 @@
+import {validFinish} from './draw-pixel-finish.mjs?rev=phase11-1';
+import {validVariants} from './draw-style-contract.mjs?rev=phase11-1';
+import {validCycle} from './draw-motion-contract.mjs?rev=20261216-phase5-1';
+import {validateRegion} from './draw-region-edit.mjs?rev=20261216-phase4-1';
 import { adjustDrawColorAnimation, adjustDrawColorDocument } from './draw-color-adjustments.mjs?rev=20261116-normal-release-2';
 import { getAnimationCelDocument, setAnimationPalette, writeAnimationCel } from './animation-core.mjs?rev=20261116-normal-release-2';
 
@@ -88,7 +92,7 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     'pixel.set': ['type', 'frameId', 'layerId', 'x', 'y', 'colorIndex'],
     'raster.paint': ['type', 'frameId', 'layerId', 'runs'],
     'pixels.set': ['type', 'frameId', 'layerId', 'pixels'],
-    stroke: ['type', 'frameId', 'layerId', 'points', 'colorIndex', 'brushSize'],
+    stroke: ['type', 'frameId', 'layerId', 'points', 'colorIndex', 'brushSize', 'pixelPerfect'],
     spray: ['type', 'frameId', 'layerId', 'x', 'y', 'colorIndex', 'radius', 'passes', 'seed'],
     shape: ['type', 'frameId', 'layerId', 'shape', 'from', 'to', 'filled', 'colorIndex'],
     fill: ['type', 'frameId', 'layerId', 'x', 'y', 'colorIndex', 'contiguous'],
@@ -97,6 +101,8 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     'palette.replace': ['type', 'index', 'color'],
     'color.adjust': ['type', 'scope', 'frameId', 'layerId', 'settings'],
     'layer.select': ['type', 'layerId'],
+    'pixel.finish':['type','mode','from','to','light','strength','bounds'],
+    'region.edit': ['type','frameId','layerId','action','mode','name','bounds','seed','colorIndex'],
     'layer.add': ['type', 'name', 'visible', 'locked'],
     'layer.rename': ['type', 'layerId', 'name'],
     'layer.visibility': ['type', 'layerId', 'visible'],
@@ -105,6 +111,8 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     'layer.move': ['type', 'layerId', 'index'],
     'layer.remove': ['type', 'layerId'],
     'frame.select': ['type', 'frameId'],
+    'asset.variants':['type','variants'],
+    'animation.cycle': ['type','sourceFrameId','mode','count','durationMs','amplitude','tracks'],
     'frame.add': ['type', 'sourceFrameId', 'copy'],
     'frame.duration': ['type', 'frameId', 'durationMs'],
     'frame.move': ['type', 'frameId', 'index'],
@@ -167,7 +175,13 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
       const points = raw.points.map((entry, index) => point(entry, `points[${index}]`));
       const targetLayerId = layerId(); assertWritableLayer(targetLayerId);
       const brushSize = raw.brushSize === undefined ? 1 : requireInt(raw.brushSize, 'brushSize', 1, 16);
-      return { type, frameId: frameId(), layerId: targetLayerId, points, colorIndex: colorIndex(raw.colorIndex), brushSize };
+      if (raw.pixelPerfect !== undefined && typeof raw.pixelPerfect !== 'boolean') throw TypeError('pixelPerfect must be boolean');
+      if (raw.pixelPerfect && points.some(({x,y})=>!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=width||y>=height)) {
+        throw RangeError('pixelPerfect requires native points inside the canvas');
+      }
+      if (raw.pixelPerfect && (brushSize !== 1 || raw.colorIndex === null)) throw RangeError('pixelPerfect requires 1px opaque ink');
+      return { type, frameId: frameId(), layerId: targetLayerId, points, colorIndex: colorIndex(raw.colorIndex), brushSize,
+        ...(raw.pixelPerfect ? {pixelPerfect:true} : {}) };
     }
     case 'spray': {
       requireInt(raw.x, 'x', 0, width - 1); requireInt(raw.y, 'y', 0, height - 1);
@@ -210,6 +224,13 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
       if (raw.scope === 'cel') assertWritableLayer(targetLayerId);
       return { type, scope: raw.scope, frameId: frameId(), layerId: targetLayerId, settings: normalizeDrawAgentColorSettings(raw.settings) };
     case 'layer.select': return { type, layerId: layerId() };
+    case 'region.edit': {
+      validateRegion(raw,width,height);
+      const id=layerId();
+      assertWritableLayer(id);
+      return {type,frameId:frameId(),layerId:id,action:raw.action,mode:raw.mode,name:raw.name.trim(),
+        bounds:{...raw.bounds},seed:{...raw.seed},colorIndex:colorIndex(raw.colorIndex)};
+    }
     case 'layer.add': {
       const result = { type };
       if (raw.name !== undefined) result.name = requireString(raw.name, 'name', 120);
@@ -230,6 +251,15 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     case 'layer.move': return { type, layerId: layerId(), index: requireInt(raw.index, 'index', 0, layers.length - 1) };
     case 'layer.remove': return { type, layerId: layerId() };
     case 'frame.select': return { type, frameId: frameId() };
+    case 'pixel.finish':
+      if(!validFinish(raw,width,height))throw Error('仕上げの指定が不正です。');
+      return raw;
+    case 'asset.variants':
+      if(!validVariants(raw))throw Error('素材の指定を確認してください。');
+      return raw;
+    case 'animation.cycle':
+      if(!validCycle(raw))throw TypeError('動作設定が不正です。歩行・走行には左右の脚を指定してください。');
+      return {...raw,sourceFrameId:frameId(raw.sourceFrameId),tracks:raw.tracks.map(t=>({...t,layerId:layerId(t.layerId)}))};
     case 'frame.add':
       if (raw.copy !== undefined && typeof raw.copy !== 'boolean') throw new TypeError('copy must be boolean');
       return { type, sourceFrameId: frameId(raw.sourceFrameId ?? context.active?.frameId), copy: raw.copy ?? true };

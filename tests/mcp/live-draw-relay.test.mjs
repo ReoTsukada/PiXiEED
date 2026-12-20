@@ -212,7 +212,9 @@ test('OAuth claim expires within two minutes and requires a valid request finger
   assert.equal((await roomFetch('/_relay/store-activate', { claimBinding, authFingerprint })).status, 403);
 });
 
-test('live state, edit, and save relay once, use the project binding, and replay only cached acknowledgements', async () => {
+test('live state, edit, and save relay once, use the project binding, and replay only cached acknowledgements', async t => {
+  const logs=[];
+  t.mock.method(console,'log',line=>logs.push(JSON.parse(line)));
   const created = await createSession();
   const session = await created.json();
   const connection = (await mcp('connect_draw', { pairingCode: session.pairingCode })).body.result.structuredContent;
@@ -260,6 +262,11 @@ test('live state, edit, and save relay once, use the project binding, and replay
 
   const duplicate = await mcp('edit_draw', input);
   assert.equal(duplicate.body.result.structuredContent.status, 'applied');
+  const edits=logs.filter(x=>x.event==='draw_mcp_ack'&&x.operation==='pixels.set');
+  assert.equal(edits.length,1);
+  assert.ok(edits[0].ackBytes>0&&edits[0].commandBytes>0);
+  assert.equal(edits[0].operations,1);
+  assert.deepEqual(Object.keys(edits[0]).sort(),['ackBytes','commandBytes','elapsedMs','event','kind','operation','operations','status']);
   assert.equal((await poll(session, session.browserToken)).status, 200);
   const noReplay = await poll(session, session.browserToken);
   assert.deepEqual((await noReplay.json()).commands, []);
@@ -361,4 +368,11 @@ test('public create quota rejects before constructing a session room, preserves 
   }), limitedEnv);
   assert.equal(random.status, 404);
   assert.equal(relayCalls, 3, 'unknown UUID must not invoke or construct a session DO');
+});
+
+test('relay accepts optional 1px ink and rejects ambiguous brush requests',()=>{
+  const ok=extra=>validDrawSessionCommand({kind:'operation',projectBinding:binding,expectedRevision:3,
+    operation:{type:'stroke',frameId:'frame-1',layerId:'layer-1',points:[{x:1,y:1}],colorIndex:0,pixelPerfect:true,...extra}});
+  assert.equal(ok({}),true);
+  for(const extra of [{brushSize:3},{colorIndex:null},{pixelPerfect:'yes'}])assert.equal(ok(extra),false);
 });

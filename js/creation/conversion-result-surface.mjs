@@ -94,6 +94,7 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
       option.setAttribute('aria-pressed', String(option === button));
     }
   });
+  if(doc.getElementById?.('output-sprite-settings')?.open)railSwitcher.querySelector('[data-output-rail="settings"]').click();
   let sourceStyle = doc.querySelector?.('link[data-source-preview-style]') || null, ownsSourceStyle = false;
   if (!sourceStyle && doc.head) {
     sourceStyle = doc.createElement('link'); sourceStyle.rel = 'stylesheet';

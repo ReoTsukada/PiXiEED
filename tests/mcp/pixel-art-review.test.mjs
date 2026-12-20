@@ -30,3 +30,20 @@ test('malformed observations, invented assessment and mismatched conditions fail
   {unexpected:true}
  ])assert.throws(()=>reviewPixelArt({art,...extra}),TypeError);
 });
+
+test('alpha review reports native locations without flagging diagonal line ends',()=>{
+  const rows=['000....','0.0....','000....','.......','....0..','.....0.','0......'];
+  const r=reviewPixelArt({art:{width:7,height:7,palette:['#112233'],rows}});
+  assert.deepEqual(r.technical.geometry.pinholes,{count:1,samples:[{x:1,y:1}]});
+  assert.deepEqual(r.technical.geometry.specks,{count:1,samples:[{x:0,y:6}]});
+  assert.equal(r.visual.status,'not_assessed');
+});
+
+test('only touching near colors are suggested, never automatically merged',()=>{
+  const palette=['#112233','#112234','#112235','#ffffff'];
+  const r=reviewPixelArt({art:{width:5,height:2,palette,rows:['01.23','10.32']}});
+  const pairs=r.technical.geometry.closeColors;
+  assert.equal(pairs.length,1);
+  assert.equal(pairs[0].edges,4);
+  assert.equal(r.technical.usedColors,4);
+});

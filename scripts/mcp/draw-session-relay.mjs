@@ -1,3 +1,6 @@
+import {validFinish} from '../../js/creation/draw-pixel-finish.mjs';
+import {validProfileCommand,validVariants} from '../../js/creation/draw-style-contract.mjs';
+import {validCycle,validSheet,cycleModes,partRoles} from '../../js/creation/draw-motion-contract.mjs';
 import { MAX_OPEN_DRAW_MS, checkDrawSessionAdmission, DRAW_ADMISSION_SESSION_TTL_MS } from './draw-session-admission.mjs';
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -83,9 +86,11 @@ function validOperation(operation, { inBatch = false } = {}) {
       return true;
     }
     case 'stroke':
-      return exactKeys(operation, ['type', 'frameId', 'layerId', 'points', 'colorIndex', 'brushSize'], ['type', 'frameId', 'layerId', 'points', 'colorIndex']) &&
+      return exactKeys(operation, ['type', 'frameId', 'layerId', 'points', 'colorIndex', 'brushSize', 'pixelPerfect'], ['type', 'frameId', 'layerId', 'points', 'colorIndex']) &&
         ids(operation.frameId, operation.layerId) && Array.isArray(operation.points) && operation.points.length >= 1 && operation.points.length <= 1024 && operation.points.every(point) &&
-        (operation.colorIndex === null || validInt(operation.colorIndex, 0, 127)) && (operation.brushSize === undefined || validInt(operation.brushSize, 1, 16));
+        (operation.colorIndex === null || validInt(operation.colorIndex, 0, 127)) && (operation.brushSize === undefined || validInt(operation.brushSize, 1, 16)) &&
+        (operation.pixelPerfect === undefined || operation.pixelPerfect === false ||
+          (operation.pixelPerfect === true && (operation.brushSize ?? 1) === 1 && operation.colorIndex !== null));
     case 'shape':
       return exactKeys(operation, ['type', 'frameId', 'layerId', 'shape', 'from', 'to', 'filled', 'colorIndex'], ['type', 'frameId', 'layerId', 'shape', 'from', 'to', 'colorIndex']) &&
         ids(operation.frameId, operation.layerId) && ['line', 'rect', 'ellipse'].includes(operation.shape) && point(operation.from) && point(operation.to) &&
@@ -149,6 +154,22 @@ function validOperation(operation, { inBatch = false } = {}) {
         ['cel', 'whole'].includes(operation.scope) && ids(operation.frameId, operation.layerId) && validColorAdjustSettings(operation.settings);
     case 'layer.select': case 'layer.remove':
       return exactKeys(operation, ['type', 'layerId'], ['type', 'layerId']) && ids(operation.layerId);
+    case 'style.profile':return !inBatch&&validProfileCommand(operation);
+    case 'pixel.finish':return validFinish(operation);
+    case 'asset.variants':return validVariants(operation);
+    case 'sprite.sheet': return !inBatch&&validSheet(operation);
+    case 'animation.cycle': return validCycle(operation)&&ids(operation.sourceFrameId,...operation.tracks.map(t=>t.layerId));
+    case 'region.edit': {
+      const {bounds:b,seed:s,action,mode,name,colorIndex}=operation;
+      const keys=['type','frameId','layerId','action','mode','name','bounds','seed','colorIndex'];
+      return exactKeys(operation,keys,keys)&&ids(operation.frameId,operation.layerId)&&
+        ['objects','colors','island','patch','color','box'].includes(mode)&&
+        typeof name==='string'&&Boolean(name.trim())&&name.length<=64&&
+        (action==='split'?colorIndex===null:action==='recolor'&&!['objects','colors'].includes(mode)&&validInt(colorIndex,0,127))&&
+        exactKeys(b,['x','y','width','height'],['x','y','width','height'])&&
+        validInt(b.x,0,1027)&&validInt(b.y,0,1027)&&validInt(b.width,1,1028-b.x)&&validInt(b.height,1,1028-b.y)&&
+        point(s)&&validInt(s.x,b.x,b.x+b.width-1)&&validInt(s.y,b.y,b.y+b.height-1);
+    }
     case 'layer.add':
       return exactKeys(operation, ['type', 'name', 'visible', 'locked'], ['type']) &&
         (operation.name === undefined || (typeof operation.name === 'string' && operation.name.length <= 80)) &&
@@ -286,7 +307,7 @@ function canonical(value) {
 async function digest(value) {
   const bytes = new TextEncoder().encode(canonical(value));
   const out = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(out)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return { hash: [...new Uint8Array(out)].map(byte => byte.toString(16).padStart(2, '0')).join(''), bytes: bytes.byteLength };
 }
 
 class MemoryStorage {
@@ -454,7 +475,7 @@ export class DrawSessionRoom {
       if (state.idleAt && this.now() >= state.idleAt) return errorResponse('Resume this project in Draw first.', 409);
       const command = bindCommandToSession(body.command, state.projectBinding);
       if (!command) return errorResponse('Invalid Draw command.', 400);
-      const commandDigest = await digest(command);
+      const { hash: commandDigest, bytes: commandBytes } = await digest(command);
       const existing = state.requests[body.requestId];
       if (existing) {
         if (!constantTimeEqual(existing.digest, commandDigest)) return errorResponse('requestId is already bound to a different command.', 409);
@@ -468,7 +489,7 @@ export class DrawSessionRoom {
       state.requests[body.requestId] = {
         commandId,
         requestId: body.requestId,
-        digest: commandDigest,
+        digest: commandDigest, commandBytes,
         status: 'queued',
         createdAt: now,
         deadlineAt: Math.min(now + 60_000, state.expiresAt),
@@ -563,7 +584,7 @@ export class DrawSessionRoom {
         (body.result !== undefined && !isRecord(body.result)) || (body.error !== undefined && (!isRecord(body.error) || typeof body.error.code !== 'string' || body.error.code.length > 80 || (body.error.message !== undefined && (typeof body.error.message !== 'string' || body.error.message.length > 500))))) return errorResponse('Invalid Draw command result.', 400);
       const record = state.requests[body.requestId];
       if (!record || record.commandId !== commandId) return errorResponse('Command not found.', 404);
-      const ackDigest = await digest(body);
+      const { hash: ackDigest, bytes: ackBytes } = await digest(body);
       if (record.ackDigest) {
         if (!constantTimeEqual(record.ackDigest, ackDigest)) return errorResponse('Command already has a different result.', 409);
         return response({ accepted: true, duplicate: true });
@@ -576,10 +597,18 @@ export class DrawSessionRoom {
       }
       record.ackDigest = ackDigest;
       record.status = accepted.status;
-      detail.result = safeClone(accepted);
+      // The validated request is local to this handler. Storage clones on write.
+      detail.result = accepted;
       await this.saveDetail(body.requestId, detail);
       state.queue = state.queue.filter(id => id !== body.requestId);
       await this.save(state);
+      // Only the first persisted acknowledgement counts. Never log artwork or identifiers.
+      const op = detail.command.operation;
+      console.log(JSON.stringify({ event: 'draw_mcp_ack', status: accepted.status,
+        kind: detail.command.kind, operation: op?.type ?? null,
+        operations: op?.type === 'batch' ? op.operations.length : Number(Boolean(op)),
+        commandBytes: record.commandBytes ?? null, ackBytes,
+        elapsedMs: Math.max(0, this.now() - record.createdAt) }));
       return response({ accepted: true, duplicate: false });
     });
   }
@@ -746,7 +775,7 @@ const numericSetting = (minimum, maximum) => ({ type: 'number', minimum, maximum
 const drawOperationBranches = [
   simpleOperation('pixel.set', { ...operationFrameLayer, x: pointSchema.properties.x, y: pointSchema.properties.y, colorIndex: colorIndexSchema }, ['frameId', 'layerId', 'x', 'y', 'colorIndex']),
   simpleOperation('pixels.set', { ...operationFrameLayer, pixels: { type: 'array', minItems: 1, maxItems: 512, items: { type: 'object', additionalProperties: false, required: ['x', 'y', 'colorIndex'], properties: { x: pointSchema.properties.x, y: pointSchema.properties.y, colorIndex: colorIndexSchema } } } }, ['frameId', 'layerId', 'pixels']),
-  simpleOperation('stroke', { ...operationFrameLayer, points: { type: 'array', minItems: 1, maxItems: 1024, items: pointSchema }, colorIndex: colorIndexSchema, brushSize: { type: 'integer', minimum: 1, maximum: 16 } }, ['frameId', 'layerId', 'points', 'colorIndex']),
+  simpleOperation('stroke', { ...operationFrameLayer, points: { type: 'array', minItems: 1, maxItems: 1024, items: pointSchema }, colorIndex: colorIndexSchema, brushSize: { type: 'integer', minimum: 1, maximum: 16 }, pixelPerfect: {type:'boolean',description:'Optional 1px ink only. Simplify orthogonal elbows along organic contours. Omit for right angles and erasing.'} }, ['frameId', 'layerId', 'points', 'colorIndex']),
   simpleOperation('shape', { ...operationFrameLayer, shape: { enum: ['line', 'rect', 'ellipse'] }, from: pointSchema, to: pointSchema, filled: { type: 'boolean' }, colorIndex: { type: 'integer', minimum: 0, maximum: 127 } }, ['frameId', 'layerId', 'shape', 'from', 'to', 'colorIndex']),
   simpleOperation('fill', { ...operationFrameLayer, x: pointSchema.properties.x, y: pointSchema.properties.y, colorIndex: { type: 'integer', minimum: 0, maximum: 127 }, contiguous: { type: 'boolean' } }, ['frameId', 'layerId', 'x', 'y', 'colorIndex']),
   simpleOperation('spray', { ...operationFrameLayer, x: { type: 'integer', minimum: 0, maximum: 1027 }, y: { type: 'integer', minimum: 0, maximum: 1027 }, colorIndex: colorIndexSchema, radius: { type: 'integer', minimum: 0, maximum: 16 }, passes: { type: 'integer', minimum: 1, maximum: 32 }, seed: { type: 'integer', minimum: 0, maximum: 4294967295 } }, ['frameId', 'layerId', 'x', 'y', 'colorIndex']),
@@ -760,6 +789,48 @@ const drawOperationBranches = [
   simpleOperation('canvas.scale', { percent: { type: 'integer', minimum: 1, maximum: 1600 } }, ['percent']),
   simpleOperation('color.adjust', { scope: { enum: ['cel', 'whole'] }, ...operationFrameLayer, settings: { type: 'object', additionalProperties: false, minProperties: 1, properties: { brightness: { type: 'integer', minimum: -100, maximum: 100 }, contrast: { type: 'integer', minimum: -100, maximum: 100 }, saturation: { type: 'integer', minimum: 0, maximum: 200 }, curve: { type: 'array', minItems: 5, maxItems: 5, items: { type: 'integer', minimum: 0, maximum: 255 } }, paletteMode: { enum: ['exact', 'nearest'] } } } }, ['scope', 'frameId', 'layerId', 'settings']),
   simpleOperation('layer.select', { layerId: operationIdSchema }, ['layerId']),
+  simpleOperation('style.profile',{action:{enum:['read','remember','detach']},name:{type:'string',maxLength:48},
+    style:{type:'string',maxLength:240},character:{type:'string',maxLength:240},world:{type:'string',maxLength:240}},
+    ['action','name','style','character','world']),
+  simpleOperation('asset.variants',{variants:{type:'array',minItems:1,maxItems:16,items:{oneOf:[{
+      type:'object',additionalProperties:false,required:['name','base','x','y','rows'],
+      properties:{name:{type:'string',minLength:1,maxLength:48},base:{enum:['reference','blank','active']},
+        x:{type:'integer',minimum:0,maximum:1027},y:{type:'integer',minimum:0,maximum:1027},
+        rows:{type:'array',minItems:1,maxItems:64,items:{type:'string',pattern:'^[0-9A-Za-z.-]{1,64}$'}}}},
+    {type:'object',additionalProperties:false,
+    required:['name','flipX','swaps'],properties:{name:{type:'string',minLength:1,maxLength:48},flipX:{type:'boolean'},
+      swaps:{type:'array',maxItems:16,items:{type:'object',additionalProperties:false,required:['from','to'],
+        properties:{from:{type:'string',maxLength:9},to:{type:'string',maxLength:9}}}}}}]}}},['variants']),
+  simpleOperation('animation.cycle',{
+    sourceFrameId:operationIdSchema,mode:{enum:cycleModes},count:{type:'integer',minimum:2,maximum:32},
+    durationMs:{type:'integer',minimum:1,maximum:60000},amplitude:{type:'integer',minimum:1,maximum:128},
+    tracks:{type:'array',minItems:1,maxItems:8,items:{type:'object',additionalProperties:false,required:['layerId','role','offsets'],
+      properties:{layerId:operationIdSchema,role:{enum:partRoles},offsets:{type:'array',maxItems:32,items:{
+        type:'object',additionalProperties:false,required:['x','y'],properties:{
+          x:{type:'integer',minimum:-1028,maximum:1028},y:{type:'integer',minimum:-1028,maximum:1028}}}}}}}
+  },['sourceFrameId','mode','count','durationMs','amplitude','tracks']),
+  simpleOperation('sprite.sheet',{
+    start:{type:'integer',minimum:0,maximum:127},count:{type:'integer',minimum:1,maximum:128},
+    columns:{type:'integer',minimum:1,maximum:128},padding:{type:'integer',minimum:0,maximum:32},
+    rows:{type:'array',maxItems:128,items:{type:'string',minLength:1,maxLength:48}},
+    pivotX:{type:'integer',minimum:-1,maximum:1028},pivotY:{type:'integer',minimum:-1,maximum:1028}
+  },['start','count','columns','padding','rows','pivotX','pivotY']),
+  simpleOperation('pixel.finish',{
+    mode:{enum:['rim','shade','dither','aa']},light:{enum:['nw','ne','sw','se']},strength:{type:'integer',minimum:1,maximum:4},
+    from:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},to:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},
+    bounds:{type:'object',additionalProperties:false,required:['x','y','width','height'],properties:{
+      x:pointSchema.properties.x,y:pointSchema.properties.y,
+      width:{type:'integer',minimum:1,maximum:1028},height:{type:'integer',minimum:1,maximum:1028}}}
+  },['mode','light','strength','from','to','bounds']),
+  simpleOperation('region.edit', {
+    ...operationFrameLayer,action:{enum:['split','recolor']},mode:{enum:['objects','colors','island','patch','color','box']},
+    name:{type:'string',minLength:1,maxLength:64},colorIndex:colorIndexSchema,
+    bounds:{type:'object',additionalProperties:false,required:['x','y','width','height'],properties:{
+      x:{type:'integer',minimum:0,maximum:1027},y:{type:'integer',minimum:0,maximum:1027},
+      width:{type:'integer',minimum:1,maximum:1028},height:{type:'integer',minimum:1,maximum:1028}}},
+    seed:{type:'object',additionalProperties:false,required:['x','y'],properties:{
+      x:{type:'integer',minimum:0,maximum:1027},y:{type:'integer',minimum:0,maximum:1027}}}
+  },['frameId','layerId','action','mode','name','bounds','seed','colorIndex']),
   simpleOperation('layer.add', { name: { type: 'string', maxLength: 80 }, visible: { type: 'boolean' }, locked: { type: 'boolean' } }),
   simpleOperation('layer.rename', { layerId: operationIdSchema, name: { type: 'string', maxLength: 80 } }, ['layerId', 'name']),
   simpleOperation('layer.visibility', { layerId: operationIdSchema, visible: { type: 'boolean' } }, ['layerId', 'visible']),
@@ -776,7 +847,7 @@ const drawOperationBranches = [
   { ...simpleOperation('view.configure', { zoom: numericSetting(1, 8), panX: numericSetting(-100000, 100000), panY: numericSetting(-100000, 100000), showGrid: { type: 'boolean' }, onion: { type: 'boolean' } }), minProperties: 2 },
   simpleOperation('undo'), simpleOperation('redo'), simpleOperation('save')
 ];
-const batchChildSchema = { oneOf: drawOperationBranches.filter(operation => !['undo', 'redo', 'save', 'normal.configure', 'view.configure'].includes(operation.properties.type.const)) };
+const batchChildSchema = { oneOf: drawOperationBranches.filter(operation => !['style.profile','sprite.sheet', 'undo', 'redo', 'save', 'normal.configure', 'view.configure'].includes(operation.properties.type.const)) };
 export const DRAW_OPERATION_SCHEMA = { oneOf: [
   ...drawOperationBranches,
   simpleOperation('batch', { operations: { type: 'array', minItems: 1, maxItems: 32, items: batchChildSchema }, save: { type: 'boolean' } }, ['operations'])

@@ -4,7 +4,7 @@ import { readToolOutput } from './output-handoff.mjs?rev=20261111-output-offerwa
 import { readOutputFile } from './output-router.mjs?rev=20261111-output-offerwall-1';
 import { loadConversionFile } from './conversion-service.mjs?rev=20261117-normal-apply-1';
 import { validateTimeline } from './conversion-timeline.mjs?rev=20261117-normal-apply-1';
-import { mountConversionPage } from './conversion-page.mjs?rev=20261209-output-no-placeholders-1';
+import { mountConversionPage } from './conversion-page.mjs?rev=phase11-1';
 const UUID = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 export function receivedOutputDimensions(metadata = {}, fallback = {}) {
   const baseWidth = Number(metadata.width), baseHeight = Number(metadata.height);
@@ -24,7 +24,7 @@ export function sharedOutputRequest(search) {
   return { key, id: values[0], advanced: query.get('view') === 'advanced' };
 }
 export function needsDetailedOutput(record) {
-  return record.materialInputState === 'empty' || record.materialInputState === 'present'
+  return record.mediaSources?.some(s=>s.id?.startsWith('sprite-')) || record.materialInputState === 'empty' || record.materialInputState === 'present'
     || record.metadata?.previewOnly === true || record.outputs?.length > 1
     || record.mime?.startsWith('video/') || (record.mediaSources || []).length > 1
     || (record.mediaSources || []).some(item => ['audio-song', 'audio-video', 'video-source'].includes(item.kind));
@@ -69,7 +69,7 @@ function renderFile(record, doc, win) {
 export async function mountSharedOutput(request, doc = document, win = window) {
   const record = request.key === 'id' ? await readToolOutput(request.id) : await readOutputFile(request.id);
   if (request.key === 'id' && (request.advanced || needsDetailedOutput(record))) {
-    const { outputPageReady } = await import('./output-page.mjs?rev=20261206-output-auto-preview-1');
+    const { outputPageReady } = await import('./output-page.mjs?rev=phase11-1');
     await outputPageReady;
     return 'detailed';
   }

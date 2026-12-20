@@ -579,7 +579,9 @@ function renderOutputItems() {
   updateSettingsSummaries();
 }
 
+import {syncSpriteOutput} from './output-sprites.mjs?rev=phase11-1';
 function fillSourceAndFormatControls({ preferredFormat = activeItem?.extension } = {}) {
+  syncSpriteOutput(activeSource,$('#output-file-settings'),()=>activeSource);
   sourceSelect.replaceChildren();
   for (const source of mediaSources) {
     const option = document.createElement('option'); option.value = source.id; option.textContent = source.label; sourceSelect.append(option);

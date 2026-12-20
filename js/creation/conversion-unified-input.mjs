@@ -474,6 +474,8 @@ export function mountUnifiedConversionInput({ main, toolbar, doc = document, win
   }
 
 
+  const spritePanel=doc.getElementById('output-sprite-settings');
+  if(spritePanel)composer.append(spritePanel);
   let handoffSettings = null, handoffAux = null, handoffSummary = null, handoffSummaryObserver = null,
     handoffLateObserver = null, handoffReadyStatusObserver = null, handoffSummaryUpdateListener = null, handoffSummaryRefresh = null;
   if (nativeOutputSettings) {
@@ -498,6 +500,7 @@ export function mountUnifiedConversionInput({ main, toolbar, doc = document, win
     composer.insertBefore(fileRow, composer.firstChild);
     composer.insertBefore(handoffSettings, fileRow.nextSibling);
     fileRow.before(sourceHead);
+    if(spritePanel)fileRow.before(spritePanel);
     composer.append(handoffAux);
     if (nativeOutputSettings.fileSettings) nativeOutputSettings.fileSettings.hidden = true;
     if (nativeOutputSettings.settingsButton) nativeOutputSettings.settingsButton.hidden = true;

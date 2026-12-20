@@ -33,13 +33,30 @@ import { wheelZoomFactor } from './viewport-wheel.mjs';
 import { applyDrawingToolIcons, createDrawingToolIcon } from './drawing-tool-icons.mjs?rev=20261004-canvas-settings-1';
 import { drawShapePixels, sprayPixels, selectionBounds, moveSelectionPixels } from './draw-tool-operations.mjs?rev=20261116-normal-release-2';
 import { createToolStartTracker } from '../site-analytics.mjs?rev=20261017-analytics-integrity-1';
+import {supabaseConfig as drawStyleConfig} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
+// Local namespace only. Server authorization still checks the session.
+function drawStyleOwner(){
+  try{
+    const project=new URL(drawStyleConfig.url).hostname.split('.')[0];
+    for(const key of ['PiXiEED:legacy-owner-session:v1','sb-'+project+'-auth-token']){
+      const session=JSON.parse(localStorage.getItem(key)||'null');
+      const id=session?.user_id||session?.user?.id;
+      if(typeof id==='string'&&id)return id;
+    }
+  }catch{}
+  return null;
+}
+import {auditAssets,styleLibrary,profileSummary,captureProfile} from './draw-style-library.mjs?rev=phase11-1';
+import {validProfileCommand} from './draw-style-contract.mjs?rev=phase11-1';
+import {validSheet} from './draw-motion-contract.mjs?rev=20261216-phase5-1';
 import { sendToolOutputAfterSaving } from './output-handoff.mjs?rev=20261111-output-offerwall-1';
 import { prepareCameraTarget } from './draw-camera-core.mjs?rev=20261116-normal-release-2';
 import { mountDrawDesktopUi } from './draw-desktop-ui.mjs?rev=20261210-draw-responsive-workspace-1';
 import { createSiteRewardDrawPolicy, getDrawBonusColorKeys, preservesDrawBonusColorPixels } from './site-reward-draw-policy.mjs?rev=20261016-color-capability-1';
 import { REWARD_LIMITS } from '../ads/site-reward-config.mjs?rev=20261016-color-capability-1';
-import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=20261215-agent-2';
-import { prepareDrawAgentPlan } from './draw-agent-plan.mjs?rev=20261215-agent-2';
+import { assertDrawAgentPrecondition, normalizeDrawAgentBinding, normalizeDrawAgentOperation } from './draw-agent-operations.mjs?rev=phase11-1';
+import { checkMaskedPixels, checkMaskedTarget } from './draw-agent-mask.mjs?rev=20261216-phase4-1';
+import { prepareDrawAgentPlan } from './draw-agent-plan.mjs?rev=phase11-1';
 import { normalizeDrawAgentPreferences } from './draw-agent-preferences.mjs?rev=20261117-chat-connect-1';
 
 import { symmetryTransforms, symmetryPoint, symmetryPoints } from './drawing-symmetry.mjs?rev=20261116-normal-release-2';
@@ -3419,13 +3436,20 @@ function drawAgentCommitAnimation(next, chosenSelection = null, target = {}) {
   return true;
 }
 // An AI session works on immutable, detached animations. Only commit touches the editor.
+function drawStyles(){
+  return styleLibrary(localStorage,drawStyleOwner(),drawAgentProjectBinding().projectId,'unsaved:'+drawAgentOpenEpoch);
+}
+function activeStyle(){
+  try{return drawStyles().current();}catch{return null;}
+}
 function beginDrawAiSession({ isAuthorized } = {}) {
+  const styleProfile=activeStyle();
   const initial = getDrawAgentState({ includePixels: false });
   if (drawAgentIsBusy() || projectSharing?.connected() || proTarget) throw new Error('編集中の作品ではAIを開始できません。');
   const original = animationSession.animation;
   const mask = selectionMask()?.slice() || null;
   let draft = original, active = { ...initial.active }, closed = false, confirmation = false;
-  const allowed = new Set(['pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','palette.add','palette.replace',
+  const allowed = new Set(['pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','palette.add','palette.replace',
     'color.adjust','layer.select','layer.add','layer.rename','layer.visibility','layer.opacity','layer.move',
     'frame.select','frame.add','frame.duration','frame.move','selection.transform','canvas.resize','canvas.scale']);
   const fresh = () => {
@@ -3445,22 +3469,25 @@ function beginDrawAiSession({ isAuthorized } = {}) {
       let work = 0;
       for (const op of operations) {
         if (!allowed.has(op?.type)) throw new Error('許可されていないAI操作です。');
-        if (mask && !['pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','color.adjust','selection.transform','palette.add'].includes(op.type)) throw new Error('選択中は範囲内の描画だけ変更できます。');
-        if (mask && op.type !== 'palette.add' && (op.frameId !== '$active' || op.layerId !== '$active' || op.type === 'color.adjust' && op.scope !== 'cel')) throw new Error('選択範囲外の対象は変更できません。');
+        if (mask && !['pixel.finish','region.edit','pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','color.adjust','selection.transform','palette.add'].includes(op.type)) throw new Error('選択中は範囲内の描画だけ変更できます。');
+        if (mask && op.type !== 'pixel.finish' && op.type !== 'palette.add' && (op.frameId !== '$active' || op.layerId !== '$active' || op.type === 'color.adjust' && op.scope !== 'cel')) throw new Error('選択範囲外の対象は変更できません。');
         if (['canvas.resize','canvas.scale','palette.replace','cel.clear'].includes(op.type) || op.type==='color.adjust' && op.scope==='whole') confirmation = true;
-        work += op.type === 'raster.paint' ? (op.runs || []).reduce((n,r) => n + Math.max(0,r.x2-r.x1+1),0)
-          : ['shape','fill','stroke','pixels.set','pixel.set','selection.transform','color.adjust','cel.clear','canvas.resize','canvas.scale'].includes(op.type) ? draft.width * draft.height : 1;
+        work += op.type === 'animation.cycle' ? draft.width*draft.height*draft.layers.length*op.count
+          : op.type === 'raster.paint' ? (op.runs || []).reduce((n,r) => n + Math.max(0,r.x2-r.x1+1),0)
+          : op.type==='pixel.finish' ? draft.width*draft.height*4
+          : ['region.edit','shape','fill','stroke','pixels.set','pixel.set','selection.transform','color.adjust','cel.clear','canvas.resize','canvas.scale'].includes(op.type) ? draft.width * draft.height : 1;
       }
       if (work > 128_000_000) throw new Error('AIの編集処理量が上限を超えました。');
       const before = draft;
       const prepared = await prepareDrawAgentPlan(draft, active, { type:'batch', operations }, {
+        styleProfile,regionMask: mask,
         checkFresh() { fresh(); if (signal?.aborted) throw new DOMException('Cancelled','AbortError'); }
       });
       fresh();
       if (mask && prepared.animation !== before) {
         const a = getAnimationCelDocument(before, active.frameId, active.layerId).pixels;
         const b = getAnimationCelDocument(prepared.animation, active.frameId, active.layerId).pixels;
-        for (let i=0;i<a.length;i++) if (!mask[i] && a[i] !== b[i]) throw new Error('選択範囲外への変更を拒否しました。');
+        checkMaskedPixels(mask, a, b);
       }
       for (const op of operations) {
         if (!['pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','selection.transform','color.adjust'].includes(op.type)) continue;
@@ -3533,6 +3560,54 @@ function verifyProPixels(t,before,next,operation){
     for(let i=0;i<a.pixels.length;i++)if(!t.mask[i]&&a.pixels[i]!==b.pixels[i])throw Error('選択範囲外の変更を含むため適用しませんでした。');
   }
 }
+// AI may queue parameters only. The user decides when to leave Draw.
+let outputRequest=null;
+scope.add(()=>outputRequest?.());
+function queueOutputSettings(op,animation){
+  if(!validSheet(op)||op.start+op.count>animation.frames.length||op.pivotX>animation.width||op.pivotY>animation.height||
+    animation.width*animation.height*op.count>8_000_000)throw Error('出力範囲またはコマ数を確認してください。');
+  outputRequest?.();
+  const epoch=drawAgentOpenEpoch,owner=drawStyleOwner();
+  const id='sprite-'+crypto.randomUUID().replaceAll('-','');
+  const key='pixieed:output:'+id;
+  sessionStorage.setItem(key,JSON.stringify(op));
+  const notice=document.createElement('aside'),open=document.createElement('button'),cancel=document.createElement('button');
+  notice.id='draw-output-request';
+  notice.style.cssText='position:fixed;bottom:10px;left:50%;transform:translateX(-50%);max-width:95vw;width:max-content;z-index:2147483646;display:flex;gap:8px;background:#172337;padding:10px;border-radius:12px';
+  open.textContent='出力ツールへ（'+op.count+'コマ・'+op.columns+'列）';cancel.textContent='取消';
+  for(const button of [open,cancel]){
+    button.type='button';button.style.cssText='border:0;border-radius:8px;padding:10px;background:#354866;color:white;cursor:pointer';
+    notice.append(button);
+  }
+  document.body.append(notice);
+  let sent=false;
+  const dismiss=()=>{notice.remove();if(!sent)sessionStorage.removeItem(key);if(outputRequest===dismiss)outputRequest=null;};
+  outputRequest=dismiss;cancel.onclick=dismiss;
+  open.onclick=async()=>{
+    const current=()=>!scope.disposed&&isActive()&&animationSession.animation===animation&&outputRequest===dismiss&&epoch===drawAgentOpenEpoch&&owner===drawStyleOwner();
+    open.disabled=true;cancel.disabled=true;
+    try{
+      if(!current()||drawAgentIsBusy())throw Error('作品の状態が変わりました。もう一度設定してください。');
+      await pxdBridge?.assertCanSave?.();
+      if(!current())throw Error('作品が変わりました。');
+      const frames=animation.frames.slice(op.start,op.start+op.count).map(f=>{
+        const {width,height,rgba}=composeAnimationFrameRgba(animation,f.id,{excludeMusic:true});
+        return {width,height,data:new Uint8Array(rgba),delayMs:f.durationMs};
+      });
+      // Ordinary output intake uses the first source frame as its thumbnail.
+      const blob=await new Promise(resolve=>outputSnapshotCanvas(frames[0]).toBlob(resolve,'image/png'));
+      if(!blob||!current())throw Error('出力素材を準備できませんでした。');
+      sent=true;
+      const staged=await sendToolOutputAfterSaving({blob,filename:'frame.png',returnUrl:currentToolReturnUrl,
+        title:'スプライトシート・マップの設定',source:'PiXiEEDraw',mediaSources:[{id,label:'指定したコマ',kind:'rgba-frames',frames}]},pxdBridge,current);
+      if(!staged.ok){sent=false;throw Error('出力ツールへの引き渡しに失敗しました。');}
+      dismiss();
+    }catch(error){sent=false;status.textContent=error.message;cancel.disabled=false;
+      open.disabled=!current();
+      if(open.disabled){sessionStorage.removeItem(key);open.textContent='作品が変わりました。設定し直してください';}}
+  };
+  return {type:op.type,changed:false,settingsQueued:true,count:op.count,columns:op.columns};
+}
 async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
   if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('Operation envelope is invalid');
   if (isAuthorized !== undefined && typeof isAuthorized !== 'function') throw new TypeError('isAuthorized must be a function');
@@ -3547,11 +3622,13 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
   drawAgentOperationPending = true;
   const beforeAnimation = animationSession.animation;
   const beforeFrameId = animationSession.frameId, beforeLayerId = animationSession.layerId;
+  const pendingSelection = selection;
   const beforePersistedRevisionId = current.savedRevisionId;
   const beforePreferencesKey = drawAgentPreferencesKey();
   let persistenceCompleted = false, completedSavedRevisionId = null;
   try {
     const ensureFresh = () => {
+      if (selection !== pendingSelection) throw Error('選択範囲が変わりました。');
       drawAgentEnsureAuthorized(isAuthorized, current.projectBinding);
       assertDrawAgentPrecondition(precondition, getDrawAgentState({ includePixels: false }));
       if (drawAgentIsBusy({ includePending: false })) { const error = new Error('Draw became busy'); error.code = 'DRAW_AGENT_BUSY'; throw error; }
@@ -3559,6 +3636,12 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
     const target=proTarget;
     const operation = scopedPlan(target,envelope.operation);
     if (!operation || typeof operation !== 'object' || Array.isArray(operation)) throw new TypeError('operation is invalid');
+    const mask = !target && pendingSelection ? selectionMask()?.slice() : null;
+    if (mask && !['sprite.sheet','save','view.configure','normal.configure'].includes(operation.type)) {
+      for (const op of (operation.type === 'batch' ? operation.operations : [operation])) {
+        checkMaskedTarget(op, beforeFrameId, beforeLayerId);
+      }
+    }
     const shouldSave = operation.type === 'save' || operation.type === 'batch' && operation.save === true;
     if (shouldSave) {
       if (!pxdBridge?.save) throw new Error('The browser-local project workspace is unavailable');
@@ -3566,7 +3649,18 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
       ensureFresh();
     }
     let result = { changed: false };
-    if (['undo', 'redo', 'save'].includes(operation.type)) {
+    if (operation.type === 'style.profile') {
+      if(!validProfileCommand(operation))throw Error('作風の設定が不正です。');
+      ensureFresh();
+      const library=drawStyles();
+      if(operation.action==='remember')library.save(captureProfile(beforeAnimation,current.active,operation));
+      if(operation.action==='detach')library.attach(null);
+      result={type:operation.type,changed:false,profile:profileSummary(library.current())};
+      if(operation.action==='read')result.assetAudit=auditAssets(beforeAnimation,current.active,library.current());
+    } else if (operation.type === 'sprite.sheet') {
+      ensureFresh();
+      result=queueOutputSettings(operation,beforeAnimation);
+    } else if (['undo', 'redo', 'save'].includes(operation.type)) {
       normalizeDrawAgentOperation(operation);
       ensureFresh();
       if (operation.type !== 'save') {
@@ -3592,11 +3686,16 @@ async function executeDrawAgentOperation(envelope, { isAuthorized } = {}) {
       result.changed = before !== drawAgentPreferencesKey();
     } else {
       const prepared = await prepareDrawAgentPlan(beforeAnimation, { frameId: beforeFrameId, layerId: beforeLayerId }, operation,
-        { checkFresh: ensureFresh, prepareExtraOperation: async (...args) => {
+        { styleProfile:activeStyle(),regionMask: mask, checkFresh: ensureFresh, prepareExtraOperation: async (...args) => {
           const { prepareDrawAgentExtraOperation } = await import('./draw-agent-extras.mjs?rev=20261117-chat-connect-1');
           return prepareDrawAgentExtraOperation(...args);
         } });
       ensureFresh();
+      if (mask && prepared.animation !== beforeAnimation) {
+        checkMaskedPixels(mask,
+          getAnimationCelDocument(beforeAnimation, beforeFrameId, beforeLayerId).pixels,
+          getAnimationCelDocument(prepared.animation, beforeFrameId, beforeLayerId).pixels);
+      }
       if(target){
         verifyProPixels(target,beforeAnimation,prepared.animation,operation);
         if(prepared.animation!==beforeAnimation){
@@ -3691,6 +3790,9 @@ return {
   disableProTarget(){if(!drawAgentOperationPending)proTarget=null;},
   getAgentState: getDrawAgentState,
   beginAiSession: beginDrawAiSession,
+  assetAudit: preview=>auditAssets(animationSession.animation,animationSession,activeStyle(),preview),
+  styleLibrary: drawStyles,
+  styleSummary: ()=>profileSummary(activeStyle()),
   executeAgentOperation: executeDrawAgentOperation,
   setAudioTimbreApi(api) { audioTimbreApi = api || null; drawAudioTimbrePanel?.setEnabled(Boolean(audioTimbreApi)); drawAudioTimbrePanel?.setAudioApi(audioTimbreApi); for (const swatch of document.querySelectorAll('#draw-palette [data-color-index]')) renderAudioPaletteIcon(swatch, Number(swatch.dataset.colorIndex), documentData.palette[Number(swatch.dataset.colorIndex)]); },
   refreshAudioTimbrePanel() { for (const swatch of document.querySelectorAll('#draw-palette [data-color-index]')) renderAudioPaletteIcon(swatch, Number(swatch.dataset.colorIndex), documentData.palette[Number(swatch.dataset.colorIndex)]); drawAudioTimbrePanel?.refresh(); },

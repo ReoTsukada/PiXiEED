@@ -13,7 +13,7 @@ const names = [
   'paint_draw_stroke', 'draw_shape', 'fill_draw_area', 'spray_draw_pixels', 'clear_draw_cel', 'replace_draw_palette_color',
   'transform_draw_selection', 'resize_draw_canvas', 'scale_draw_canvas', 'draw_text_in_draw', 'generate_draw_normal_map',
   'configure_draw_normal_settings', 'configure_draw_view', 'batch_draw_edits',
-  'select_draw_layer', 'add_draw_layer', 'rename_draw_layer', 'set_draw_layer_visibility',
+  'draw_style_profile', 'make_draw_variants', 'animate_draw_layers', 'prepare_draw_sprite_settings', 'finish_draw_pixels', 'edit_draw_region', 'select_draw_layer', 'add_draw_layer', 'rename_draw_layer', 'set_draw_layer_visibility',
   'set_draw_layer_opacity', 'set_draw_layer_lock', 'move_draw_layer', 'remove_draw_layer',
   'select_draw_frame', 'add_draw_frame', 'set_draw_frame_duration', 'move_draw_frame',
   'remove_draw_frame', 'undo_draw_edit', 'redo_draw_edit'
@@ -222,4 +222,23 @@ test('a nested acknowledgement cannot replace a contradictory outer relay status
     commandId: 'outer-command', requestId: 'draw_edit_099', status: 'unknown',
     result: { commandId: 'outer-command', requestId: 'draw_edit_099', status: 'applied', revision: 4 }
   }), /does not match/);
+});
+
+test('region tool uses the same revision checked command as standard MCP',()=>{
+  const args={frameId:'$active',layerId:'$active',name:'服',mode:'patch',action:'split',
+    bounds:{x:1,y:2,width:5,height:4},seed:{x:2,y:3},colorIndex:null};
+  const mapped=mapStoreToolCall('edit_draw_region',{...args,expectedRevision:9,requestId:'split_region_01'},fullAuth);
+  assert.deepEqual(mapped.arguments.operation,{type:'region.edit',...args});
+  assert.equal(mapped.arguments.expectedRevision,9);
+});
+
+test('store maps cycle and sheet into strict Draw commands',()=>{
+  for(const [name,type,fields] of [
+    ['finish_draw_pixels','pixel.finish',{mode:'shade',from:'#aabbcc',to:'#112244',strength:1,light:'nw',bounds:{x:0,y:0,width:8,height:8}}],
+    ['animate_draw_layers','animation.cycle',{sourceFrameId:'$active',mode:'idle',count:4,durationMs:120,amplitude:1,tracks:[{layerId:'$active',role:'body',offsets:[]}]}],
+    ['prepare_draw_sprite_settings','sprite.sheet',{start:1,count:4,columns:4,padding:0,rows:['idle'],pivotX:-1,pivotY:-1}]
+  ]){
+    const mapped=mapStoreToolCall(name,{...fields,expectedRevision:3,requestId:'motion_preview_01'},fullAuth);
+    assert.deepEqual(mapped.arguments.operation,{type,...fields});
+  }
 });
