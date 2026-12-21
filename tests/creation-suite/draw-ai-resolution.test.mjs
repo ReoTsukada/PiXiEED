@@ -76,3 +76,14 @@ test('symbolic marks retain a gap without moving the two identity anchors',()=>{
  assert.equal(out.owner[35],1);assert.equal(out.owner[43],4);
  assert.equal(lower.points[0].y,4);
 });
+
+test('flower core, building entrance and human gesture keep different geometry on a tiny grid',()=>{
+ const core={...accent,name:'flower core',points:points([3,3],[4,3],[4,4],[3,4])};
+ const door={...accent,name:'entrance',role:'mass',points:points([3,4],[4,4],[4,7],[3,7])};
+ const arm={...accent,name:'gesture',points:points([4,3],[5,2])};
+ for(const [part,indices] of [[core,[36]],[door,[35,36,59,60]],[arm,[28,21]]]){
+   const result=designScene({...scene,parts:[base,part,motif]},8,8);
+   for(const i of indices) assert.equal(result.owner[i],2,part.name);
+   assert.deepEqual(result.summary.omitted,['thread']);
+ }
+});

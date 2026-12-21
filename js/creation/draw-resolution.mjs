@@ -44,9 +44,11 @@ export function resolveParts(parts,w,h,strategy){
     }
     const b=box(p.points);
     let points=p.points;
-    if(strategy.side<=10&&p.feature==='identity'&&p.role==='accent'&&Math.max(b.w,b.h)<=Math.max(2,strategy.side/5)){
+    if(strategy.side<=10&&points.length>2&&p.feature==='identity'&&p.role==='accent'&&Math.max(b.w,b.h)<=Math.max(2,strategy.side/5)){
       const center=box(parts.find(q=>q.feature==='focus')?.points??points);
-      points=[{x:b.cx<center.cx?b.x:b.x+b.w-1,y:Math.round(b.cy)}];
+      // Preserve a centered core (flower, hub, emblem); spread only off-axis marks.
+      const x=Math.abs(b.cx-center.cx)<1?Math.round(b.cx):b.cx<center.cx?b.x:b.x+b.w-1;
+      points=[{x,y:Math.round(b.cy)}];
     }else if(strategy.side<=27&&points.length>4&&p.feature!=='identity'){
       points=contour(points,strategy.side<=10 ? 0.7 : 0.35);
     }
