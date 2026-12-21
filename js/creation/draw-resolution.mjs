@@ -1,3 +1,5 @@
+import {simplify,polygonArea} from './draw-geometry-oss.mjs?rev=phase12-1';
+
 // Semantic decisions are supplied by the scene planner. Geometry is always in target pixels.
 const ranks={identity:5,focus:6,structure:3,detail:2,texture:1};
 export function resolutionStrategy(width,height,intent='balanced'){
@@ -15,18 +17,28 @@ function box(points){
   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x+1,h=Math.max(...ys)-y+1;
   return {x,y,w,h,cx:x+(w-1)/2,cy:y+(h-1)/2};
 }
-function dist(p,a,b){
-  const dx=b.x-a.x,dy=b.y-a.y;
-  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
-  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
-}
+// Close the path for Douglas–Peucker. Never sacrifice extrema, winding or thin silhouettes.
 function contour(points,tolerance){
-  const result=points.slice();
-  for(let i=result.length-1;i>=0&&result.length>3;i--){
-    const n=result.length;
-    if(dist(result[i],result[(i+n-1)%n],result[(i+1)%n])<=tolerance)result.splice(i,1);
+  const ring=simplify([...points,points[0]],tolerance,true).slice(0,-1);
+  if(ring.length<3||ring.length>=points.length)return points;
+  const a=box(points),b=box(ring);
+  if(a.x!==b.x||a.y!==b.y||a.w!==b.w||a.h!==b.h)return points;
+  const area=pts=>polygonArea(pts.map(({x,y})=>[x,y]));
+  const original=area(points);
+  if(!original||Math.abs(area(ring)/original-1)>.05)return points;
+  // A shortcut across another edge can close e.g. a fork, a petal gap or a doorway.
+  const side=(a,b,p)=>Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
+  for(let i=0;i<ring.length;i++){
+    const a=ring[i],b=ring[(i+1)%ring.length];
+    for(let j=i+2;j<ring.length;j++){
+      if(!i&&j===ring.length-1)continue;
+      const c=ring[j],d=ring[(j+1)%ring.length];
+      if(Math.max(a.x,b.x)<Math.min(c.x,d.x)||Math.max(c.x,d.x)<Math.min(a.x,b.x)||
+         Math.max(a.y,b.y)<Math.min(c.y,d.y)||Math.max(c.y,d.y)<Math.min(a.y,b.y))continue;
+      if(side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0)return points;
+    }
   }
-  return result;
+  return ring;
 }
 export function resolveParts(parts,w,h,strategy){
   const omitted=[],merged=[],kept=[];

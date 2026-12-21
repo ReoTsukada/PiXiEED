@@ -206,12 +206,12 @@ export function auditAssets(animation,active,profile,preview,limit=16){
     for(let y=0;y<height;y++)if(at(y*width)!==at(y*width+width-1))leftRight++;
     for(let x=0;x<width;x++)if(at(x)!==at((height-1)*width+x))topBottom++;
     if(!index)preview?.(width,height,at);
-    const {specks,pinholes,edgeSpurs}=inspectAlpha(width,height,occupied);
+    const {specks,pinholes,edgeSpurs,shape}=inspectAlpha(width,height,occupied,index===0);
     const candidates={};
     if(edgeSpurs.count)candidates.edgeSpurs=edgeSpurs;
     if(specks.count)candidates.specks=specks;
     if(pinholes.count)candidates.pinholes=pinholes;
-    return {frame:start+index+1,colors:used.size,...candidates,
+    return {frame:start+index+1,colors:used.size,...candidates,...(shape?{shape}:{}),
       outsidePalette:registered?[...used].filter(c=>!registered.has(c)).length:null,
       margins:used.size?[left,top,width-right-1,height-bottom-1]:null,leftRight,topBottom};
   });

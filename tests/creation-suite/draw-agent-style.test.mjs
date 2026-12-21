@@ -94,7 +94,7 @@ test('asset audit measures native colors, transparent margins and opposing edges
   const {animation,active,profile}=fixture();
   const before=read(animation,0);
   const {items}=auditAssets(animation,active,{...profile,palette:['#ff0000ff']});
-  assert.deepEqual(items,[{frame:1,colors:2,outsidePalette:1,margins:[0,0,2,0],leftRight:1,topBottom:2}]);
+  assert.deepEqual(items,[{frame:1,colors:2,shape:{solidity:.857,splitRows:0,splitColumns:0},outsidePalette:1,margins:[0,0,2,0],leftRight:1,topBottom:2}]);
   assert.equal(auditAssets(animation,active,null).items[0].outsidePalette,null);
   assert.deepEqual(read(animation,0),before);
   const empty=writeAnimationCel(animation,active.frameId,active.layerId,{width:4,height:2,pixels:new Uint8Array(8)});

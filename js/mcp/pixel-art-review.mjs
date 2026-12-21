@@ -1,7 +1,7 @@
 import { PIXEL_SYMBOLS, normalizePixelArt, pixelArtToRgba, PIXEL_ART_INPUT_SCHEMA } from './pixel-art-contract.mjs?rev=20261114-mcp-1';
 import { getPixelArtGuide, PIXEL_ART_GUIDE_INPUT_SCHEMA } from './pixel-art-guide.mjs';
 
-import {inspectAlpha,inspectPaletteEdges} from '../creation/draw-pixel-audit.mjs?rev=phase11-1';
+import {shapeEvidence,inspectAlpha,inspectPaletteEdges} from '../creation/draw-pixel-audit.mjs?rev=phase11-1';
 export const REVIEW_VERSION = '1.1.0';
 const CATEGORIES = ['shape', 'palette', 'light', 'material', 'detail', 'context'];
 export const PIXEL_ART_REVIEW_INPUT_SCHEMA = {
@@ -70,6 +70,7 @@ export function reviewPixelArt(input){
     }
     comparison={sameDimensions,changedPixels,changedPercent:changedPixels===null?null:Math.round(changedPixels/(art.width*art.height)*10000)/100};
   }
+  const beforeShape=before?shapeEvidence(before.width,before.height,Uint8Array.from(before.rows.join(''),s=>Number(PIXEL_SYMBOLS.includes(s)))):null;
   const correctionPlan=observations.map(item=>({...item,...ROUTES[item.category]}));
   const nextActions=observationStatus==='not_observed'
     ? ['原寸カラーと使用背景で画像を確認し、観察した場所と問題を記録します。画像を見られない場合は未確認のまま扱います。']
@@ -81,6 +82,11 @@ export function reviewPixelArt(input){
   if(comparison&&!comparison.sameDimensions)nextActions.push('修正前後の寸法が違うため画素差分は算出していません。寸法をそろえた比較か、別作品としての評価が必要です。');
   if(comparison?.changedPixels===0)nextActions.push('画素は同一です。画質が改善した証拠として扱いません。');
   nextActions.push('改善が見分けられなければ採否を保留し、悪化した場合は修正前を残します。採用済みの長所を壊していないかも確認します。');
+  if(beforeShape&&geometry.shape&&(
+    (beforeShape.splitRows>0&&!geometry.shape.splitRows)||
+    (beforeShape.splitColumns>0&&!geometry.shape.splitColumns))){
+    nextActions.push('以前の輪郭のすき間が一方向で消えています。花弁の切れ込み、開口部、手足などを原寸で見比べ、意図した省略か確認してください。');
+  }
   return {
     reviewVersion:REVIEW_VERSION,
     technical:{status:'passed',width:art.width,height:art.height,usedColors:used.size,opaquePixels,comparison,geometry},

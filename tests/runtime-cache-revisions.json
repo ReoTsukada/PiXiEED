@@ -15,6 +15,7 @@
   "js/creation/draw-music.mjs": "20261205-smart-camera-audio-ui-1",
   "js/creation/draw-agent-mask.mjs": "20261216-phase4-1",
   "js/creation/draw-design-worker.mjs": "phase11-1",
+  "js/creation/draw-geometry-oss.mjs": "phase12-1",
   "js/creation/draw-resolution.mjs": "phase11-1",
   "js/creation/draw-native-design.mjs": "phase11-1",
   "js/creation/draw-pixel-finish.mjs": "phase11-1",

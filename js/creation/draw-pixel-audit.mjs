@@ -1,3 +1,4 @@
+import {polygonArea,polygonHull} from './draw-geometry-oss.mjs?rev=phase12-1';
 import {toOklab} from './draw-ai-pixel-methods.mjs?rev=20261215-pixel-methods-1';
 
 // Native alpha geometry only. No inference about intent or subject.
@@ -12,7 +13,35 @@ export function silhouette(width,height,occupied) {
   return area?{left,top,right,bottom,area}:null;
 }
 
-export function inspectAlpha(width,height,occupied) {
+// The two extreme occupied cells per row suffice for the hull of unit pixel squares.
+// Internal gaps are distinct from a sloped roof or an exterior indentation.
+export function shapeEvidence(width,height,occupied,bounds=silhouette(width,height,occupied)){
+  if(!bounds)return null;
+  const corners=[];
+  let splitRows=0,splitColumns=0;
+  const {left,top,right,bottom,area}=bounds;
+  for(let y=top;y<=bottom;y++){
+    let x0=left,x1=right;
+    const row=y*width;
+    while(x0<=x1&&!occupied[row+x0])x0++;
+    if(x0>x1)continue;
+    while(!occupied[row+x1])x1--;
+    for(let x=x0+1;x<x1;x++)if(!occupied[row+x]){splitRows++;break;}
+    corners.push([x0,y],[x1+1,y],[x0,y+1],[x1+1,y+1]);
+  }
+  for(let x=left;x<=right;x++){
+    let seen=false,gap=false;
+    for(let y=top;y<=bottom;y++){
+      if(!occupied[y*width+x]){if(seen)gap=true;}
+      else if(gap){splitColumns++;break;}
+      else seen=true;
+    }
+  }
+  const hullArea=Math.abs(polygonArea(polygonHull(corners)));
+  return {solidity:+(area/hullArea).toFixed(3),splitRows,splitColumns};
+}
+
+export function inspectAlpha(width,height,occupied,includeShape=true) {
   const bounds=silhouette(width,height,occupied);
   const specks={count:0,samples:[]},pinholes={count:0,samples:[]};
   const note=(group,x,y)=>{
@@ -49,7 +78,7 @@ export function inspectAlpha(width,height,occupied) {
     if((x>=2&&x<width-2&&(spur(i,1,width)||spur(i,1,-width)))||
        (y>=2&&y<height-2&&(spur(i,width,1)||spur(i,width,-1))))note(edgeSpurs,x,y);
   }
-  return {bounds,specks,pinholes,edgeSpurs};
+  return {bounds,specks,pinholes,edgeSpurs,...(includeShape?{shape:shapeEvidence(width,height,occupied,bounds)}:{})};
 }
 
 export function celCoverage(doc) {
