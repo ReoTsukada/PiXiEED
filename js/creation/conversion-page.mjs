@@ -1,3 +1,4 @@
+import {syncSpriteOutput} from './output-sprites.mjs?rev=phase11-1';
 import { FILE_ACCEPT, conversionChoices, outputNotice, safeConvertedName } from './conversion-service.mjs?rev=20261117-normal-apply-1';
 import { loadTimelineFiles, animationPlan, frameAt, setFrameSeconds, moveFrame, convertWithTimeline } from './conversion-timeline.mjs?rev=20261117-normal-apply-1';
 import { notifyToolEntryReady } from '../tool-offerwall-entry.mjs?rev=20261111-output-offerwall-1';
@@ -122,6 +123,8 @@ export function mountConversionPage(doc = document, win = window) {
     loop.value = value;
   }
   function renderFrames() {
+    const spriteSource=()=>source?.kind==='image'?{id:'local',kind:'rgba-frames',mediaSource:source}:null;
+    syncSpriteOutput(spriteSource(),$('[data-name]').closest('.convert-file'),spriteSource);
     const list = $('[data-frame-list]'); list.replaceChildren();
     if (!source || !animated() || !$('[data-sequence]').open) return;
     source.frames.forEach((frame, index) => {

@@ -10,14 +10,19 @@ import { pixelLineCells } from './pixel-input.mjs?rev=20261001-connected-editor-
 import { captureDrawSelection, projectDrawSelection } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
 import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-normal-release-2';
 import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261116-normal-release-2';
-import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=20261215-agent-2';
+import {generateFloor,floorLabel} from './draw-floor.mjs?rev=floor-1';
+import {finishPixels} from './draw-pixel-finish.mjs?rev=phase11-1';
+import {makeVariants} from './draw-style-library.mjs?rev=phase11-1';
+import {appendCycle} from './draw-motion.mjs?rev=phase11-1';
+import {editRegion} from './draw-region-edit.mjs?rev=20261216-phase4-1';
+import { normalizeDrawAgentOperation, prepareDrawAgentColorAdjustment } from './draw-agent-operations.mjs?rev=phase11-1';
 
 export const DRAW_AGENT_MAX_BATCH_OPERATIONS = 256;
 export const DRAW_AGENT_MAX_PLANNED_PIXELS = 8_000_000;
 
 const sameActive = (a, b) => a?.frameId === b?.frameId && a?.layerId === b?.layerId;
 const asCelBytes = document => Uint8Array.from(document.pixels, value => value + 1);
-const PLANNED_TYPES = new Set(['pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
+const PLANNED_TYPES = new Set(['floor.generate','pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
   'palette.add', 'palette.replace', 'color.adjust', 'layer.select', 'layer.add', 'layer.rename', 'layer.visibility',
   'layer.opacity', 'layer.lock', 'layer.move', 'layer.remove', 'frame.select', 'frame.add', 'frame.duration',
   'frame.move', 'frame.remove', 'canvas.resize', 'canvas.scale']);
@@ -52,6 +57,11 @@ function writeDocument(animation, frameId, layerId, document) {
 function estimateOperationWork(animation, raw) {
   const area = animation.width * animation.height;
   const type = raw?.type;
+  if (type === 'floor.generate') return area*6;
+  if (type === 'asset.variants') return area*animation.layers.length*(raw.variants?.length||1);
+  if (type === 'animation.cycle') return area*animation.layers.length*(Number.isInteger(raw.count)?raw.count:1);
+  if (type === 'pixel.finish') return area*4;
+  if (type === 'region.edit') return area;
   if (type === 'pixels.set') return raw.pixels?.length ?? area;
   if (type === 'raster.paint') return Array.isArray(raw.runs) ? raw.runs.reduce((sum, run) => sum + Math.max(0, (run?.x2 ?? 0) - (run?.x1 ?? 0) + 1), 0) : area;
   if (type === 'pixel.set') return 1;
@@ -83,7 +93,27 @@ function estimateOperationWork(animation, raw) {
   return 1;
 }
 
-async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperation, workRef }) {
+// Delay one point so a redundant orthogonal elbow is never painted or erased.
+// The retained endpoints remain 8-connected. Do not simplify architectural corners by default.
+export function* inkCells(points) {
+  let a=null, b=points[0];
+  for (let i=1;i<points.length;i++) {
+    for (const c of pixelLineCells(points[i-1],points[i])) {
+      if (b.x===c.x && b.y===c.y) continue;
+      if (a && Math.abs(a.x-c.x)===1 && Math.abs(a.y-c.y)===1 &&
+          Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1 && Math.abs(b.x-c.x)+Math.abs(b.y-c.y)===1) {
+        b=c;
+        continue;
+      }
+      if (a) yield a;
+      a=b; b=c;
+    }
+  }
+  if (a) yield a;
+  if (b) yield b;
+}
+
+async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperation, workRef, regionMask, styleProfile }) {
   await checkFresh?.();
   if (!PLANNED_TYPES.has(raw?.type)) {
     if (!prepareExtraOperation) throw new TypeError(`Unsupported Draw operation: ${raw?.type}`);
@@ -105,7 +135,53 @@ async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperat
   let next = animation, chosen = active, result = { type: operation.type, changed: false };
   const setCel = (frameId, layerId, doc) => { next = writeDocument(next, frameId, layerId, doc); };
 
-  if (['pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform'].includes(operation.type)) {
+  if(operation.type==='pixel.finish'){
+    const {frameId,layerId}=active;
+    assertWritable(animation,layerId);
+    const layer=animation.layers.find(l=>l.id===layerId);
+    if(!layer.visible||layer.opacity===0||['normal','music'].includes(layer.role))throw Error('表示中の描画レイヤーを選んでください。');
+    const doc=celDocument(animation,frameId,layerId);
+    const {pixels,changedCount,add}=finishPixels(doc,operation,regionMask);
+    if(add){
+      if(animation.palette.length>=ANIMATION_MAX_PALETTE_ENTRIES)throw Error('パレットが上限です。');
+      next=setAnimationPalette(animation,[...animation.palette,add]);
+    }
+    if(changedCount)setCel(frameId,layerId,{...doc,pixels});
+    result={type:operation.type,changed:changedCount>0,changedCount};
+  } else if (operation.type === 'floor.generate') {
+    assertWritable(animation,active.layerId);
+    const {width,height,frames}=animation;
+    const layers=animation.layers.filter(l=>l.role!=='music');
+    if(regionMask||layers.length!==1||frames.length!==1||!layers[0].visible||
+      layers[0].role==='normal'||(layers[0].opacity??1)!==1||
+      celDocument(animation,active.frameId,active.layerId).pixels.some(p=>p>=0))
+      throw Error('フロア制作には選択範囲のない空の1レイヤー・1コマの作品を使用してください。');
+    const floor=generateFloor(width,height,operation);
+    const palette=[...animation.palette];
+    const indices=[0,...floor.palette.map(color=>{
+      let i=palette.findIndex(c=>c.toLowerCase().replace(/^(#[0-9a-f]{6})ff$/,'$1')===color);
+      if(i<0)i=palette.push(color)-1;
+      return i+1;
+    })];
+    if(palette.length>ANIMATION_MAX_PALETTE_ENTRIES)throw Error('パレットの空きが不足しています。');
+    next=addAnimationLayer(setAnimationPalette(animation,palette),{name:floorLabel(operation)});
+    for(const [i,bytes] of floor.layers.entries()){
+      next=writeAnimationCel(next,active.frameId,i?next.layers.at(-1).id:active.layerId,{width,height,pixels:bytes.map(b=>indices[b])});
+    }
+    chosen={...active,layerId:next.layers.at(-1).id};
+    result={type:operation.type,changed:true,columns:floor.w,rows:floor.h,tile:floor.size,
+      steps:floor.steps,tiles:floor.tiles.length,objects:floor.events.length,
+      landmarks:floor.events.filter(p=>['entry','exit','boss','chest'].includes(p.name))};
+  } else if (operation.type === 'asset.variants') {
+    const assets=await makeVariants(animation,active,styleProfile,operation,checkFresh,regionMask);
+    next=assets.animation;chosen=assets.active;result=assets.result;
+  } else if (operation.type === 'animation.cycle') {
+    const cycle=await appendCycle(animation,active,operation,checkFresh);
+    next=cycle.animation;chosen=cycle.active;result=cycle.result;
+  } else if (operation.type === 'region.edit') {
+    const region = editRegion(animation,operation,workRef,regionMask);
+    next=region.animation;chosen=region.active;result=region.result;
+  } else if (['pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform'].includes(operation.type)) {
     assertWritable(animation, operation.layerId);
     const originalCel = celDocument(animation, operation.frameId, operation.layerId);
     const doc = { ...originalCel, palette: [...originalCel.palette], pixels: [...originalCel.pixels] };
@@ -117,6 +193,11 @@ async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperat
       for (const run of operation.runs) for (let x = run.x1; x <= run.x2; x++) {
         const index = run.y * doc.width + x, value = run.colorIndex === null ? -1 : run.colorIndex;
         if (doc.pixels[index] !== value) { doc.pixels[index] = value; changedCount++; }
+      }
+    } else if (operation.type === 'stroke' && operation.pixelPerfect) {
+      for (const {x,y} of inkCells(operation.points)) {
+        const i=y*doc.width+x;
+        if (doc.pixels[i]!==operation.colorIndex) { doc.pixels[i]=operation.colorIndex; changedCount++; }
       }
     } else if (operation.type === 'stroke') {
       let previous = operation.points[0];
@@ -255,6 +336,8 @@ export async function prepareDrawAgentPlan(animation, active, rawOperation, opti
     if (operations.some(item => ['batch', 'undo', 'redo', 'save'].includes(item?.type))) throw new TypeError('batch children cannot be batch, undo, redo, or save');
     if (operations.some(item => ['view.configure', 'normal.configure'].includes(item?.type))) throw new TypeError('view.configure and normal.configure cannot be used inside a batch');
   }
+  if(options.regionMask && operations.some(o=>o?.type==='region.edit'&&o.action==='split')&&operations.length!==1)
+    throw Error('選択範囲の分割は単独で実行してください。');
   let draft = animation, chosen = active, work = 0;
   const workRef = { consume(amount) { work += amount; assertWork(draft, work); } };
   const results = [];

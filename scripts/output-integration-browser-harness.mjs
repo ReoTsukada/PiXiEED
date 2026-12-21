@@ -102,6 +102,8 @@ async function selectMode(mode) {
     const sourceChoice = page.locator(`[data-ui-source="${sourceKind}"]`);
     if (await sourceChoice.isVisible()) {
       if (await sourceChoice.getAttribute('aria-pressed') !== 'true') await sourceChoice.click();
+    } else if (sourceKind === 'file' && await page.locator('.sc-material-card[data-selected=true]').isVisible()) {
+      assert.equal(await page.locator('.sc-unified-composer').getAttribute('data-source'), 'file');
     } else if (sourceKind === 'text') {
       const edit = page.locator('[data-sc-edit-source]');
       assert.equal(await edit.getAttribute('aria-controls'), 'tx-source', 'the actual text-source edit action is available');
@@ -154,7 +156,7 @@ async function selectWorkspace(selector, value) {
         await page.waitForFunction(expected => document.querySelector('[data-tx-style]')?.value === expected, value);
       } else if (['encode', 'pixels', 'base64', 'dataurl'].includes(value)) {
         const codeTools = page.locator('.sc-unified-code-tools');
-        if (!(await codeTools.evaluate(node => node.open))) await codeTools.locator('summary').click();
+        if (!(await codeTools.evaluate(node => node.open))) await withVisibleControl(codeTools, control => control.locator(':scope > summary').click());
         const codeOpen = page.locator('[data-sc-unified-code-open]');
         if (await codeOpen.isVisible()) await withVisibleControl(codeOpen, button => button.click());
         await withVisibleControl(page.locator('[data-sc-unified-code-format]'), select => select.selectOption(value));
@@ -354,6 +356,7 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-tx-file-name]')?.textContent === 'exact.pxd');
     const direct = await exportFromVisibleAction();
     assert.equal(hash(direct.bytes), hash(bytes));
+    await openSettingsRail();
     // PXD is not image text-art; use the explicit restoration-code route.
     await selectWorkspace('[data-sc-format]', 'encode');
     await run();
@@ -362,6 +365,9 @@ try {
   }
   await open('?mode=convert');
   await withVisibleControl(page.locator('[data-demo]'), control => control.click());
+  await page.locator('.sc-material-surface[data-loaded=true]').waitFor({state:'attached'});
+  await page.locator('[data-output-rail=settings]').waitFor({state:'visible'});
+  await openSettingsRail();
   await withVisibleControl(page.locator('[data-rate="2"]'), control => control.click());
   assert.equal(await page.locator('#sc-settings-panel').evaluate(node => node.open), false, 'the settings dialog closes through its visible close control');
   const gif = await exportFromVisibleAction();

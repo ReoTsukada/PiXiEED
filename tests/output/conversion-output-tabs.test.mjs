@@ -239,6 +239,7 @@ test('recovery status stays short without hiding dirty, stopped, or warning stat
 });
 
 test('a retained text draft does not hide the empty image import action', () => {
+  assert.equal(unifiedModeHasMaterial({ mode: 'media', file: { name: 'exact.pxd' }, loaded: false }), true);
   assert.equal(unifiedModeHasMaterial({ mode: 'media', text: 'retained draft', loaded: false }), false);
   assert.equal(unifiedModeHasMaterial({ mode: 'media', text: '', loaded: true }), true);
   assert.equal(unifiedModeHasMaterial({ mode: 'input', text: 'draft', loaded: false }), true);

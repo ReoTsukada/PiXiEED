@@ -206,11 +206,11 @@ function toolDefinitions() {
   };
   const review = {
     name:'review_pixel_art',title:'制作後の確認と修正案',
-    description:'利用者が見直しを求めた場合などに使える任意の確認資料です。画素のRGBA差分と、実際に申告された観察に沿う修正案を返します。MCP自体は画像を理解・採点・自動修正しません。',
+    description:'利用者が見直しを求めた場合などに使える任意の確認資料です。輪郭の外接範囲、孤立点と透過穴の候補座標、画素のRGBA差分と、実際に申告された観察に沿う修正案を返します。MCP自体は画像を理解・採点・自動修正しません。',
     inputSchema:PIXEL_ART_REVIEW_INPUT_SCHEMA,
     outputSchema:{type:'object',additionalProperties:false,required:['reviewVersion','technical','visual','correctionPlan','nextActions','limitations'],properties:{
       reviewVersion:{type:'string'},technical:{type:'object',required:['status','width','height','usedColors','opaquePixels','comparison'],properties:{
-        status:{const:'passed'},width:{type:'integer'},height:{type:'integer'},usedColors:{type:'integer'},opaquePixels:{type:'integer'},
+        status:{const:'passed'},width:{type:'integer'},height:{type:'integer'},usedColors:{type:'integer'},opaquePixels:{type:'integer'},geometry:{type:'object'},
         comparison:{anyOf:[{type:'null'},{type:'object',required:['sameDimensions','changedPixels','changedPercent'],properties:{sameDimensions:{type:'boolean'},changedPixels:{type:['integer','null']},changedPercent:{type:['number','null']}}}]}
       }},
       visual:{type:'object',required:['status','decision','observations'],properties:{status:{enum:['not_assessed','host_observed']},decision:PIXEL_ART_REVIEW_INPUT_SCHEMA.properties.decision,observations:PIXEL_ART_REVIEW_INPUT_SCHEMA.properties.observations}},

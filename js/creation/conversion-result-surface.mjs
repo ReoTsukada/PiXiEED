@@ -45,6 +45,8 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
   content.append(sourceInspector.element);
   const sourceNodes = ['.sc-source-intro', '.sc-unified-head', '.sc-unified-text']
     .map(selector => composer.querySelector(selector)).filter(Boolean);
+  const undoNotice = main.querySelector('.sc-material-undo');
+  if (undoNotice) sourceNodes.push(undoNotice);
   const sourcePositions = sourceNodes.map(node => ({ node, parent: node.parentNode, next: node.nextSibling }));
   const sourceRail = doc.createElement('section');
   sourceRail.className = 'sc-source-rail';
@@ -94,6 +96,7 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
       option.setAttribute('aria-pressed', String(option === button));
     }
   });
+  if(doc.getElementById?.('output-sprite-settings')?.open)railSwitcher.querySelector('[data-output-rail="settings"]').click();
   let sourceStyle = doc.querySelector?.('link[data-source-preview-style]') || null, ownsSourceStyle = false;
   if (!sourceStyle && doc.head) {
     sourceStyle = doc.createElement('link'); sourceStyle.rel = 'stylesheet';
@@ -260,8 +263,11 @@ export function mountResultSurface({ main, doc = document, win = window, schedul
       if (identityChanged) body.scrollTop = 0;
       const loaded = Boolean(next.loaded);
       const mediaEmpty = next.mode === 'media' && !loaded;
+      // Keep sample and drop actions reachable while the settings rail is hidden.
+      const auxHome = mediaEmpty && !originalFile ? sourceRail : composer;
+      if (auxiliary.parentNode !== auxHome) auxHome.append(auxiliary);
       if (previousLoaded === null || loaded !== previousLoaded || next.mode !== previousMode) {
-        if (mediaEmpty) auxiliary.open = true;
+        if (mediaEmpty) auxiliary.open = false;
         else if (previousLoaded === false && loaded) auxiliary.open = false;
         else if (previousMode === 'media' && previousLoaded === false && next.mode !== 'media') auxiliary.open = false;
       }

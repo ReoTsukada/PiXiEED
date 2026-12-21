@@ -31,14 +31,15 @@ test('delivery plan preserves runtime identities and bounds minification to star
   // Draw captions share one external helper with four startup imports; lazy panels reuse it.
   // Result screens load the shared AdSense mount only after a safe result opens.
   // The camera's display-resolution budget stays in its lazy mode graph.
-  assert.equal(plan.runtimeGraph.modules.size, 130);
-  assert.equal(plan.runtimeGraph.edges.length, 261);
+  // Native design, resolution, motion, region, palette and output modules share the Draw graph.
+  assert.equal(plan.runtimeGraph.modules.size, 146);
+  assert.equal(plan.runtimeGraph.edges.length, 295);
   assert.equal(plan.dynamicRoots.length, 26);
   assert.equal(plan.dynamicGraph.modules.size, 126);
   const revisions=JSON.parse(await readFile(path.join(repositoryRoot,'tests/runtime-cache-revisions.json'),'utf8'));
   assert(plan.dynamicRoots.some(item => item.url === '/js/creation/draw-live-session-panel.mjs?rev='+revisions['js/creation/draw-live-session-panel.mjs']), 'Live-session UI is loaded only on demand.');
   assert.equal(plan.externalUrls.size, 73);
-  assert.equal(plan.internalizedUrls.length, 57);
+  assert.equal(plan.internalizedUrls.length, 73);
   const resultView = '/js/tool-result-view.mjs?rev=20261205-result-screen-ads-1';
   assert(plan.runtimeGraph.modules.has(resultView));
   assert(!plan.runtimeGraph.edges.some(edge => edge.from === resultView && /display-ads\.mjs/.test(edge.to)));
@@ -60,7 +61,7 @@ test('delivery plan preserves runtime identities and bounds minification to star
   const drawColorAdjustmentsUrl = '/js/creation/draw-color-adjustments.mjs?rev=20261116-normal-release-2';
   assert(files.includes('js/creation/draw-color-adjustments.mjs'), 'The operation adapter reuses the editor color-adjustment implementation.');
   assert(plan.externalUrls.has(drawColorAdjustmentsUrl), 'Color adjustment remains one canonical external module shared with its lazy panel.');
-  assert(plan.internalizedUrls.includes('/js/creation/draw-agent-operations.mjs?rev=20261215-agent-2'), 'Only the small allowlisted adapter is bundled into startup.');
+  assert(plan.internalizedUrls.includes('/js/creation/draw-agent-operations.mjs?rev=phase11-1'), 'Only the small allowlisted adapter is bundled into startup.');
   assert(!files.some(file => /js\/mcp\/(?:pixel-art-(?:guide|cases|case-index|techniques|settings|expression|review)|guide-page|examples-page|settings-page)\.mjs$/.test(file)), 'Optional guide, case, and settings modules stay outside Draw startup.');
   assert(plan.pickerGraph.modules.has('/js/creation/project-start-picker.mjs?rev=20261213-my-page-ux-3'));
   assert(![...plan.pickerGraph.modules.values()].some(module => /(?:creation-runtime|draw-page|creation-modes|draw-music)\.mjs$/.test(module.file)), 'Choosing a work must not import editor or mode runtimes');
@@ -175,7 +176,7 @@ test('optimized owned build carries one fingerprinted bundle and no private sour
     assert.equal(report.addedFiles, 1);
     assert.equal(report.bundlePath, 'js/creation/creation-runtime.bundle.mjs');
     assert.equal(report.externalCount, 73);
-    assert.equal(report.internalizedCount, 57);
+    assert.equal(report.internalizedCount, 73);
     assert(report.startupStandaloneMinifiedCount >= 129);
     assert.match(report.revision, /^20261020-staged-startup-1-[a-f0-9]{12}$/);
 

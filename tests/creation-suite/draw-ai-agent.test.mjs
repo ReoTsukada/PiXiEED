@@ -1,9 +1,10 @@
+import { checkMaskedTarget, checkMaskedPixels } from '../../js/creation/draw-agent-mask.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 import { createAnimation, getAnimationCelDocument, writeAnimationCel } from '../../js/creation/animation-core.mjs';
 import { prepareDrawAgentPlan } from '../../js/creation/draw-agent-plan.mjs';
-import { applyDrawAiEdits, describeDrawAi, inspectDrawAi, inspectDrawAiObjects, polygonRuns, drawAiDifference, drawRedRose, isPlainRedRoseRequest } from '../../js/creation/draw-ai-tools.mjs';
+import { applyDrawAiEdits, describeDrawAi, inspectDrawAi, inspectDrawAiObjects, polygonRuns, drawAiDifference } from '../../js/creation/draw-ai-tools.mjs';
 import { runDrawAiAgent, readDrawAiResponse, isDrawAiEditRequest } from '../../js/creation/draw-ai-agent.mjs';
 
 function fixture(width=16,height=16,mask=null) {
@@ -19,19 +20,18 @@ function fixture(width=16,height=16,mask=null) {
     original
   };
 }
-test('plain rose requests produce editable red artwork without a model request',async()=>{
-  assert.equal(isPlainRedRoseRequest('では、赤い薔薇を書いてください'),true);
-  assert.equal(isPlainRedRoseRequest('赤い薔薇を右下に描いて'),false);
-  const base=fixture(32,32),initial=base.snapshot();let commits=0;
-  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){},requiresConfirmation:false})};
-  const result=await runDrawAiAgent({draw,prompt:'では、赤い薔薇を書いてください',isAuthorized:()=>true,
-    fetcher:()=>{throw Error('unexpected API');}});
-  assert.equal(commits,1);assert.match(result.message,/描画/);
-  const snap=base.snapshot(),doc=getAnimationCelDocument(snap.animation,snap.active.frameId,snap.active.layerId);
-  assert.ok(doc.pixels.filter(p=>p>=0).length>200);
-  assert.ok(doc.palette.includes('#f14b59'));assert.ok(doc.palette.includes('#337454'));
-  assert.equal(await drawRedRose(base),false);
-  assert.equal(getAnimationCelDocument(initial.animation,initial.active.frameId,initial.active.layerId).pixels.every(p=>p<0),true);
+test('flower requests use the same design and review pipeline as other subjects',async()=>{
+  const base=fixture(16,16);let commits=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){}})};
+  const responses=[
+    {tool:'apply_edits',args:{edits:[{kind:'scene',key:'#fff4ce',ambient:'#25152f',light:'nw',parts:[
+      {name:'petal',color:'#d43854',material:'round',role:'mass',points:[{x:1,y:2},{x:7,y:0},{x:11,y:9},{x:4,y:8}]}
+    ]}]},continuation:'a'},
+    {tool:'finish',args:{message:'描画完了'},continuation:'b'},
+    {tool:'review_result',args:{accepted:true,issues:[]}}
+  ];
+  await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'赤い薔薇を描いて',isAuthorized:()=>true,preview:()=>'',fetcher:async()=>Response.json(responses.shift())});
+  assert.equal(responses.length,0);assert.equal(commits,1);
 });
 test('edit requests cannot finish with a promise and no edits',async()=>{
   assert.equal(isDrawAiEditRequest('お願いします',[{role:'user',content:'赤い薔薇を描いてください'}]),true);
@@ -179,7 +179,7 @@ test('review corrections update the published canvas locally',async()=>{
   ];
   const fetcher=async(_url,options)=>{
     const body=JSON.parse(options.body);
-    if(body.review)assert.equal(commits,responses.length===4?1:2);
+    if(body.review)assert.equal(commits,1,'correction is staged until approved');
     if(responses.length===3||responses.length===2)assert.deepEqual(body.observations.reviewIssues,['右側を白く']);
     return Response.json(responses.shift());
   };
@@ -230,4 +230,81 @@ test('streamed stroke chunks preserve the connecting segment',async()=>{
   await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'線を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
   const snap=base.snapshot(),doc=getAnimationCelDocument(snap.animation,snap.active.frameId,snap.active.layerId);
   assert.equal(commits,2);assert.deepEqual([...doc.pixels.slice(17,21)],[1,1,1,1]);
+});
+
+test('selection guard refuses cross-cel and out-of-mask changes before publication',()=>{
+  const op={type:'pixels.set',frameId:'f',layerId:'l'};
+  checkMaskedTarget(op,'f','l');
+  for(const override of [{layerId:'other'},{frameId:'other'},{type:'palette.replace'},{type:'color.adjust',scope:'whole'},{type:'undo'}]){
+    assert.throws(()=>checkMaskedTarget({...op,...override},'f','l'));
+  }
+  checkMaskedPixels([1,0],[0,0],[1,0]);
+  assert.throws(()=>checkMaskedPixels([1,0],[0,0],[1,1]));
+  assert.throws(()=>checkMaskedPixels([1],[0,0],[1,0]));
+});
+
+test('interrupted destructive stream and dependent edits never reach the editor',async()=>{
+  const base=fixture();let commits=0,stages=0;
+  const draw={beginAiSession:()=>({...base,async stage(){stages++;},commit(){commits++;return {changed:true};},close(){}})};
+  const edits=[{kind:'clear'},{kind:'grid',at:{x:0,y:0},colors:['#ff0000'],rows:['0']}];
+  const fetcher=async()=>new Response(edits.map((edit,index)=>'event: edit\ndata: '+JSON.stringify({index,edit})+'\n\n').join(''),{headers:{'content-type':'text/event-stream'}});
+  await assert.rejects(runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'赤い点を描いて',isAuthorized:()=>true,preview:()=>'',fetcher}),/途中/);
+  assert.equal(commits,0);assert.equal(stages,0);
+});
+
+test('partial event prefix still applies the validated tool suffix once',async()=>{
+  const base=fixture();let commits=0,calls=0;
+  const draw={beginAiSession:()=>({...base,commit(){commits++;return {changed:true};},close(){}})};
+  const edits=[1,2].map(x=>({kind:'grid',at:{x,y:0},colors:['#ff0000'],rows:['0']}));
+  const event=(type,data)=>'event: '+type+'\ndata: '+JSON.stringify(data)+'\n\n';
+  const fetcher=async()=>{
+    if(calls++===0)return new Response(event('edit',{index:0,edit:edits[0]})+event('result',{status:200,body:{tool:'apply_edits',args:{edits},continuation:'a'}}),{headers:{'content-type':'text/event-stream'}});
+    return Response.json(calls===2?{tool:'finish',args:{message:'完成'},continuation:'b'}:{tool:'review_result',args:{accepted:true,issues:[]}});
+  };
+  await runDrawAiAgent({draw,config:{url:'https://example.test'},prompt:'赤い点を描いて',isAuthorized:()=>true,preview:()=>'',fetcher});
+  assert.equal(commits,2);
+  const {animation,active}=base.snapshot();
+  assert.deepEqual([...getAnimationCelDocument(animation,active.frameId,active.layerId).pixels.slice(1,3)],[1,1]);
+});
+
+test('organic ink and MCP stroke agree without erasing the existing corner pixel',async()=>{
+  const points=[{x:1,y:1},{x:2,y:1},{x:2,y:2},{x:3,y:2},{x:3,y:3}];
+  const stroke={type:'stroke',frameId:'$active',layerId:'$active',points,colorIndex:1,pixelPerfect:true};
+  const setup=async()=>{
+    const base=fixture(8,8);
+    await base.stage([{type:'pixel.set',frameId:'$active',layerId:'$active',x:2,y:1,colorIndex:2}]);
+    return base;
+  };
+  const pixels=base=>{
+    const {animation,active}=base.snapshot();
+    return [...getAnimationCelDocument(animation,active.frameId,active.layerId).pixels];
+  };
+  const luna=await setup(),mcp=await setup(),plain=await setup();
+  await applyDrawAiEdits(luna,[{kind:'ink',points,color:'#ff0000'}]);
+  await mcp.stage([stroke]);
+  await plain.stage([{...stroke,pixelPerfect:false}]);
+  const out=pixels(luna);
+  assert.deepEqual(out,pixels(mcp));
+  assert.equal(out[10],2);
+  assert.equal(out.filter(c=>c===1).length,3);
+  assert.equal(pixels(plain).filter(c=>c===1).length,5);
+  for(const x of [1,2,3])assert.equal(out[x*9],1);
+  for(const override of [{brushSize:2},{colorIndex:null},{points:[{x:8,y:0}]},{points:[{x:0.1,y:0}]}]){
+    await assert.rejects(mcp.stage([{...stroke,...override}]));
+  }
+  assert.deepEqual(out,pixels(mcp));
+});
+
+test('frame changes retain native geometry and measure the loop without inventing pixel differences',async()=>{
+  const {inspectDrawAiQuality}=await import('../../js/creation/draw-ai-tools.mjs');
+  const base=fixture(8,8);
+  const grid=y=>({kind:'grid',at:{x:2,y},colors:['#ff0000'],rows:['00','00']});
+  await applyDrawAiEdits(base,[grid(2)]);
+  const before=base.snapshot();
+  await applyDrawAiEdits(base,[{kind:'frame',action:'add',copy:false},grid(3)]);
+  const quality=inspectDrawAiQuality(before,base.snapshot());
+  assert.equal(quality.comparable,false);
+  assert.equal(quality.geometry.bounds.area,4);
+  assert.deepEqual(quality.animation.bottomAndAreaDeltas,[[1,0],[-1,0]]);
+  assert.equal(quality.animation.seam,4);
 });
