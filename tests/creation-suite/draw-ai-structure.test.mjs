@@ -28,7 +28,9 @@ test('masked pixels stay out of the palette, contacts and shape estimates',()=>{
  assert.ok(!JSON.stringify(s).includes(palette[4]));
 });
 test('principal direction is not a semantic label or an orientation for symmetric shapes',()=>{
- const a=inspect(['111111']),b=inspect(['1','1','1','1','1','1']);
+ const a=inspect(['111111.']),b=inspect(['1','1','1','1','1','1','.']);
+ assert.deepEqual(compareStructure({...a,shells:81,holes:36},b),[]);
+ assert.deepEqual(compareStructure({...a,background:'unknown'},b),[]);
  assert.equal(a.axisDeg,0);assert.equal(Math.abs(b.axisDeg),90);
  assert.deepEqual(compareStructure(a,b),['major axis shifted']);
  assert.equal(inspect(['11','11']).axisDeg,null);

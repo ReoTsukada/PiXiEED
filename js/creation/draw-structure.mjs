@@ -88,7 +88,9 @@ export function inspectStructure({width,height,palette,pixels},mask=null){
       l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);d=Math.max(y,d);
       neighbors(j,w,n,visit);
     }
-    const score=Math.sqrt(tail/count)+.36*Math.sqrt(contrast);
+    // A single high-contrast speck matters in a sprite, less on a large plate.
+    const support=Math.min(1,Math.sqrt(512*tail/count));
+    const score=Math.sqrt(tail/count)+.36*support*Math.sqrt(contrast);
     if(best.length<8||score>best.at(-1).score){
       best.push({id,score,color:colors[seed],box:[l,t,r,d],area:tail});
       best.sort((u,v)=>v.score-u.score);
@@ -111,6 +113,10 @@ export function inspectStructure({width,height,palette,pixels},mask=null){
 
 export function compareStructure(before,after){
   if(!before||!after)return [];
+  // A fragmented plate or an opaque frame is not a reliable object outline.
+  for(const s of [before,after]){
+    if(s.background==='unknown'||s.contours==='complex'||s.shells>16||s.holes>16)return [];
+  }
   const hints=[];
   if(before.holes>after.holes)hints.push('fewer openings');
   if(before.shells>after.shells)hints.push('fewer separate silhouettes');
