@@ -1,6 +1,7 @@
 import { PIXEL_SYMBOLS, normalizePixelArt, pixelArtToRgba, PIXEL_ART_INPUT_SCHEMA } from './pixel-art-contract.mjs?rev=20261114-mcp-1';
 import { getPixelArtGuide, PIXEL_ART_GUIDE_INPUT_SCHEMA } from './pixel-art-guide.mjs';
 
+import {inspectStructure,compareStructure} from '../creation/draw-structure.mjs?rev=vision-1';
 import {shapeEvidence,inspectAlpha,inspectPaletteEdges} from '../creation/draw-pixel-audit.mjs?rev=phase11-1';
 export const REVIEW_VERSION = '1.1.0';
 const CATEGORIES = ['shape', 'palette', 'light', 'material', 'detail', 'context'];
@@ -57,6 +58,11 @@ export function reviewPixelArt(input){
   const pixels=Array.from(art.rows.join(''),s=>PIXEL_SYMBOLS.indexOf(s));
   const coverage=Uint8Array.from(pixels,i=>Number(i>=0));
   const geometry=inspectAlpha(art.width,art.height,coverage);
+  geometry.structure=inspectStructure({...art,pixels});
+  if(before){
+    const prior=inspectStructure({...before,pixels:Array.from(before.rows.join(''),s=>PIXEL_SYMBOLS.indexOf(s))});
+    geometry.structuralChanges=compareStructure(prior,geometry.structure);
+  }
   geometry.closeColors=inspectPaletteEdges({...art,pixels});
   const opaquePixels=geometry.bounds?.area??0;
   const used=new Set(pixels.filter(i=>i>=0).map(i=>art.palette[i].toLowerCase()));
@@ -82,6 +88,7 @@ export function reviewPixelArt(input){
   if(comparison&&!comparison.sameDimensions)nextActions.push('修正前後の寸法が違うため画素差分は算出していません。寸法をそろえた比較か、別作品としての評価が必要です。');
   if(comparison?.changedPixels===0)nextActions.push('画素は同一です。画質が改善した証拠として扱いません。');
   nextActions.push('改善が見分けられなければ採否を保留し、悪化した場合は修正前を残します。採用済みの長所を壊していないかも確認します。');
+  if(geometry.structuralChanges?.length)nextActions.push('修正前と比べて穴の数・分離・主軸のいずれかが変化しました。意図したポーズや省略かを原寸で確認してください。');
   if(beforeShape&&geometry.shape&&(
     (beforeShape.splitRows>0&&!geometry.shape.splitRows)||
     (beforeShape.splitColumns>0&&!geometry.shape.splitColumns))){

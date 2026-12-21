@@ -1,3 +1,4 @@
+import {compareStructure} from './draw-structure.mjs?rev=vision-1';
 import { reviewFeatures, usedCelColors, drawCyclePreview, describeDrawAi, inspectDrawAi, inspectDrawAiObjects, drawAiPreview, drawAiDifference, applyDrawAiEdits, inspectDrawAiQuality, hasNativeDrawChange, designReview } from './draw-ai-tools.mjs?rev=phase11-1';
 
 const memoryFields=['goal','style','palette','character','preferences','plan'];
@@ -50,7 +51,7 @@ export function readDrawAiMemory(user,binding) {
 export function writeDrawAiMemory(user,binding,history,memory) {
   try {sessionStorage.setItem(cacheKey(user,binding),JSON.stringify({history:history.slice(-24).map(m=>({role:m.role,content:safeMessage(m.content)})),memory:cleanMemory(memory)}));}catch{}
 }
-export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory={},signal,isAuthorized,onStatus=()=>{},fetcher=fetch,preview=drawAiPreview,onMetrics=()=>{}}) {
+export async function runDrawAiAgent({draw,config,token,prompt,attachment=null,history=[],memory={},signal,isAuthorized,onStatus=()=>{},fetcher=fetch,preview=drawAiPreview,onMetrics=()=>{}}) {
   let session=draw.beginAiSession({isAuthorized});
   let continuation=null,observations=null,failures=0,staged=false,visualEdit=false,lastSignature='',lastPreview=null,quota=null;
   let latestCycle=null,assetQuality=null;
@@ -190,6 +191,25 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
         if(sheet){
           images=[sheet.image];
           observations={...observations,quality:{...observations.quality,views:sheet.layout,design:plan?.summary}};
+        }
+      }
+      if(attachment){
+        // Preserve both review images on retries. Do not resend the reference on tool steps.
+        const include=(!reviewing&&step===0)||(reviewing&&reviews===1&&!rejectedImage);
+        editor.referenceImage={structure:attachment.structure,attached:include};
+        if(include){
+          const base=images.at(-1);
+          if(!reviewing&&images.length>1)editor.preview.composite=false;
+          images=[base,attachment.png];
+        }
+      }
+      if(reviewing){
+        const source=attachment?.structure??reference?.structure;
+        if(source){
+          const quality=observations?.quality??{};
+          observations={...observations,quality:{...quality,referenceStructure:source,
+            referenceImage:!!editor.referenceImage?.attached,
+            structuralChanges:compareStructure(source,quality.geometry?.structure)}};
         }
       }
       check();onStatus(staged?'編集結果を検証しています…':'AIが制作方針を考えています…');

@@ -1,3 +1,5 @@
+import {readPixelImageDimensions} from '../pixel-scale.mjs?rev=20260929-claude-integration-1';
+import {describeReference} from './draw-structure.mjs?rev=vision-1';
 import {formatAssetAudit} from './draw-style-library.mjs?rev=phase11-1';
 import {supabaseConfig as config} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
 import {runDrawAiAgent,readDrawAiMemory,writeDrawAiMemory} from './draw-ai-agent.mjs?rev=phase11-1';
@@ -25,8 +27,9 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  '.px-assist-meta{width:min(760px,100%);min-height:18px;margin:3px auto 0;padding:0 10px;color:#edf1ef;font-size:10px;text-align:center;text-shadow:0 1px 8px #000;pointer-events:none}'+
  '.px-assist-panel button:disabled{opacity:.48;cursor:wait}'+
  '@media(max-width:520px){.px-assist-thread{bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100% - 18px);height:min(24dvh,176px);padding:9px 10px}.px-assist-head{top:7px;left:9px;right:9px;min-height:42px}.px-assist-composer-wrap{bottom:calc(6px + env(safe-area-inset-bottom));padding-inline:8px}}'+
+ '.px-assist-head button[data-reference],.px-assist-head button[data-style-library]{font-size:12px;width:auto;min-width:44px;padding:0 8px;margin-left:0}.px-assist-head strong{margin-right:auto}.px-assist-head button[data-action=close]{margin-left:0}.px-assist-head [data-reference] img{width:28px;height:28px;object-fit:contain;vertical-align:middle}.px-assist-head [data-reference][aria-pressed=true]{border-color:#85dbc5}'+
  '</style>'+
- '<div class="px-assist-head"><strong>PiXiEED AI</strong><button type="button" data-style-library>作風</button><button type="button" data-action="close" aria-label="チャットを閉じる">×</button></div>'+
+ '<div class="px-assist-head"><strong>PiXiEED AI</strong><input type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" data-reference aria-pressed="false">参考</button><button type="button" data-style-library>作風</button><button type="button" data-action="close" aria-label="チャットを閉じる">×</button></div>'+
  '<section class="px-assist-thread" role="log" aria-live="polite"><div class="px-assist-welcome"><p>キャンバスを見ながら、変更したい内容を入力してください。</p></div></section>'+
  '<div class="px-assist-composer-wrap"><div class="px-assist-composer"><textarea rows="1" maxlength="1200" aria-label="メッセージ" placeholder="メッセージを入力"></textarea><button class="px-assist-send" type="button" data-action="send" aria-label="送信">↑</button></div><div class="px-assist-meta"><span role="status">依頼文・プレビュー・寸法・配色・コマとレイヤー構成・適用中の作風と参照情報を送信します</span></div></div>';
  document.body.append(pane);
@@ -35,7 +38,48 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const controller=new AbortController();
  let requestController=null,busy=false;
  let destroyed=false,celSnapshotCache=null;
- function show(mode){const chat=mode==='ai';pane.hidden=!chat;document.body.classList.toggle('draw-ai-active',chat);if(chat)input.focus({preventScroll:true});}
+ const attach=pane.querySelector('[data-reference]'),fileInput=pane.querySelector('input[type=file]');
+ let attachment=null,pending=false,epoch=0;
+ const clearReference=()=>{
+   epoch++;attachment=null;pending=false;fileInput.value='';
+   attach.textContent='参考';attach.setAttribute('aria-pressed','false');attach.setAttribute('aria-label','参考画像を選択');
+ };
+ clearReference();
+ attach.onclick=()=>{
+   if(busy)return;
+   if(attachment||pending){clearReference();status.textContent='参考画像を外しました。';return;}
+   fileInput.click();
+ };
+ fileInput.onchange=async()=>{
+   const file=fileInput.files?.[0];if(!file||busy)return;
+   clearReference();pending=true;
+   const ticket=epoch;
+   status.textContent='端末内で輪郭と色のまとまりを確認中…';
+   try{
+     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('8MB以内のPNG・JPEG・WebPを選んでください。');
+     const head=new Uint8Array(await file.slice(0,262144).arrayBuffer());
+     const size=readPixelImageDimensions(head,file.type);
+     if(!size||size.width*size.height>16000000||Math.max(size.width,size.height)>8192)throw Error('寸法を確認できないか、画像が大きすぎます。');
+     if(ticket!==epoch)return;
+     const bitmap=await createImageBitmap(file);
+     try{
+       if(ticket!==epoch||destroyed)return;
+       const canvas=document.createElement('canvas'),scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));
+       canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+       const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+       const structure=describeReference(ctx.getImageData(0,0,canvas.width,canvas.height));
+       if(!structure)throw Error('不透明な部分がある画像を選んでください。');
+       const png=canvas.toDataURL('image/png');
+       attachment={structure,png};pending=false;
+       const thumb=document.createElement('img');thumb.alt='参考画像';thumb.src=png;attach.replaceChildren(thumb,' ×');
+       attach.setAttribute('aria-label','参考画像を外す');attach.setAttribute('aria-pressed','true');
+       status.textContent='次の依頼で縮小画像と解析結果をAIに共有します。画像の×で解除できます。';
+     }finally{bitmap.close();}
+   }catch(error){
+     if(ticket===epoch){clearReference();status.textContent=error.name==='Error'?error.message:'参考画像を読み込めませんでした。';}
+   }
+ };
+ function show(mode){const chat=mode==='ai';if(!chat)clearReference();pane.hidden=!chat;document.body.classList.toggle('draw-ai-active',chat);if(chat)input.focus({preventScroll:true});}
  pane.querySelector('[data-action="close"]').onclick=()=>show('palette');
  pane.querySelector('[data-style-library]').onclick=()=>{
    if(busy)return;
@@ -87,7 +131,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
  const lock=value=>{busy=value;send.textContent=value?'×':'↑';send.setAttribute('aria-label',value?'処理を中断':'送信');};
  let resumeButton=null;
  async function request(checkpoint=null){
-  const prompt=input.value.trim();if(busy)return;if(!prompt){input.focus();return;}
+  const prompt=input.value.trim();if(busy||pending)return;if(!prompt){input.focus();return;}
   requestController=new AbortController();lock(true);
   try{
    const state=draw.getAgentState({includePixels:false});
@@ -110,7 +154,8 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
    say(prompt,'user');if(input.value.trim()===prompt)input.value='';
    // Retain the request even if a transient failure interrupts the edit.
    writeDrawAiMemory(auth.user.id,state.projectBinding,[...saved.history,{role:'user',content:prompt}],saved.memory);
-   const result=await runDrawAiAgent({draw,config,token:auth.access_token,prompt,...saved,
+   const selected=attachment;clearReference();
+   const result=await runDrawAiAgent({draw,config,attachment:selected,token:auth.access_token,prompt,...saved,
      signal:AbortSignal.any([controller.signal,requestController.signal]),isAuthorized:valid,onStatus:text=>{status.textContent=text;}});
    if(!valid())return;
    say(result.message);
@@ -143,7 +188,7 @@ export function openAssistant(draw,scope,isActive,external,initialMode='ai'){
 
  const reset=()=>{resumeButton?.remove();requestController?.abort();show('palette');};window.addEventListener('pixieed:account-change',reset,{signal:controller.signal});
  window.addEventListener('storage',e=>{if(!e.key||/session|auth-token/.test(e.key))reset();},{signal:controller.signal});
- const close=()=>{if(destroyed)return;destroyed=true;controller.abort();document.body.classList.remove('draw-ai-active');pane.remove();palette.hidden=false;};
+ const close=()=>{if(destroyed)return;destroyed=true;clearReference();controller.abort();document.body.classList.remove('draw-ai-active');pane.remove();palette.hidden=false;};
  if(scope?.add)scope.add(close);
  show(initialMode);
  return {get open(){return !destroyed;},close,show};

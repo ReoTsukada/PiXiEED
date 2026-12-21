@@ -16,6 +16,8 @@
   "js/creation/draw-agent-mask.mjs": "20261216-phase4-1",
   "js/creation/draw-design-worker.mjs": "phase11-1",
   "js/creation/output-floor.mjs": "floor-1",
+  "js/creation/draw-contours.mjs": "vision-1",
+  "js/creation/draw-structure.mjs": "vision-1",
   "js/creation/draw-floor.mjs": "floor-1",
   "js/creation/draw-floor-rot.mjs": "floor-1",
   "js/creation/draw-geometry-oss.mjs": "phase12-1",

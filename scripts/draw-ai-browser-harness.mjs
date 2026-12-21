@@ -13,7 +13,7 @@ const browser=await chromium.launch({headless:true,...(process.env.PIXIEED_CHROM
 try{
   for(const viewport of [{width:1280,height:720},{width:390,height:844}]){
     const context=await browser.newContext({viewport,serviceWorkers:'block'});
-    const page=await context.newPage();let checkedViews=false,cyclePreview=false,calls=0,correction=null,visibleBeforeReview=false,streamScenario=0;
+    const referenceCalls=[];const page=await context.newPage();let checkedViews=false,cyclePreview=false,calls=0,correction=null,visibleBeforeReview=false,streamScenario=0;
     await page.addInitScript(()=>localStorage.setItem('PiXiEED:legacy-owner-session:v1',JSON.stringify({
       access_token:'test',refresh_token:'test',user_id:'00000000-0000-4000-8000-000000000001'
     })));
@@ -30,6 +30,8 @@ try{
         if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
         calls++;
         const request=JSON.parse(route.request().postData()||'{}');
+        const reference=request.editor?.referenceImage;
+        if(reference)referenceCalls.push([reference.attached,reference.structure.holes,request.images.length]);
         if(request.review&&request.observations?.quality?.views?.parts&&request.images.length===1)checkedViews=true;
         if(request.editor?.preview?.cycle?.count===4&&request.images.length===2)cyclePreview=true;
         let body;
@@ -95,6 +97,30 @@ try{
     await page.evaluate(()=>window.testDraw.undo());
     assert.equal(await page.evaluate(()=>window.testPixel()),original);
     assert.equal(await page.evaluate(()=>window.testCount()),originalCount,'Undo restores all pixels');
+    const ref=page.locator('.px-assist-panel:visible [data-reference]');
+    const pick=async()=>{
+      const buffer=Buffer.from(await page.evaluate(()=>{
+        const c=document.createElement('canvas');c.width=c.height=16;
+        const g=c.getContext('2d');g.fillRect(2,2,12,12);g.clearRect(5,5,6,6);
+        return c.toDataURL().split(',')[1];
+      }),'base64');
+      await page.locator('.px-assist-panel:visible input[type=file]').setInputFiles({name:'ring.png',mimeType:'image/png',buffer});
+      await ref.locator('img').waitFor({timeout:5000});
+    };
+    await pick();await ref.click();
+    assert.equal(await ref.getAttribute('aria-pressed'),'false');
+    await pick();assert.equal(calls,3);
+    correction=[
+      {tool:'apply_edits',args:{edits:[{kind:'paint',points:[{x:2,y:3}],color:'#ff0000',size:1}]},continuation:'mock'},
+      {tool:'finish',args:{message:'参考画像を確認しました'},continuation:'mock'},
+      {tool:'review_result',args:{accepted:true,issues:[]}}
+    ];
+    await page.locator('.px-assist-panel:visible textarea').fill('参考画像の左上に赤い点を描いて');
+    await page.locator('.px-assist-panel:visible .px-assist-send[aria-label="送信"]').click();
+    await page.getByText('参考画像を確認しました',{exact:false}).waitFor({timeout:15000});
+    assert.deepEqual(referenceCalls,[[true,1,2],[false,1,1],[true,1,2]]);
+    assert.equal(await ref.getAttribute('aria-pressed'),'false');
+    await page.evaluate(()=>window.testDraw.undo());
     correction=[
       {tool:'apply_edits',args:{edits:[{kind:'scene',key:'#ffebcd',ambient:'#282345',light:'nw',parts:[
         {name:'facet',role:'mass',material:'glass',color:'#45b3cb',points:[{x:1,y:3},{x:4,y:1},{x:8,y:3},{x:5,y:9}]}

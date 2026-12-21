@@ -1,3 +1,4 @@
+import {inspectStructure} from './draw-structure.mjs?rev=vision-1';
 import {packSheet} from './draw-motion.mjs?rev=phase11-1';
 import {resolutionStrategy,verifyLandmarks} from './draw-resolution.mjs?rev=phase11-1';
 import {buildScene,analyzeRegions,designBudget} from './draw-native-design.mjs?rev=phase11-1';
@@ -75,7 +76,7 @@ export function inspectDrawAiObjects(snapshot, request) {
       if(objects.length>32)objects.pop();
     }
   }
-  return {total,objects:objects.slice(0,32),connectivity:4};
+  return {total,objects:objects.slice(0,32),connectivity:4,...(wanted===null?{structure:inspectStructure(doc,mask)}:{})};
 }
 // Preview pixels are for visual review. All tool coordinates use the native grid.
 export function drawAiPreview(snapshot, layerOnly=false, limit=640) {
@@ -318,6 +319,7 @@ export function inspectDrawAiQuality(before,after) {
   quality.geometry=inspectAlpha(b.width,b.height,celCoverage(current));
   quality.geometry.closeColors=inspectPaletteEdges(current);
   quality.geometry.clusters=analyzeRegions(current);
+  quality.geometry.structure=inspectStructure(current,after.mask);
   // Report native-grid frame differences as evidence for a reviewer.
   const frames=b.frames;
   if(frames.length>1&&frames.length<=32&&b.width*b.height*frames.length<=2_000_000){

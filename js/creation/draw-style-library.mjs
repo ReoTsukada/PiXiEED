@@ -1,3 +1,4 @@
+import {inspectStructure} from './draw-structure.mjs?rev=vision-1';
 import {supabaseConfig as drawStyleConfig} from '../../data/site-config.js?rev=20261004-puzzle-share-1';
 // Local namespace only. Server authorization still checks the session.
 export function drawStyleOwner(){
@@ -47,9 +48,11 @@ export function profileSummary(profile){
   const {name,style,character,world,width,height,bounds,palette,used}=profile;
   const summary={name,style,character,world,width,height,bounds,palette,used};
   if(profile.reference&&bounds)summary.silhouette=referenceShape(width,height,bounds,atob(profile.reference));
-  if(width*height>1024&&profile.reference){
+  if(profile.reference){
     const pixels=Int16Array.from(atob(profile.reference),v=>v.charCodeAt(0)-1);
-    summary.landmarks=analyzeRegions({width,height,palette,pixels});
+    const doc={width,height,palette,pixels};
+    summary.structure=inspectStructure(doc);
+    if(width*height>1024)summary.landmarks=analyzeRegions(doc);
   }
   // Small native references can be reused without sending an extra image.
   if(width*height<=1024&&palette.length<=62){
@@ -215,7 +218,7 @@ export function auditAssets(animation,active,profile,preview,limit=16){
       outsidePalette:registered?[...used].filter(c=>!registered.has(c)).length:null,
       margins:used.size?[left,top,width-right-1,height-bottom-1]:null,leftRight,topBottom};
   });
-  return {width,height,items};
+  return {width,height,items,structure:inspectStructure(getAnimationCelDocument(animation,active.frameId,active.layerId))};
 }
 
 export function formatAssetAudit(audit){
