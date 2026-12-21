@@ -266,6 +266,8 @@ export async function applyDrawAiEdits(session,edits,signal,policy={}) {
         case 'move':op={type:'layer.move',layerId:id(),index:e.to};break;
         default:throw new Error('レイヤー操作が不正です。');
       }
+    }else if(e.kind==='floor'){
+      op={type:'floor.generate',theme:e.theme,tile:e.tile,seed:e.seed,chests:e.chests};
     }else if(e.kind==='variants'){
       op={type:'asset.variants',variants:e.variants};
     }else if(e.kind==='cycle'){
@@ -289,6 +291,7 @@ export async function applyDrawAiEdits(session,edits,signal,policy={}) {
     }else if(e.kind==='clear')op={type:'cel.clear',...target};
     else throw new Error('未知の編集操作です。');
     const result=await session.stage([op],signal);
+    if(e.kind==='floor'){results.push({kind:'floor',...(result.results?.[0]??result)});continue;}
     if(e.kind==='cycle'||e.kind==='variants'){
       const info=result.results?.[0]??result;
       results.push({kind:e.kind,start:info.start,count:info.count,assets:info.assets,repair:info.repair,changedPixels:info.changedPixels,before:info.before,quality:info.quality,durationMs:info.durationMs,changed:info.changed});

@@ -1,3 +1,4 @@
+import {validFloor,themes} from '../../js/creation/draw-floor.mjs';
 import {validFinish} from '../../js/creation/draw-pixel-finish.mjs';
 import {validProfileCommand,validVariants} from '../../js/creation/draw-style-contract.mjs';
 import {validCycle,validSheet,cycleModes,partRoles} from '../../js/creation/draw-motion-contract.mjs';
@@ -156,6 +157,7 @@ function validOperation(operation, { inBatch = false } = {}) {
       return exactKeys(operation, ['type', 'layerId'], ['type', 'layerId']) && ids(operation.layerId);
     case 'style.profile':return !inBatch&&validProfileCommand(operation);
     case 'pixel.finish':return validFinish(operation);
+    case 'floor.generate':return validFloor(operation);
     case 'asset.variants':return validVariants(operation);
     case 'sprite.sheet': return !inBatch&&validSheet(operation);
     case 'animation.cycle': return validCycle(operation)&&ids(operation.sourceFrameId,...operation.tracks.map(t=>t.layerId));
@@ -792,6 +794,8 @@ const drawOperationBranches = [
   simpleOperation('style.profile',{action:{enum:['read','remember','detach']},name:{type:'string',maxLength:48},
     style:{type:'string',maxLength:240},character:{type:'string',maxLength:240},world:{type:'string',maxLength:240}},
     ['action','name','style','character','world']),
+  simpleOperation('floor.generate',{theme:{enum:themes},tile:{enum:[8,16]},
+    seed:{type:'integer',minimum:1,maximum:999999},chests:{type:'integer',minimum:1,maximum:6}},['theme','tile','seed','chests']),
   simpleOperation('asset.variants',{variants:{type:'array',minItems:1,maxItems:16,items:{oneOf:[{
       type:'object',additionalProperties:false,required:['name','base','x','y','rows'],
       properties:{name:{type:'string',minLength:1,maxLength:48},base:{enum:['reference','blank','active']},

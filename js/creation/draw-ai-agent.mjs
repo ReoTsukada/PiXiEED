@@ -84,7 +84,7 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
       if(!/^(?:resize|キャンバス.*に(?:変更して|リサイズして|して))/i.test(prompt.trim()))throw Error('サイズ変更の依頼を確認してください。');
       if(!size||/しない|禁止|don't|do not/i.test(prompt)||edits.some(e=>e.kind==='resize'&&(e.width!==+size[1]||e.height!==+size[2])))throw Error('キャンバスの変更には明示的なサイズ変更依頼が必要です。');
     }
-    if(rejectedSnapshot&&edits?.some(e=>['scene','clear','resize','region','cycle','variants'].includes(e.kind)||
+    if(rejectedSnapshot&&edits?.some(e=>['scene','clear','resize','region','cycle','variants','floor'].includes(e.kind)||
       ['layer','frame'].includes(e.kind)&&e.action!=='select'||
       e.kind==='palette'&&e.action==='replace'||e.kind==='adjust'&&e.scope==='whole'))throw Error('品質修正では指摘された領域だけを編集してください。');
     const before=session.snapshot();
@@ -228,7 +228,7 @@ export async function runDrawAiAgent({draw,config,token,prompt,history=[],memory
             if(rows||points)throw Error('編集ストリームが一致しません。');
             // Keep destructive edits and their dependent suffix detached until the final tool result.
             const e=part.edit;
-            if(deferredFrom===null&&(['scene','clear','resize','region','cycle','variants'].includes(e.kind)||
+            if(deferredFrom===null&&(['scene','clear','resize','region','cycle','variants','floor'].includes(e.kind)||
               e.kind==='palette'&&e.action==='replace'||e.kind==='adjust'&&e.scope==='whole')){
               deferredFrom=streamed.length;
             }

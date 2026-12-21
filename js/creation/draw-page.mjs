@@ -3436,7 +3436,7 @@ function beginDrawAiSession({ isAuthorized } = {}) {
   const original = animationSession.animation;
   const mask = selectionMask()?.slice() || null;
   let draft = original, active = { ...initial.active }, closed = false, confirmation = false;
-  const allowed = new Set(['pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','palette.add','palette.replace',
+  const allowed = new Set(['floor.generate','pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','palette.add','palette.replace',
     'color.adjust','layer.select','layer.add','layer.rename','layer.visibility','layer.opacity','layer.move',
     'frame.select','frame.add','frame.duration','frame.move','selection.transform','canvas.resize','canvas.scale']);
   const fresh = () => {
@@ -3458,8 +3458,8 @@ function beginDrawAiSession({ isAuthorized } = {}) {
         if (!allowed.has(op?.type)) throw new Error('許可されていないAI操作です。');
         if (mask && !['pixel.finish','region.edit','pixel.set','pixels.set','raster.paint','stroke','shape','fill','cel.clear','color.adjust','selection.transform','palette.add'].includes(op.type)) throw new Error('選択中は範囲内の描画だけ変更できます。');
         if (mask && op.type !== 'pixel.finish' && op.type !== 'palette.add' && (op.frameId !== '$active' || op.layerId !== '$active' || op.type === 'color.adjust' && op.scope !== 'cel')) throw new Error('選択範囲外の対象は変更できません。');
-        if (['canvas.resize','canvas.scale','palette.replace','cel.clear'].includes(op.type) || op.type==='color.adjust' && op.scope==='whole') confirmation = true;
-        work += op.type === 'animation.cycle' ? draft.width*draft.height*draft.layers.length*op.count
+        if (['floor.generate','canvas.resize','canvas.scale','palette.replace','cel.clear'].includes(op.type) || op.type==='color.adjust' && op.scope==='whole') confirmation = true;
+        work += op.type==='floor.generate'?draft.width*draft.height*6 : op.type === 'animation.cycle' ? draft.width*draft.height*draft.layers.length*op.count
           : op.type === 'raster.paint' ? (op.runs || []).reduce((n,r) => n + Math.max(0,r.x2-r.x1+1),0)
           : op.type==='pixel.finish' ? draft.width*draft.height*4
           : ['region.edit','shape','fill','stroke','pixels.set','pixel.set','selection.transform','color.adjust','cel.clear','canvas.resize','canvas.scale'].includes(op.type) ? draft.width * draft.height : 1;
@@ -3557,11 +3557,13 @@ function queueOutputSettings(op,animation){
   const epoch=drawAgentOpenEpoch,owner=drawStyleOwner();
   const id='sprite-'+crypto.randomUUID().replaceAll('-','');
   const key='pixieed:output:'+id;
-  sessionStorage.setItem(key,JSON.stringify(op));
+  const paintLayers=animation.layers.filter(l=>l.role!=='music');
+  const floorLabel=paintLayers.length===2&&animation.frames.length===1&&paintLayers[1].name?.startsWith('Floor1:')?paintLayers[1].name:null;
+  sessionStorage.setItem(key,JSON.stringify(floorLabel?{...op,floorLabel}:op));
   const notice=document.createElement('aside'),open=document.createElement('button'),cancel=document.createElement('button');
   notice.id='draw-output-request';
   notice.style.cssText='position:fixed;bottom:10px;left:50%;transform:translateX(-50%);max-width:95vw;width:max-content;z-index:2147483646;display:flex;gap:8px;background:#172337;padding:10px;border-radius:12px';
-  open.textContent='出力ツールへ（'+op.count+'コマ・'+op.columns+'列）';cancel.textContent='取消';
+  open.textContent=floorLabel?'出力ツールへ（フロア・タイルセット）':'出力ツールへ（'+op.count+'コマ・'+op.columns+'列）';cancel.textContent='取消';
   for(const button of [open,cancel]){
     button.type='button';button.style.cssText='border:0;border-radius:8px;padding:10px;background:#354866;color:white;cursor:pointer';
     notice.append(button);
@@ -3586,7 +3588,7 @@ function queueOutputSettings(op,animation){
       if(!blob||!current())throw Error('出力素材を準備できませんでした。');
       sent=true;
       const staged=await sendToolOutputAfterSaving({blob,filename:'frame.png',returnUrl:currentToolReturnUrl,
-        title:'スプライトシート・マップの設定',source:'PiXiEEDraw',mediaSources:[{id,label:'指定したコマ',kind:'rgba-frames',frames}]},pxdBridge,current);
+        title:floorLabel?'フロアとタイルセットの設定':'スプライトシート・マップの設定',source:'PiXiEEDraw',mediaSources:[{id,label:'指定したコマ',kind:'rgba-frames',frames}]},pxdBridge,current);
       if(!staged.ok){sent=false;throw Error('出力ツールへの引き渡しに失敗しました。');}
       dismiss();
     }catch(error){sent=false;status.textContent=error.message;cancel.disabled=false;

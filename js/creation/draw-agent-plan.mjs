@@ -10,6 +10,7 @@ import { pixelLineCells } from './pixel-input.mjs?rev=20261001-connected-editor-
 import { captureDrawSelection, projectDrawSelection } from './draw-selection-operations.mjs?rev=20261116-normal-release-2';
 import { lassoDrawSelection } from './draw-selection-input.mjs?rev=20261116-normal-release-2';
 import { getAnimationLayerPalette } from './animation-core.mjs?rev=20261116-normal-release-2';
+import {generateFloor,floorLabel} from './draw-floor.mjs?rev=floor-1';
 import {finishPixels} from './draw-pixel-finish.mjs?rev=phase11-1';
 import {makeVariants} from './draw-style-library.mjs?rev=phase11-1';
 import {appendCycle} from './draw-motion.mjs?rev=phase11-1';
@@ -21,7 +22,7 @@ export const DRAW_AGENT_MAX_PLANNED_PIXELS = 8_000_000;
 
 const sameActive = (a, b) => a?.frameId === b?.frameId && a?.layerId === b?.layerId;
 const asCelBytes = document => Uint8Array.from(document.pixels, value => value + 1);
-const PLANNED_TYPES = new Set(['pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
+const PLANNED_TYPES = new Set(['floor.generate','pixel.finish','asset.variants','animation.cycle','region.edit','pixel.set', 'pixels.set', 'raster.paint', 'stroke', 'spray', 'shape', 'fill', 'cel.clear', 'selection.transform',
   'palette.add', 'palette.replace', 'color.adjust', 'layer.select', 'layer.add', 'layer.rename', 'layer.visibility',
   'layer.opacity', 'layer.lock', 'layer.move', 'layer.remove', 'frame.select', 'frame.add', 'frame.duration',
   'frame.move', 'frame.remove', 'canvas.resize', 'canvas.scale']);
@@ -56,6 +57,7 @@ function writeDocument(animation, frameId, layerId, document) {
 function estimateOperationWork(animation, raw) {
   const area = animation.width * animation.height;
   const type = raw?.type;
+  if (type === 'floor.generate') return area*6;
   if (type === 'asset.variants') return area*animation.layers.length*(raw.variants?.length||1);
   if (type === 'animation.cycle') return area*animation.layers.length*(Number.isInteger(raw.count)?raw.count:1);
   if (type === 'pixel.finish') return area*4;
@@ -146,6 +148,30 @@ async function applyOne(animation, active, raw, { checkFresh, prepareExtraOperat
     }
     if(changedCount)setCel(frameId,layerId,{...doc,pixels});
     result={type:operation.type,changed:changedCount>0,changedCount};
+  } else if (operation.type === 'floor.generate') {
+    assertWritable(animation,active.layerId);
+    const {width,height,frames}=animation;
+    const layers=animation.layers.filter(l=>l.role!=='music');
+    if(regionMask||layers.length!==1||frames.length!==1||!layers[0].visible||
+      layers[0].role==='normal'||(layers[0].opacity??1)!==1||
+      celDocument(animation,active.frameId,active.layerId).pixels.some(p=>p>=0))
+      throw Error('フロア制作には選択範囲のない空の1レイヤー・1コマの作品を使用してください。');
+    const floor=generateFloor(width,height,operation);
+    const palette=[...animation.palette];
+    const indices=[0,...floor.palette.map(color=>{
+      let i=palette.findIndex(c=>c.toLowerCase().replace(/^(#[0-9a-f]{6})ff$/,'$1')===color);
+      if(i<0)i=palette.push(color)-1;
+      return i+1;
+    })];
+    if(palette.length>ANIMATION_MAX_PALETTE_ENTRIES)throw Error('パレットの空きが不足しています。');
+    next=addAnimationLayer(setAnimationPalette(animation,palette),{name:floorLabel(operation)});
+    for(const [i,bytes] of floor.layers.entries()){
+      next=writeAnimationCel(next,active.frameId,i?next.layers.at(-1).id:active.layerId,{width,height,pixels:bytes.map(b=>indices[b])});
+    }
+    chosen={...active,layerId:next.layers.at(-1).id};
+    result={type:operation.type,changed:true,columns:floor.w,rows:floor.h,tile:floor.size,
+      steps:floor.steps,tiles:floor.tiles.length,objects:floor.events.length,
+      landmarks:floor.events.filter(p=>['entry','exit','boss','chest'].includes(p.name))};
   } else if (operation.type === 'asset.variants') {
     const assets=await makeVariants(animation,active,styleProfile,operation,checkFresh,regionMask);
     next=assets.animation;chosen=assets.active;result=assets.result;

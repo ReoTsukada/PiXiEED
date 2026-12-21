@@ -1,3 +1,4 @@
+import {validFloor} from './draw-floor.mjs?rev=floor-1';
 import {validFinish} from './draw-pixel-finish.mjs?rev=phase11-1';
 import {validVariants} from './draw-style-contract.mjs?rev=phase11-1';
 import {validCycle} from './draw-motion-contract.mjs?rev=20261216-phase5-1';
@@ -111,6 +112,7 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     'layer.move': ['type', 'layerId', 'index'],
     'layer.remove': ['type', 'layerId'],
     'frame.select': ['type', 'frameId'],
+    'floor.generate':['type','theme','tile','seed','chests'],
     'asset.variants':['type','variants'],
     'animation.cycle': ['type','sourceFrameId','mode','count','durationMs','amplitude','tracks'],
     'frame.add': ['type', 'sourceFrameId', 'copy'],
@@ -253,6 +255,9 @@ export function normalizeDrawAgentOperation(raw, context = {}) {
     case 'frame.select': return { type, frameId: frameId() };
     case 'pixel.finish':
       if(!validFinish(raw,width,height))throw Error('仕上げの指定が不正です。');
+      return raw;
+    case 'floor.generate':
+      if(!validFloor(raw))throw Error('フロアの指定を確認してください。');
       return raw;
     case 'asset.variants':
       if(!validVariants(raw))throw Error('素材の指定を確認してください。');

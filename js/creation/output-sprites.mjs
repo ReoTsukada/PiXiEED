@@ -1,3 +1,5 @@
+import {parseFloor} from './draw-floor.mjs?rev=floor-1';
+import {addFloorOutput} from './output-floor.mjs?rev=floor-1';
 import {packFramePixels} from './draw-motion.mjs?rev=phase11-1';
 import {validSheet} from './draw-motion-contract.mjs?rev=20261216-phase5-1';
 
@@ -83,13 +85,15 @@ let displayed=null;
 export function syncSpriteOutput(source,anchor,current){
   const frames=source?.kind==='rgba-frames'?source.mediaSource?.frames:null;
   if(displayed?.frames===frames&&displayed?.id===source?.id)return;
-  displayed?.panel.remove();displayed=null;
+  displayed?.clearFloor?.();displayed?.panel.remove();displayed=null;
   if(!frames?.length||!anchor)return;
   const panel=document.createElement('details');
   panel.className='output-setting-group';panel.style.cssText='min-width:0;box-sizing:border-box;grid-column:1/-1;width:100%;padding:12px;border:1px solid #8899aa60;border-radius:12px;';panel.id='output-sprite-settings';
   const ticket=source.id.startsWith('sprite-');
   let stored=null;
   if(ticket)try{stored=JSON.parse(sessionStorage.getItem('pixieed:output:'+source.id));}catch{}
+  const floor=parseFloor(stored?.floorLabel);
+  if(floor)delete stored.floorLabel;
   if(!validSheet(stored||{})||stored.count!==frames.length)stored=null;
   const base=stored?.start??0;
   const defaults=stored||{count:Math.min(128,frames.length),columns:Math.min(4,frames.length),padding:0,rows:[],pivotX:-1,pivotY:-1};
@@ -116,6 +120,12 @@ export function syncSpriteOutput(source,anchor,current){
   panel.append(grid,labels,explain,generate,status);const composer=document.querySelector('.sc-unified-composer');
   if(composer)composer.insertBefore(panel,composer.querySelector(':scope > .sc-handoff-file'));else anchor.before(panel);
   displayed={panel,frames,id:source.id};
+  if(stored&&floor&&frames.length===1){
+    panel.querySelector('summary').textContent='フロア・タイルセット・スプライトシート';
+    displayed.clearFloor=addFloorOutput(panel,frames[0],floor,()=>{
+      if(!panel.isConnected||current()?.mediaSource?.frames!==frames)throw Error('素材が変更されました。');
+    });
+  }
   generate.onclick=async()=>{
     generate.disabled=true;status.textContent='';
     try{
