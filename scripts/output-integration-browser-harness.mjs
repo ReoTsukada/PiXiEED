@@ -365,6 +365,8 @@ try {
   }
   await open('?mode=convert');
   await withVisibleControl(page.locator('[data-demo]'), control => control.click());
+  await page.locator('.sc-material-surface[data-loaded=true]').waitFor({state:'attached'});
+  await page.locator('[data-output-rail=settings]').waitFor({state:'visible'});
   await openSettingsRail();
   await withVisibleControl(page.locator('[data-rate="2"]'), control => control.click());
   assert.equal(await page.locator('#sc-settings-panel').evaluate(node => node.open), false, 'the settings dialog closes through its visible close control');

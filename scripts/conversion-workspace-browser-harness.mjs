@@ -261,6 +261,8 @@ if(server.listening){
   await page.waitForFunction(()=>document.querySelector('#main')?.dataset.outputTab==='image'&&document.querySelector('#main')?.textConversion.snapshot().mode==='media');
   assert.equal(await imageTab.getAttribute('aria-selected'),'true');assert.equal(await imageTab.getAttribute('tabindex'),'0');
   assert.deepEqual(await page.evaluate(()=>{const state=document.querySelector('#main').conversionMaterials.getState();return {ids:state.assets.map(asset=>asset.id),activeId:state.activeId};}),sourceBeforeTabs,'returning to Image keeps the same source selection');
+  // Mode changes before the desktop inline settings are restored.
+  await page.locator('[data-inline-output-settings] #sc-settings-panel[open]').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-sc-unified-format]').inputValue(),'jpeg');await withVisibleControl('[data-width]',async control=>assert.equal(await control.inputValue(),'20'));
   pass('Image/Text tabs work with keyboard, retain the source and pending size, and Text download matches its displayed bytes');
   await page.evaluate(()=>{window.__commonResult=document.querySelector('.sc-result-surface');});
