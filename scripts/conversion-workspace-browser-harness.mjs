@@ -35,7 +35,7 @@ if(server.listening){
     if(v.h>v.ih+1){
       assert.equal(v.fallback,true,`${label}: page overflow is permitted only in the intentional scroll fallback ${JSON.stringify(v)}`);
       for(const selector of ['.sc-unified-composer','.sc-result-surface']){
-        const node=page.locator(selector);await node.scrollIntoViewIfNeeded();const rect=await node.boundingBox();
+        const node=selector==='.sc-unified-composer' && !(await page.locator(selector).isVisible()) ? page.locator('.sc-source-rail') : page.locator(selector);await node.scrollIntoViewIfNeeded();const rect=await node.boundingBox();
         assert.ok(rect&&rect.width>0&&rect.height>0&&rect.y<v.ih&&rect.y+rect.height>0,`${label}: ${selector} remains reachable while page scrolling ${JSON.stringify(rect)}`);
       }
       const reached=await page.evaluate(()=>({height:document.scrollingElement?.scrollHeight||0,client:document.scrollingElement?.clientHeight||innerHeight}));
@@ -53,7 +53,7 @@ if(server.listening){
         &&recovery?.getAttribute('aria-busy')==='false'&&['idle','saved'].includes(recovery.dataset.phase);
     });
   };
-  const closed=()=>page.waitForFunction(()=>!document.querySelector('#sc-settings-panel')?.open);
+  const closed=()=>page.waitForFunction(()=>!document.querySelector('#sc-settings-panel:modal'));
   const stable=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const withVisibleControl=async(selector,action)=>{
     const control=page.locator(selector).first();let openedPanel=false;
@@ -124,7 +124,7 @@ if(server.listening){
   },count);
   const resizeViewport=async(width,height)=>{
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>{const panel=document.querySelector('#sc-settings-panel');return Boolean(panel&&!panel.open);});
+    await page.waitForFunction(()=>{const panel=document.querySelector('#sc-settings-panel');return Boolean(panel&&!panel.matches(':modal'));});
     await stable();
   };
   const checkEmptyArea = async label => {
@@ -198,8 +198,16 @@ if(server.listening){
   await resizeViewport(390,844);await openOutputRail('settings');
   await page.locator('[data-sc-unified-format]').waitFor({state:'visible'});
   await resizeViewport(390,844);await openOutputRail('settings');await openOutputRail('source');pass('mobile source and settings rails switch after a source is loaded');
-  await resizeViewport(1365,900);await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
+  await resizeViewport(1365,900);
+  if(await page.locator('[data-inline-output-settings]').count()){
+    await dialog.waitFor({state:'visible'});
+    assert.equal(await dialog.evaluate(e=>e.open&&!e.matches(':modal')),true,'desktop inline settings remain available');
+    assert.equal(await launcher.isVisible(),false);
+    await noOverflow('desktop inline settings');
+  }else{
+  await launcher.click();assert.equal(await dialog.evaluate(e=>e.open),true,'desktop settings opens on request');assert.equal(await dialog.evaluate(e=>e.matches(':modal')),true,'desktop settings remains modal');
   await page.locator('[data-sc-settings-close]').click();await closed();assert.equal(await launcher.evaluate(e=>e===document.activeElement),true,'desktop close restores focus');await noOverflow('desktop settings closed');
+  }
   // The intent notice moves into the collapsed material/copy disclosure with the
   // legacy workspace. Keep its ready/native-format checks and verify the visible
   // selected format and image-output tab that communicate the requested target.
@@ -233,8 +241,8 @@ if(server.listening){
   const [inspectorDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#output-nav-export').click()]);
   assert.deepEqual(await readFile(await inspectorDownload.path()),jpeg,'inspection leaves the downloaded JPEG bytes unchanged');
   const dims=await page.evaluate(async bytes=>{const blob=new Blob([new Uint8Array(bytes)],{type:'image/jpeg'});const img=new Image();img.src=URL.createObjectURL(blob);await img.decode();return [img.naturalWidth,img.naturalHeight];},[...jpeg]);assert.deepEqual(dims,[20,40]);pass('one-click JPEG save yields valid 20x40 output; source inspector hover/Escape keeps preview and saved bytes unchanged');
-  assert.equal(await page.locator('.sc-save-actions #output-nav-export').count(), 1, 'primary save has a dedicated action bar');
-  assert.equal(await page.locator('.public-destination-nav [data-public-nav="create"]').count(), 1, 'global Create navigation retained');
+  await checkWorkspaceNav('after JPEG export');
+  assert.equal(await page.locator('.public-destination-nav #output-nav-export').count(),1,'unique save action');
   await checkConversionMaterialStage({page,png,pass});
   const imageTab=page.locator('#sc-output-tab-image'),textTab=page.locator('#sc-output-tab-text');
   assert.equal(await imageTab.getAttribute('role'),'tab');assert.equal(await textTab.getAttribute('role'),'tab');
@@ -317,10 +325,10 @@ if(server.listening){
   const addedMaterialId=await page.evaluate(()=>document.querySelector('#main').conversionMaterials.getState().assets.at(-1).id);
   const addedCard=page.locator('.sc-material-card').filter({has:page.locator(`[data-select-material][data-asset-id="${addedMaterialId}"]`)});
   assert.equal(await addedCard.count(),1,'the added material has a rendered card');
-  await addedCard.hover();await addedCard.locator('[data-remove-material]').click();
+  await addedCard.locator('.sc-material-options > summary').click();await addedCard.locator('[data-remove-material]').click();
   await conversionMaterialCount(1);await withVisibleControl('[data-frame]',async control=>assert.equal(await control.inputValue(),unchangedFrame));
   await openResultAux();await page.locator('[data-sc-material-undo]').click();await conversionMaterialCount(2);await withVisibleControl('[data-frame]',async control=>assert.equal(await control.inputValue(),unchangedFrame));
-  pass('hover delete and Undo preserve a non-first static frame within an animated input');
+  pass('menu delete and Undo preserve a non-first static frame within an animated input');
   // Synthetic 0.1-second PCM tone, no device or private media access.
   const wav=Buffer.alloc(44+1600);wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(1600,40);for(let i=0;i<800;i++)wav.writeInt16LE(Math.round(Math.sin(i/8000*440*Math.PI*2)*4000),44+i*2);
   const audioContext=await browser.newContext({viewport:{width:1365,height:900},acceptDownloads:true});
@@ -340,11 +348,10 @@ if(server.listening){
   await page.locator('.sc-unified-empty-add').waitFor({state:'visible'});await checkEmptyArea('detailed empty');
   await fillTextSource('detailed draft retained');
   await page.evaluate(()=>{window.__unifiedTextNode=document.querySelector('[data-tx-source]');});
-  // A retained draft is already a material: additions now belong to the strip,
-  // while the empty-state entry must disappear rather than duplicate it.
-  await page.locator('.sc-unified-empty-add').waitFor({state:'hidden'});
-  await openResultAux();await page.locator('[data-sc-material-add]').waitFor({state:'visible'});
-  const [firstDetailChooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('[data-sc-material-add]').click()]);
+  const draftAdd=page.locator('.sc-unified-sources [data-sc-unified-add]');
+  await draftAdd.waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-sc-unified-add]:visible').count(),1);
+  const [firstDetailChooser]=await Promise.all([page.waitForEvent('filechooser'),draftAdd.click()]);
   await firstDetailChooser.setFiles({name:'two.png',mimeType:'image/png',buffer:png});
   await page.waitForFunction(()=>location.pathname==='/output/work/'&&!location.search&&history.state?.pixieedOutputRequest?.key==='id'&&history.state.pixieedOutputRequest.advanced===true&&/^[a-f\d-]{36}$/i.test(history.state.pixieedOutputRequest.id));
   assert.equal(await page.locator('[data-tx-source]').inputValue(),'detailed draft retained');
@@ -355,7 +362,7 @@ if(server.listening){
   await page.locator('#output-layout').waitFor({state:'visible'});
   const materialBefore=await page.evaluate(()=>document.querySelector('#output-layout').conversionActions.getMaterialState());
   await page.locator('[data-sc-size-edit]').click();await page.locator('#output-width').fill('160');await page.keyboard.press('Escape');await closed();await openResultAux();
-  await page.locator('.sc-material-card').first().hover();const detailChooser=page.waitForEvent('filechooser');await page.locator('[data-sc-material-replace]').click();await(await detailChooser).setFiles({name:'detail-replacement.png',mimeType:'image/png',buffer:png});
+  await page.locator('.sc-material-card').first().locator('.sc-material-options > summary').click();const detailChooser=page.waitForEvent('filechooser');await page.locator('[data-sc-material-replace]').click();await(await detailChooser).setFiles({name:'detail-replacement.png',mimeType:'image/png',buffer:png});
   await page.waitForFunction(before=>{const state=document.querySelector('#output-layout').conversionActions.getMaterialState();return !state.busy&&state.activeId===before.activeId&&state.frameCount===before.frameCount&&state.assets.length===before.assets.length&&state.outputCount===before.outputCount;},materialBefore);
   await withVisibleControl('#output-width',async control=>assert.equal(await control.inputValue(),'160'));
   const materialAfter=await page.evaluate(()=>document.querySelector('#output-layout').conversionActions.getMaterialState());

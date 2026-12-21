@@ -759,10 +759,11 @@ body.has-smart-conversion .sc-save-bar :is([data-sc-copy], [data-sc-post]) {
 @media (min-width: 960px) {
   [data-smart-conversion][data-output-rails][data-inline-output-settings] .sc-settings-panel[open]:not(:modal) {
     position: static;
-    display: block;
+    display: flex;
+    flex-direction: column;
     inset: auto;
     width: 100%;
-    height: auto;
+    height: max-content;
     max-height: none !important;
     margin: 0;
     border: 0;
@@ -770,6 +771,7 @@ body.has-smart-conversion .sc-save-bar :is([data-sc-copy], [data-sc-post]) {
     background: transparent;
   }
   [data-output-rails][data-inline-output-settings] .sc-settings-panel[open]:not(:modal) .sc-panel-body {
+    flex: none;
     padding: 0;
     overflow: visible;
   }

@@ -72,7 +72,8 @@ test('actual mount shares one host, readonly preview has no download, and destro
 });
 test('result body keeps toolbar static, resets only on mode/source identity, and preserves native controls in disclosure',()=>{
  const f=fixture(),host=f.host,body=host.querySelector('[data-sc-result-body]'),aux=f.composer.querySelector('.sc-result-aux');
- f.api.update({mode:'media',key:'empty',loaded:false,ready:false,working:false});assert.equal(aux.open,true,'empty media keeps its native add/progress controls reachable');
+ f.api.update({mode:'media',key:'empty',loaded:false,ready:false,working:false});assert.equal(aux.parentNode.className,'sc-source-rail','empty media actions stay in the visible source rail');
+ assert.equal(aux.open,false,'keep the empty chooser compact');aux.open=true;
  const link={href:'blob:current',download:'source.png',type:'image/png'};
  f.api.update({mode:'media',key:'loaded',loaded:true,ready:true,working:false,link});assert.equal(aux.open,false,'loading a source collapses the redundant native viewer once');
  body.scrollTop=27;f.api.update({mode:'media',key:'same',loaded:true,ready:true,working:false,link});assert.equal(body.scrollTop,27,'ordinary redraw does not steal the user scroll position');

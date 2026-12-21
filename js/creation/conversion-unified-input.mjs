@@ -259,7 +259,7 @@ export function showUnifiedMaterialChoices({ mode, hasText, hasFiles }) {
 
 /** A retained text draft must not make an empty media view look already imported. */
 export function unifiedModeHasMaterial({ mode, text, loaded, file } = {}) {
-  return Boolean(loaded || (mode !== 'media' && (text?.length || file)));
+  return Boolean(loaded || file || (mode !== 'media' && text?.length));
 }
 
 export function unifiedControlsInPanel({ mode, modal }) { return mode === 'media' && Boolean(modal); }
@@ -403,7 +403,7 @@ export function mountUnifiedConversionInput({ main, toolbar, doc = document, win
   let ownsStyle = false;
   if (legacy && root.parentNode === main) main.insertBefore(root, legacy);
   if (!doc.querySelector('link[data-unified-input-style]')) {
-    const sheet = doc.createElement('link'); sheet.rel = 'stylesheet'; sheet.href = '/css/conversion-unified-input.css?rev=20261117-normal-apply-1'; sheet.dataset.unifiedInputStyle = ''; doc.head.append(sheet);
+    const sheet = doc.createElement('link'); sheet.rel = 'stylesheet'; sheet.href = '/css/conversion-unified-input.css?rev=phase11-1'; sheet.dataset.unifiedInputStyle = ''; doc.head.append(sheet);
     ownsStyle = true;
   }
   const composer = doc.createElement('section'); composer.className = 'sc-unified-composer'; composer.setAttribute('aria-label', '出力の種類と素材・設定');
@@ -907,7 +907,7 @@ export function mountUnifiedConversionInput({ main, toolbar, doc = document, win
     const filename = sourceSelection.fileMode === 'output' ? snapFile?.name || unifiedMaterialLabel(mat) : unifiedMaterialLabel(mat) || snapFile?.name || '';
     const hasText = Boolean(state.text?.trim());
     const sources = sourceStrip;
-    const hasMaterial=unifiedModeHasMaterial({ mode, text: state.text, loaded: Boolean(mat?.loaded), file: state.file });
+    const hasMaterial=unifiedModeHasMaterial({ mode, text: state.text, loaded: Boolean(mat?.loaded), file: mode === 'media' && win.history?.state?.pixieedOutputRequest?.key !== 'file' ? null : state.file });
     const awaitingSource = !receivedToolOutput && !hasMaterial && !sourceEditorOpen;
     writeUnifiedAttribute(main, 'data-awaiting-source', String(awaitingSource));
     writeUnifiedProperty(sourceIntro, 'hidden', !awaitingSource);

@@ -101,22 +101,22 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   assert.equal(await withVisibleControl(page, page.locator('[data-width]'), control => control.inputValue()), '20');
   assert.equal(await page.locator('#output-nav-export').innerText(), 'JPEGを保存', 'two inputs still mean one current output');
   await withVisibleControl(page, page.locator('.sc-material-strip'), control => control.scrollIntoViewIfNeeded());
-  const layout=await page.evaluate(()=>{const rect=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};const main=document.querySelector('#main'),composer=document.querySelector('.sc-unified-composer'),strip=document.querySelector('.sc-material-strip'),preview=document.querySelector('.sc-result-surface');return {viewportWidth:innerWidth,main:rect(main),composer:rect(composer),strip:rect(strip),preview:rect(preview),stripInComposer:composer.contains(strip)};});
-  assert.equal(layout.stripInComposer,true,'materials remain inside their settings/composer pane');
-  assert.ok(layout.strip.left>=layout.composer.left-1&&layout.strip.right<=layout.composer.right+1&&layout.strip.top<layout.composer.bottom&&layout.strip.bottom>layout.composer.top,`materials remain reachable within the composer scroll region ${JSON.stringify(layout)}`);
+  const layout=await page.evaluate(()=>{const rect=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height};};const main=document.querySelector('#main'),composer=document.querySelector('.sc-source-rail'),strip=document.querySelector('.sc-material-strip'),preview=document.querySelector('.sc-result-surface');return {viewportWidth:innerWidth,main:rect(main),composer:rect(composer),strip:rect(strip),preview:rect(preview),stripInComposer:composer.contains(strip)};});
+  assert.equal(layout.stripInComposer,true,'materials remain inside their source rail');
+  assert.ok(layout.strip.left>=layout.composer.left-1&&layout.strip.right<=layout.composer.right+1&&layout.strip.top<layout.composer.bottom&&layout.strip.bottom>layout.composer.top,`materials remain reachable within the source rail ${JSON.stringify(layout)}`);
   assert.ok(layout.preview.width>0&&layout.preview.top>=layout.main.top-1&&layout.preview.bottom<=layout.main.bottom+1,`the output region remains within the workspace ${JSON.stringify(layout)}`);
-  if(layout.viewportWidth>=960)assert.ok(layout.preview.left>=layout.composer.right-1,`desktop settings and result remain in separate columns ${JSON.stringify(layout)}`);
+  if(layout.viewportWidth>=960)assert.ok(layout.preview.left>=layout.composer.right-1,`desktop source and result remain in separate columns ${JSON.stringify(layout)}`);
   else assert.ok(layout.preview.top>=layout.composer.bottom-1,`mobile settings and result remain vertically stacked ${JSON.stringify(layout)}`);
   const activeBeforeHover=(await materialState()).activeId;
   const other=page.locator('.sc-material-card').last();await page.mouse.move(0,0);await page.locator('[data-sc-settings-open]').focus();
   await withVisibleControl(page, other, async card => {
     assert.equal(await card.locator('[data-remove-material]').isVisible(), false, 'unselected actions stay quiet without hover/focus');
-    await card.hover();
+    await card.locator('.sc-material-options > summary').click();
     assert.equal(await card.locator('[data-remove-material]').isVisible(), true);
     assert.equal(await card.locator('[data-sc-material-replace]').isVisible(), true);
-    assert.equal((await materialState()).activeId, activeBeforeHover, 'hover does not select another material');
-    await page.mouse.move(0, 0); await card.locator('[data-select-material]').focus();
-    assert.equal(await card.locator('[data-remove-material]').isVisible(), true, 'keyboard focus reveals the same actions');
+    assert.equal((await materialState()).activeId, activeBeforeHover, 'opening the menu does not select another material');
+    await page.mouse.move(0, 0); const toggle=card.locator('.sc-material-options > summary');await toggle.click();await toggle.focus();await page.keyboard.press('Enter');
+    assert.equal(await card.locator('[data-remove-material]').isVisible(), true, 'keyboard activation reveals the same actions');
   });
   const ids = (await materialState()).assets.map(a => a.id);
   await withVisibleControl(page, page.locator('[data-select-material]').last(), control => control.click());
@@ -151,17 +151,17 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   assert.notEqual(beforeUnselectedRemoval.assets.at(-1).id, beforeUnselectedRemoval.activeId, 'remove a material other than the active preview');
   const unselectedLast = page.locator('.sc-material-card').last();
   await withVisibleControl(page, unselectedLast, async card => {
-    await card.hover();
+    await card.locator('.sc-material-options > summary').click();
     assert.equal(await card.locator('[data-remove-material]').isVisible(), true);
     await card.locator('[data-remove-material]').click();
   });
   await count(2);
   assert.equal((await materialState()).activeId, beforeUnselectedRemoval.activeId, 'deleting the unselected last material preserves the active selection');
   const nextLast = page.locator('.sc-material-card').last();
-  await withVisibleControl(page, nextLast, async card => { await card.hover(); await card.locator('[data-remove-material]').click(); });
+  await withVisibleControl(page, nextLast, async card => { await card.locator('.sc-material-options > summary').click(); await card.locator('[data-remove-material]').click(); });
   await count(1);
   assert.equal(await withVisibleControl(page, page.locator('.sc-material-strip'), control => control.isVisible()), true);
-  await withVisibleControl(page, page.locator('.sc-material-card').last(), async card => { await card.hover(); await card.locator('[data-remove-material]').click(); }); await count(0);
+  await withVisibleControl(page, page.locator('.sc-material-card').last(), async card => { await card.locator('.sc-material-options > summary').click(); await card.locator('[data-remove-material]').click(); }); await count(0);
   await withVisibleControl(page, page.locator('[data-sc-material-undo]'), control => control.click()); await count(1);
   assert.equal(await withVisibleControl(page, page.locator('[data-width]'), control => control.inputValue()), '20');
   assert.equal(await withVisibleControl(page, page.locator(formatSelector), control => control.inputValue()), 'jpeg');
@@ -169,8 +169,7 @@ export async function checkConversionMaterialStage({ page, png, pass }) {
   assert.equal(await withVisibleControl(page, page.locator('[data-drop]'), control => control.isVisible()), true);
   if (unified) {
     assert.equal(await withVisibleControl(page, page.locator('[data-sc-unified-add]'), control => control.isVisible()), true, 'last deletion keeps the unified add action available');
-    assert.equal(await withVisibleControl(page, page.locator('#sc-output-tab-image'), control => control.isVisible()), true, 'the image output tab remains available when no material is loaded');
-    assert.equal(await withVisibleControl(page, page.locator('#sc-output-tab-text'), control => control.isVisible()), true, 'the text output tab remains available when no material is loaded');
+    assert.equal(await page.locator('[data-ui-source=text]').isVisible(),true,'the text source remains reachable alongside file input');
   } else assert.equal(await page.locator('.sc-empty-chooser').isVisible(), true, 'last deletion restores the original expanded native chooser');
   assert.equal(await page.evaluate(() => window.__stageSurface === document.querySelector('.sc-material-surface')), true);
   // Dispatch at the original empty child: the shared capture handler must import only once.
